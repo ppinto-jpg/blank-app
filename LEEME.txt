@@ -134,6 +134,8 @@ MULTIJUGADOR (botón «Multijugador»)
 
 Todos contra todos, 100 puntos por baja, rondas de 4 minutos (o el
 primero a 3000). Elegís clase al entrar y al morir. Enter abre el chat.
+El juego está publicado en https://ppinto-jpg.github.io/blank-app/
+(rama gh-pages del repo blank-app; la rama main queda como estaba).
 · Por internet: «Crear sala por internet» genera un código y copia el
   link (…?sala=código). Pasáselo a tus amigos: lo abren y entran. El
   que creó la sala tiene que dejar su juego abierto. Se conectan
