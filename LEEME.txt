@@ -1,0 +1,192 @@
+EXPLORADOR 3D · OBT 12.000
+
+Abrí «OBT 12000 - Recorrido 3D.html» en Edge o Chrome. Elegí
+«Embarcar · Guardia a bordo». El juego incluye el modelo y funciona sin
+conexión.
+
+CONTROLES Y NAVEGACIÓN
+
+WASD para caminar, ratón para mirar, doble toque de W (o Shift)
+para correr, B corta (o Espacio) para saltar, B sostenida para volver
+al punto anterior, E para usar el acceso o la escala cercana, F para inspeccionar
+la pieza que mirás y Esc para liberar el ratón. La acción disponible
+aparece escrita junto a la mira. Los carteles indican conexiones a bordo.
+
+Seguí la Guardia a bordo desde Popa. Revisá el motor, recorré la
+Bodega 2 hasta el mamparo de proa y salí por ese extremo para
+inspeccionar la brazola N.º 3. La revisión avanza al abrir la ficha.
+
+SEÑALIZACIÓN: flechas discretas en el piso marcan el camino hasta el
+próximo objetivo, y un anillo con cartel señala el descanso de la
+escala que tenés que usar. El panel de guardia muestra el rumbo y los
+metros que faltan. La señal cambia sola al completar cada revisión y
+lleva al castillo para el ejercicio de defensa. No hace falta abrir
+Carta.
+En el castillo hay un ejercicio de defensa con guantes sobre el CAD.
+
+Carta (M) abre el selector, el minimapa y la vista exterior.
+El selector incluye 14 sectores y B permite volver al punto anterior.
+C abre la vista exterior. Las escalas añadidas se trepan en primera persona. Pulsá E en el
+descanso y mantené W para subir o S para bajar. Soltá la tecla
+para parar. Si te arrepentís a mitad de camino, E te devuelve al
+descanso por el que entraste (W o S retoman el control). Al bajar de
+la escala la cámara conserva tu orientación y un aviso indica si
+llegaste arriba o abajo y a qué cubierta. Abrimos pasos locales y agregamos descansos sobre una
+copia de la geometría de juego. El archivo CAD fuente se conserva.
+
+DEFENSA DE CUBIERTA
+
+El puesto «Defender el buque» está en la cubierta principal, entre
+Máquinas y la primera escotilla. Usá E para iniciar. Apuntá a las
+lanchas o a un abordador y usá clic o F para emitir un pulso de
+señal. Completá tres oleadas sin permitir tres abordajes.
+Al terminar aparece un resumen con el tiempo, la oleada alcanzada,
+los intentos frenados en el agua, los rivales detenidos en cubierta
+y los abordajes consumados. «Reintentar en el puesto» arranca otra
+vez desde el mismo lugar; Esc o «Volver a la guardia» cierra.
+
+PINTURA Y DESGASTE
+
+El buque se ve como un multipropósito con muchos años de servicio:
+superestructura y troncos de ventilación en rojo, casco negro (obra
+muerta y obra viva), cubiertas verdes gastadas por el paso, brazolas
+verdes y tapas grises. Cada chapa muestra sus costuras con el cordón
+de soldadura en relieve, la zona afectada por el calor y el leve
+abollado entre refuerzos. Hay óxido en manchas, chorreado bajo las
+costuras y los imbornales, sal sobre la flotación y crecimiento
+marino debajo. Los contenedores tienen chapa corrugada. Todo se
+calcula en el sombreado, sin imágenes; colores, tamaños de panel y
+cantidad de óxido se ajustan al principio de 13-pintura-envejecida.js.
+
+GRÁFICOS
+
+El botón «Gráficos» ofrece el ajuste Liviano (sin sombras y 75 % de
+resolución) o cada opción por separado, y muestra los cuadros por
+segundo. El ajuste queda guardado en el navegador. El minimapa solo
+se dibuja con Carta abierta. Movimiento, escalas y oleadas avanzan a
+paso fijo, así que el ritmo del juego es el mismo con cualquier ajuste.
+
+VISTA TÉCNICA
+
+En Vista exterior, arrastrá para girar y usá la rueda para acercar.
+Podés elegir perfil o planta, quitar el costado de estribor con un
+corte por crujía y limitar la altura a una cubierta. Hacé clic en
+una pieza visible para abrir su ficha.
+
+BITÁCORA DE INSPECCIÓN
+
+La ruta propone tres piezas del modelo. Seguí los accesos a bordo.
+Con Carta abierta, la bitácora permite saltar al sector. Las fichas se registran
+cuando elegís «Guardar en bitácora». Se guardan en ese navegador
+por revisión del CAD.
+
+RECORRIDO CAD
+
+El casco, contornos de cubierta, brazolas, tapas, mamparos, escaleras
+modeladas, grúas, maquinaria y estiba de cubierta vienen del modelo
+AG-01 REV10 del visor de GA Tool, fechado 25/11/2026. Las cubiertas
+usan la misma huella y los mismos huecos para dibujo y apoyo. Los
+equipos sólidos tienen colisiones simplificadas. Las bodegas se
+recorren vacías. Donde falta una conexión transitable en el CAD,
+usá el selector de sectores.
+
+UN SOLO JUEGO SOBRE EL CAD
+
+Desafío, Guerra Puente contra Proa y Guerra de Facciones se juegan
+sobre el modelo CAD. El buque prototipo ya no se usa (su código queda
+oculto en el módulo 14). La casilla tiene mamparos divisorios con
+puerta, revestimiento ocre, piso vinílico, cielorraso y muebles según
+cada local del AG-01. Entre las tapas de escotilla hay escalas para
+volver a subir.
+
+COMBATE
+
+Guerra Puente contra Proa: vos y la guardia del Puente contra los
+piratas de Proa; todos reaparecen y gana el primero a 25 bajas.
+Morteros en proa y popa bombardean en las guerras, con aviso rojo
+donde va a caer. En el desafío los mobs no se pelean entre ellos.
+Marca de impacto en la mira, flecha de dónde te pegan, lista de
+bajas y rachas: 3 bajas botiquín, 5 bombardeo aliado, 8 blindaje.
+Los pasos y disparos de los rivales se oyen desde su dirección.
+El pulso de energía arrastra al estrangulado con el ratón, le hace
+daño de a poco y se suelta solo a los 4,5 s. La bayoneta dispara
+con estruendo, mucho daño y humo blanco; la Tommy Gun sacude fuerte.
+
+KRUNKER A BORDO (botón «🎯 Krunker a bordo»)
+
+Las mecánicas de Krunker.io sobre el buque: ronda de 4 minutos contra
+12 bots repartidos en todo el barco, gana el que más bajas hace.
+Elegís una clase con dos armas: Triggerman, Hunter, Run N Gun, Spray N
+Pray, Vince, Detective, Marksman, Rocketeer, Agent, Runner, Bowman,
+Commando, Trooper y las nuestras: Boxeador, Jedi, Sith, Mosquetero y
+Gángster. Clic dispara, clic derecho apunta (el francotirador con
+mira telescópica), R recarga, Q o 1/2 cambian entre las dos armas.
+Shift (o C) agacha y desliza: saltá y agachate justo antes de caer
+para el slide-hop. Run N Gun, Agent, Runner, Trooper y Jedi saltan
+de pared. El cohete empuja (salto cohete). Headshots con más daño,
+regeneración rápida a los 3,5 s sin daño, 2,5 s de protección al
+aparecer, nombre y vida sobre cada rival, Tab muestra la tabla y a
+los 15 de racha cae una nuke. Al morir elegís clase y volvés. Al final
+de la ronda sumás XP y subís de nivel (queda guardado en el
+navegador). En «Ajustes» del selector: sensibilidad, FOV y mira.
+
+MULTIJUGADOR (botón «Multijugador»)
+
+Todos contra todos, 100 puntos por baja, rondas de 4 minutos (o el
+primero a 3000). Elegís clase al entrar y al morir. Enter abre el chat.
+· Por internet: «Crear sala por internet» genera un código y copia el
+  link (…?sala=código). Pasáselo a tus amigos: lo abren y entran. El
+  que creó la sala tiene que dejar su juego abierto. Se conectan
+  directo entre navegadores (WebRTC); el servidor público de PeerJS
+  solo los presenta, así que hace falta internet. En algunas redes muy
+  cerradas la conexión directa puede fallar.
+· Por la red local: ejecutá «servidor-multijugador.py» con Python y
+  abrí el link que muestra (http://IP:8000) en cada PC de la misma Wi-Fi.
+Los mobs del buque quedan dando vueltas sin atacar.
+
+DAÑO BRUTAL
+
+Los impactos salpican sangre y los miembros vuelan con facilidad
+(más con armas pesadas). Sin una pierna el rival avanza a los
+saltitos, sin las dos se arrastra, sin el brazo del arma pelea con el
+otro y más lento. Los cuerpos caen y quedan tirados con un charco.
+En multijugador también te pueden volar una pierna (saltás en una
+pata) o un brazo (apuntás peor). La bayoneta y el revólver sacuden la
+pantalla, encandilan, dejan pitando los oídos y hacen vibrar el
+joystick o el celular.
+
+INUNDACIÓN Y AVERÍAS
+
+Disparar el casco bajo la flotación abre una vía de agua justo donde
+pegaste, con un chorro que entra por el agujero; más tiros en el mismo
+lugar la agrandan. El agua sube despacio y el buque toma asiento y
+escora hacia el lado de la avería. Cada espacio tiene su bomba de
+achique (E para prenderla; una sola le gana a dos o tres vías) y una
+pila de tablones con martillo: agarrá tablones con E, andá a la vía y
+dale E: tres martillazos por tablón, tres tablones la sellan. El
+panel «Averías» muestra niveles, bombas y puertas estancas. Te podés
+quedar nadando dentro de un compartimento inundado.
+
+CÓDIGO FUENTE
+
+Los archivos 01–09 organizan la escena, el movimiento, los controles,
+el CAD, la vista técnica, la bitácora, la guardia, las escalas y la
+defensa. 13 es la pintura envejecida, 14 el juego unificado y los
+controles, 15 la habitabilidad y las escalas de escotilla, 16 las
+armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador y 22 el daño brutal y el estruendo. 10 es la señalización de la guardia (rutas reales sobre las
+losas del CAD, con las escalas como enlaces entre cubiertas), 11 los
+ajustes gráficos y 12 el cierre de la defensa. «mejoras.css» tiene
+los estilos de esos tres módulos. La carpeta «pruebas» tiene las
+pruebas automáticas (ver pruebas/LEEME-pruebas.txt). «escalas-cad.json» fija la posición de escalas y descansos. «modelo3d-ag01.json» es la copia del archivo
+de GA Tool. «placas-cad.json» contiene los contornos preparados para
+que la triangulación respete los huecos que tocan un borde.
+
+Ejecutá «compilar.py» con Python para reconstruir el juego. Tras
+sustituir el modelo por una revisión de GA Tool, ejecutá también
+«preparar-placas-cad.py» con Shapely instalado, antes de compilar.
+Si la revisión cambia los niveles o las circulaciones, revisá los
+puntos de acceso en «04-modelo-cad.js».
+
+«Prototipos originales» conserva las tres versiones de partida.
+«Plano de referencia» contiene la lámina AG-01 consultada en la
+primera etapa, anterior al modelo REV10 incorporado en el recorrido.
