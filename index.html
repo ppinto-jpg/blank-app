@@ -9736,6 +9736,7 @@ THE SOFTWARE.
       }
       if (gun.projectile) launchProjectile(gun, spread);
       else for (let i = 0; i < (gun.pellets || 1); i++) krHitscan(gun.dmg, gun.range, spread, gun.head, gun.dmg >= 34);
+      if (typeof mpQueueShot === 'function') mpQueueShot(key);
       if (w.clip === 0 && w.reserve > 0) startReload();
     }
 
@@ -10465,6 +10466,28 @@ THE SOFTWARE.
       lastHitBy: null, lastHitWeapon: null, sendClock: 0, dead: false, mode: '', room: '', relay: null, peer: null };
     const SEVER_BITS = { leftArm: 1, rightArm: 2, leftLeg: 4, rightLeg: 8, head: 16 };
     function mpSend(message) { mp.net?.send(message); }
+    // Hasta 16 jugadores: cada uno manda su estado compacto 15 veces por segundo
+    // y el servidor reparte una sola instantánea con todos, también a 15 Hz.
+    const MP_MAX = 16, MP_RATE = 1 / 15;
+    const WEAPON_KEYS = [...Object.keys(KR_GUNS), 'gloves', 'lightsaber', 'bayonet', 'revolver', 'sithforce', 'tommygun'];
+    function encodeState() {
+      const feet = state.pos.clone().setY(state.pos.y - SHIP.eyeHeight);
+      const flags = (mp.dead ? 0 : 1) | (state.isAttacking || state.tommyFiring || kr.trigger ? 2 : 0) | ((state.eyeOffset || 0) < -0.3 ? 4 : 0) | (performance.now() < kr.protectUntil ? 8 : 0);
+      return [+feet.x.toFixed(2), +feet.y.toFixed(2), +feet.z.toFixed(2), +state.yaw.toFixed(2), WEAPON_KEYS.indexOf(state.currentWeapon),
+        Math.round(state.hp), state.maxHp, flags, mp.mySever || 0, +Math.hypot(state.vel.x, state.vel.z).toFixed(1)];
+    }
+    function decodeState(s) {
+      return { p: [s[0], s[1], s[2]], yaw: s[3], w: WEAPON_KEYS[s[4]] ?? 'ar', hp: s[5], mh: s[6], alive: Boolean(s[7] & 1),
+        a: Boolean(s[7] & 2), c: Boolean(s[7] & 4), pr: Boolean(s[7] & 8), sv: s[8], v: s[9] };
+    }
+    const pendingShots = [];
+    function mpQueueShot(key) {
+      if (!mp.active) return;
+      const to = state.lastShotPoint;
+      pendingShots.push([WEAPON_KEYS.indexOf(key), +state.pos.x.toFixed(1), +state.pos.y.toFixed(1), +state.pos.z.toFixed(1),
+        to ? +to.x.toFixed(1) : null, to ? +to.y.toFixed(1) : null, to ? +to.z.toFixed(1) : null]);
+      if (pendingShots.length > 4) pendingShots.shift();
+    }
 
     // ---------- Servidor dentro del navegador (salas por internet) ----------
     class HostRelay {
@@ -10475,6 +10498,8 @@ THE SOFTWARE.
         this.ends = performance.now() + 240000;
         this.colors = ['#e4572e', '#2e86ab', '#76b041', '#f3a712', '#9b5de5', '#00bbf9', '#f15bb5', '#fee440'];
         this.clock = setInterval(() => this.tick(), 1000);
+        this.latest = new Map();
+        this.snap = setInterval(() => this.flush(), 1000 / 15);
       }
       timeLeft() { return Math.max(0, (this.ends - performance.now()) / 1000); }
       add(conn) {
@@ -10488,12 +10513,14 @@ THE SOFTWARE.
       remove(id) {
         const p = this.players.get(id);
         this.players.delete(id);
+        this.latest.delete(id);
         if (p?.joined) this.broadcast({ t: 'leave', id, scores: this.scoreboard() });
       }
       handle(id, msg) {
         const p = this.players.get(id);
         if (!p || !msg) return;
         if (msg.t === 'join' && !p.joined) {
+          if (this.scoreboard().length >= MP_MAX) { this.send(id, { t: 'full', max: MP_MAX }); this.players.delete(id); return; }
           p.joined = true;
           p.name = String(msg.name || p.name).slice(0, 20);
           this.send(id, { t: 'welcome', id, color: p.color, limit: 3000, perKill: 100, time: this.timeLeft(), scores: this.scoreboard() });
@@ -10501,7 +10528,13 @@ THE SOFTWARE.
           return;
         }
         if (!p.joined) return;
-        if (msg.t === 'state' || msg.t === 'shot' || msg.t === 'proj' || msg.t === 'chat') {
+        if (msg.t === 'st') {
+          const entry = this.latest.get(id) ?? { s: null, sh: [], fresh: false };
+          entry.s = msg.s;
+          entry.fresh = true;
+          if (msg.sh?.length) entry.sh.push(...msg.sh.slice(0, 4));
+          this.latest.set(id, entry);
+        } else if (msg.t === 'proj' || msg.t === 'chat') {
           msg.id = id;
           if (msg.t === 'chat') msg.text = String(msg.text || '').slice(0, 140);
           this.broadcast(msg, id);
@@ -10528,7 +10561,18 @@ THE SOFTWARE.
         }, 10000);
       }
       tick() { if (this.running && this.timeLeft() <= 0) this.endRound(); }
-      close() { clearInterval(this.clock); }
+      flush() {
+        const fresh = [...this.latest.entries()].filter(([, e]) => e.fresh && e.s);
+        if (!fresh.length) return;
+        const rows = fresh.map(([id, e]) => (e.sh.length ? [id, e.s, e.sh.splice(0)] : [id, e.s]));
+        for (const [, e] of fresh) e.fresh = false;
+        for (const p of this.players.values()) {
+          if (!p.joined) continue;
+          const others = rows.filter(r => r[0] !== p.id);
+          if (others.length) this.send(p.id, { t: 'snap', e: others });
+        }
+      }
+      close() { clearInterval(this.clock); clearInterval(this.snap); }
     }
 
     // ---------- Transportes ----------
@@ -10807,6 +10851,48 @@ THE SOFTWARE.
     }
 
     // ---------- Mensajes ----------
+    function applyRemoteState(id, st) {
+      const remote = mp.players.get(id) ?? addRemote(id, nameOf(id), mp.scores.find(s => s.id === id)?.color ?? '#888');
+      if (!remote) return;
+      remote.target.set(st.p[0], st.p[1], st.p[2]);
+      if (!remote.seen || !remote.alive && st.alive) { remote.mesh.position.copy(remote.target); remote.seen = true; }
+      remote.targetYaw = st.yaw;
+      remote.speed = st.v ?? 0;
+      remote.crouch = st.c;
+      if (remote.alive && !st.alive) dropCorpse(remote, true);
+      remote.netHp = st.hp;
+      remote.hp = st.hp;
+      remote.maxHp = st.mh ?? 100;
+      remote.alive = st.alive;
+      remote.mesh.visible = st.alive;
+      remote.attacking = st.a;
+      remote.protected = st.pr;
+      setRemoteWeapon(remote, st.w);
+      applyRemoteSever(remote, st.sv || 0);
+    }
+    function remoteShot(id, [wi, fx, fy, fz, tx, ty, tz]) {
+      const w = WEAPON_KEYS[wi];
+      const from = new THREE.Vector3(fx, fy, fz);
+      const gun = KR_GUNS[w];
+      // Con mucha gente solo suenan los disparos cercanos.
+      const d = from.distanceTo(state.pos);
+      if (d < 70) SoundFX.at(from, () => {
+        if (w === 'revolver') SoundFX.playRevolverShot();
+        else if (w === 'lightsaber' || w === 'knife') SoundFX.playLightsaberSwing(tx !== null);
+        else if (w === 'gloves') SoundFX.playBoxingHit(true);
+        else if (w === 'sithforce') SoundFX.playForceLightning();
+        else if (gun) gunSound(gun);
+        else SoundFX.playGunshot(w === 'bayonet');
+      });
+      if (tx !== null) {
+        const to = new THREE.Vector3(tx, ty, tz);
+        addTracer(from, to);
+        if (w === 'bayonet') { puffSmoke(from, 5, 0.6, 2, 0xf4f4f4, 0.3, 0.4); puffSmoke(to, 8, 1, 2.6, 0xffffff, 0.5, 0.8); }
+        spawnSparks(to, 0xfff1c2, 6);
+      }
+      // Un disparo ensordecedor cerca tuyo también te sacude.
+      if ((w === 'bayonet' || w === 'revolver' || w === 'sniper' || w === 'shotgun') && d < 25) brutalShot(w, 0.55 * (1 - d / 25));
+    }
     function onMessage(msg) {
       if (msg.scores) mp.scores = msg.scores;
       switch (msg.t) {
@@ -10826,26 +10912,16 @@ THE SOFTWARE.
           if (remote) { addChatLine('Sala', remote.name + ' salió', '#9fd8ff'); removeRemote(remote); mp.players.delete(msg.id); }
           break;
         }
-        case 'state': {
-          const remote = mp.players.get(msg.id) ?? addRemote(msg.id, nameOf(msg.id), mp.scores.find(s => s.id === msg.id)?.color ?? '#888');
-          if (!remote) break;
-          remote.target.set(msg.p[0], msg.p[1], msg.p[2]);
-          if (!remote.seen || !remote.alive && msg.alive) { remote.mesh.position.copy(remote.target); remote.seen = true; }
-          remote.targetYaw = msg.yaw;
-          remote.speed = msg.v ?? 0;
-          remote.crouch = msg.c;
-          if (remote.alive && !msg.alive) dropCorpse(remote, true);
-          remote.netHp = msg.hp;
-          remote.hp = msg.hp;
-          remote.maxHp = msg.mh ?? 100;
-          remote.alive = msg.alive;
-          remote.mesh.visible = msg.alive;
-          remote.attacking = msg.a;
-          remote.protected = msg.pr;
-          setRemoteWeapon(remote, msg.w);
-          applyRemoteSever(remote, msg.sv || 0);
+        case 'snap':
+          for (const [id, packed, shots] of msg.e) {
+            applyRemoteState(id, decodeState(packed));
+            if (shots) for (const shot of shots) remoteShot(id, shot);
+          }
           break;
-        }
+        case 'full':
+          showToast('La sala está llena (' + msg.max + ' jugadores).');
+          leaveMp(true);
+          break;
         case 'hit': {
           if (mp.dead || performance.now() < kr.protectUntil) break;
           state.hp = Math.max(0, state.hp - msg.dmg);
@@ -10859,28 +10935,6 @@ THE SOFTWARE.
           if (msg.sv && state.hp > 0) loseLimb(msg.sv);
           updateHpUi();
           if (state.hp <= 0) onPlayerDeath();
-          break;
-        }
-        case 'shot': {
-          const from = new THREE.Vector3(...msg.from);
-          const gun = KR_GUNS[msg.w];
-          SoundFX.at(from, () => {
-            if (msg.w === 'revolver') SoundFX.playRevolverShot();
-            else if (msg.w === 'lightsaber' || msg.w === 'knife') SoundFX.playLightsaberSwing(Boolean(msg.to));
-            else if (msg.w === 'gloves') SoundFX.playBoxingHit(true);
-            else if (msg.w === 'sithforce') SoundFX.playForceLightning();
-            else if (gun) gunSound(gun);
-            else SoundFX.playGunshot(msg.w === 'bayonet');
-          });
-          if (msg.to) {
-            const to = new THREE.Vector3(...msg.to);
-            addTracer(from, to);
-            if (msg.w === 'bayonet') { puffSmoke(from, 5, 0.6, 2, 0xf4f4f4, 0.3, 0.4); puffSmoke(to, 8, 1, 2.6, 0xffffff, 0.5, 0.8); }
-            spawnSparks(to, 0xfff1c2, 6);
-          }
-          // Un disparo ensordecedor cerca tuyo también te sacude.
-          const d = from.distanceTo(state.pos);
-          if ((msg.w === 'bayonet' || msg.w === 'revolver' || msg.w === 'sniper' || msg.w === 'shotgun') && d < 25) brutalShot(msg.w, 0.55 * (1 - d / 25));
           break;
         }
         case 'proj':
@@ -11033,11 +11087,7 @@ THE SOFTWARE.
 
     // ---------- Por cuadro ----------
     function sendState() {
-      const feet = state.pos.clone().setY(state.pos.y - SHIP.eyeHeight);
-      mpSend({ t: 'state', p: feet.toArray().map(v => +v.toFixed(2)), yaw: +state.yaw.toFixed(3), w: state.currentWeapon,
-        hp: Math.round(state.hp), mh: state.maxHp, alive: !mp.dead, v: +Math.hypot(state.vel.x, state.vel.z).toFixed(1),
-        a: Boolean(state.isAttacking || state.tommyFiring || kr.trigger), c: (state.eyeOffset || 0) < -0.3, sv: mp.mySever || 0,
-        pr: performance.now() < kr.protectUntil });
+      mpSend(pendingShots.length ? { t: 'st', s: encodeState(), sh: pendingShots.splice(0) } : { t: 'st', s: encodeState() });
     }
     const shotMp = executeMeleeOrShot;
     executeMeleeOrShot = function (type = 'primary') {
@@ -11049,8 +11099,7 @@ THE SOFTWARE.
       if (!mp.active) return;
       const used = !Number.isFinite(before) || state.weapons[key]?.clip < before;
       if (!used) return;
-      mpSend({ t: 'shot', w: key, from: state.pos.toArray().map(v => +v.toFixed(2)),
-        to: state.lastShotPoint ? state.lastShotPoint.toArray().map(v => +v.toFixed(2)) : null });
+      if (!KR_GUNS[key] || KR_GUNS[key].melee) mpQueueShot(key);
     };
     frameHooks.push((dt, elapsed) => {
       if (!mp.active) return;
@@ -11082,7 +11131,7 @@ THE SOFTWARE.
         remote.mesh.scale.y = remote.crouch ? 0.72 : 1;
       }
       mp.sendClock -= dt;
-      if (mp.sendClock <= 0) { mp.sendClock = 0.05; sendState(); }
+      if (mp.sendClock <= 0) { mp.sendClock = MP_RATE; sendState(); }
     });
 
     function mpDebugState() {

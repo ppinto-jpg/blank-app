@@ -132,8 +132,10 @@ navegador). En «Ajustes» del selector: sensibilidad, FOV y mira.
 
 MULTIJUGADOR (botón «Multijugador»)
 
-Todos contra todos, 100 puntos por baja, rondas de 4 minutos (o el
-primero a 3000). Elegís clase al entrar y al morir. Enter abre el chat.
+Hasta 16 jugadores a la vez (probado con 15), todos contra todos, 100
+puntos por baja, rondas de 4 minutos (o el primero a 3000). Con la sala
+llena, el que intenta entrar recibe un aviso. El que crea la sala
+necesita una conexión con unos 2 Mb/s de subida para 15 jugadores. Elegís clase al entrar y al morir. Enter abre el chat.
 El juego está publicado en https://ppinto-jpg.github.io/blank-app/
 (rama gh-pages del repo blank-app; la rama main queda como estaba).
 · Por internet: «Crear sala por internet» genera un código y copia el

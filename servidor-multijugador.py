@@ -26,6 +26,9 @@ GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 SCORE_PER_KILL = 100
 SCORE_LIMIT = 3000
 ROUND_SECONDS = 240   # rondas de 4 minutos, como en Krunker
+MAX_PLAYERS = 16
+SNAP_HZ = 15          # instantáneas por segundo con el estado de todos
+latest = {}           # id -> dict(s, sh, fresh)
 COLORS = ['#e4572e', '#2e86ab', '#76b041', '#f3a712', '#9b5de5', '#00bbf9', '#f15bb5', '#fee440']
 
 players = {}          # id -> dict(writer, name, score, kills, deaths, color, loadout)
@@ -118,6 +121,23 @@ async def end_round():
     asyncio.ensure_future(restart_later())
 
 
+async def snapshots():
+    while True:
+        await asyncio.sleep(1 / SNAP_HZ)
+        fresh = [(pid, e) for pid, e in latest.items() if e['fresh'] and e['s'] is not None and pid in players]
+        if not fresh:
+            continue
+        rows = []
+        for pid, e in fresh:
+            rows.append([pid, e['s'], e['sh']] if e['sh'] else [pid, e['s']])
+            e['sh'] = []
+            e['fresh'] = False
+        for pid, player in list(players.items()):
+            others = [r for r in rows if r[0] != pid]
+            if others:
+                await send_frame(player['writer'], json.dumps({'t': 'snap', 'e': others}, separators=(',', ':')))
+
+
 async def round_clock():
     while True:
         await asyncio.sleep(1)
@@ -148,6 +168,9 @@ async def websocket_session(reader, writer):
             except ValueError:
                 continue
             kind = msg.get('t')
+            if kind == 'join' and pid not in players and len(players) >= MAX_PLAYERS:
+                await send_frame(writer, json.dumps({'t': 'full', 'max': MAX_PLAYERS}))
+                break
             if kind == 'join' and pid not in players:
                 player['name'] = str(msg.get('name') or player['name'])[:20]
                 player['loadout'] = [str(w) for w in msg.get('loadout', [])][:2]
@@ -158,15 +181,17 @@ async def websocket_session(reader, writer):
                 print(f'  + {player["name"]} se unió ({len(players)} en la partida)')
             elif pid not in players:
                 continue
-            elif kind == 'state':
-                msg['id'] = pid
-                await broadcast(msg, skip=pid)
+            elif kind == 'st':
+                entry = latest.setdefault(pid, {'s': None, 'sh': [], 'fresh': False})
+                entry['s'] = msg.get('s')
+                entry['fresh'] = True
+                entry['sh'].extend((msg.get('sh') or [])[:4])
             elif kind == 'hit':
                 target = players.get(msg.get('target'))
                 if target:
                     await send_frame(target['writer'], json.dumps({'t': 'hit', 'from': pid, 'dmg': msg.get('dmg', 0), 'w': msg.get('w'),
                                                                    'sv': msg.get('sv'), 'hs': msg.get('hs')}))
-            elif kind in ('shot', 'proj', 'chat'):
+            elif kind in ('proj', 'chat'):
                 msg['id'] = pid
                 if kind == 'chat':
                     msg['text'] = str(msg.get('text', ''))[:140]
@@ -183,6 +208,7 @@ async def websocket_session(reader, writer):
     except (asyncio.IncompleteReadError, ConnectionError, OSError):
         pass
     finally:
+        latest.pop(pid, None)
         if players.pop(pid, None):
             print(f'  - {player["name"]} salió ({len(players)} en la partida)')
             await broadcast({'t': 'leave', 'id': pid, 'scores': scoreboard()})
@@ -237,6 +263,7 @@ async def main():
     server = await asyncio.start_server(handle, '0.0.0.0', PORT, limit=2 ** 20)
     match['ends'] = asyncio.get_event_loop().time() + ROUND_SECONDS
     asyncio.ensure_future(round_clock())
+    asyncio.ensure_future(snapshots())
     print('Explorador 3D · servidor multijugador')
     print('Compartí este link con los jugadores de tu misma red Wi-Fi:')
     for address in local_addresses():
