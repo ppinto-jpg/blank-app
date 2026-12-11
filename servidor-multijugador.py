@@ -43,6 +43,7 @@ players = {}          # id -> dict(writer, name, score, kills, deaths, color, lo
 next_id = 1
 match = {'running': True, 'ends': 0.0}
 teams = {'puente': 0, 'proa': 0}
+votes = {}            # id -> {'m': modo, 'w': clima} durante la pausa entre rondas
 flag = {'carrier': None, 'pos': None, 'dropT': 0}
 
 
@@ -126,16 +127,37 @@ def time_left():
     return max(0.0, match['ends'] - asyncio.get_event_loop().time())
 
 
+def tally():
+    modes, weather = {}, {}
+    for v in votes.values():
+        if v.get('m'):
+            modes[v['m']] = modes.get(v['m'], 0) + 1
+        if v.get('w'):
+            weather[v['w']] = weather.get(v['w'], 0) + 1
+    return {'modes': modes, 'weather': weather}
+
+
 async def restart_later():
+    global MODE, MODE_TEAMS
     await asyncio.sleep(10)
     for p in players.values():
         p['score'] = p['kills'] = p['deaths'] = 0
+    result = tally()
+    next_mode = max(result['modes'].items(), key=lambda kv: kv[1])[0] if result['modes'] else None
+    next_weather = max(result['weather'].items(), key=lambda kv: kv[1])[0] if result['weather'] else None
+    votes.clear()
+    if next_mode and next_mode != MODE:
+        MODE = next_mode
+        MODE_TEAMS = MODE in ('tdm', 'ctf', 'sink')
+        for i, p in enumerate(players.values()):
+            p['team'] = ('puente' if i % 2 == 0 else 'proa') if MODE_TEAMS else None
+        print('  Modo votado para la próxima ronda:', MODE_NAMES[MODE])
     teams.update(puente=0, proa=0)
     flag.update(carrier=None, pos=None, dropT=0)
     match['running'] = True
     match['ends'] = asyncio.get_event_loop().time() + ROUND_SECONDS
     await broadcast({'t': 'restart', 'scores': scoreboard(), 'time': time_left(),
-                     'weather': random.choice(['clear', 'clear', 'fog', 'storm']), **info()})
+                     'weather': next_weather or random.choice(['clear', 'clear', 'fog', 'storm', 'night']), **info()})
 
 
 async def end_round(winner=None):
@@ -279,6 +301,10 @@ async def websocket_session(reader, writer):
                     await broadcast({'t': 'flag', **info(), 'cap': pid, 'scores': scoreboard()})
                     if teams[player['team']] >= GOALS['ctf']:
                         await end_round(team_name(player['team']))
+            elif kind == 'vote' and not match['running']:
+                votes[pid] = {'m': msg.get('m') if msg.get('m') in GOALS else None,
+                              'w': msg.get('w') if msg.get('w') in ('clear', 'fog', 'storm', 'night') else None}
+                await broadcast({'t': 'votes', 'tally': tally()})
             elif kind == 'sunk' and MODE == 'sink':
                 await end_round('Proa: ¡hundieron el buque!')
     except (asyncio.IncompleteReadError, ConnectionError, OSError):

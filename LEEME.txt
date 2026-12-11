@@ -171,8 +171,8 @@ tapas de escotilla se ven igual en todas las pantallas.
 DETALLES A BORDO
 
 · Clima al azar por ronda: despejado, niebla cerrada (los
-  francotiradores ven poco) o tormenta con lluvia, rayos y rolido. El
-  botón de clima recorre los tres.
+  francotiradores ven poco), tormenta con lluvia, rayos y rolido, o
+  noche. El botón de clima recorre los cuatro.
 · Olas que revientan en la proa, espuma a lo largo de la roda,
   gaviotas que chillan y humo de la chimenea (más negro en combate).
 · Bocina del buque al empezar la ronda y en el último minuto. Cuando
@@ -223,13 +223,55 @@ dale E: tres martillazos por tablón, tres tablones la sellan. El
 panel «Averías» muestra niveles, bombas y puertas estancas. Te podés
 quedar nadando dentro de un compartimento inundado.
 
+TANDA 5: MÁS DETALLE
+
+Agua y averías
+· Bajo el agua tenés 14 s de aire (barra azul); después perdés vida.
+  Todo suena apagado y salen burbujas. Flotan escombros que se
+  corren con la escora, y en máquinas hay cables pelados que te
+  electrocutan si estás en el agua. Si máquinas se inunda, se corta
+  la luz y quedan sólo las luces rojas de emergencia.
+· Los tiros dejan marcas: agujeros en el acero, astillas en la
+  madera y hollín en las explosiones. Los vidrios del puente se
+  rajan al primer tiro y revientan al segundo. Lo que rompés queda
+  con cables colgando y bordes astillados.
+· Grúa: el contenedor se hamaca. Clic suelta el contenedor (cae,
+  aplasta y queda abollado como obstáculo); otro clic engancha el
+  más cercano debajo del gancho. K pone la cámara en el gancho.
+
+Armas y personajes
+· La bayoneta se calienta y humea; la Tommy se traba de vez en
+  cuando (R o clic derecho la destraba). Con el sable, bloquear justo
+  antes del golpe hace un parry y devuelve el daño. T para mirar el
+  arma; R con el revólver lleno hace girar el tambor.
+· Caras con gestos (los muertos cierran los ojos), respiración
+  agitada, renguera con poca vida, y los bots gritan avisos.
+
+Bots, noche y objetos
+· Nivel de bots en el selector de clase: grumete, marinero o capitán.
+  Los buenos van a buscar botiquines, suben escalas y esquivan.
+· Noche: luces de navegación, reflectores en cubierta y linterna
+  con L. Desde el puente, E toma el reflector (encandila a los bots).
+· Matafuegos (nube de CO2), tambores de combustible (explotan y
+  dejan fuego), bengala que marca enemigos y cajas de herramientas
+  que reparan lo roto y las vías de agua. X tira el salvavidas.
+
+Fin de ronda y red
+· Podio en el castillo de proa con los tres mejores, foto de tu mejor
+  baja, medallas y estadísticas que se guardan en tu perfil.
+· En red: votación del próximo modo y clima, «🔎 Buscar salas
+  abiertas» en el lobby, chat de voz por cercanía con 🎙️ (pide el
+  micrófono, sólo por internet), modo espectador si entrás con la
+  ronda empezada, y si el que creó la sala se va, otro jugador toma
+  su lugar y la partida sigue (sólo en salas por internet).
+
 CÓDIGO FUENTE
 
 Los archivos 01–09 organizan la escena, el movimiento, los controles,
 el CAD, la vista técnica, la bitácora, la guardia, las escalas y la
 defensa. 13 es la pintura envejecida, 14 el juego unificado y los
 controles, 15 la habitabilidad y las escalas de escotilla, 16 las
-armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, y 26 los modos en red. 10 es la señalización de la guardia (rutas reales sobre las
+armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, y 31 el fin de ronda, la votación, la voz y el cambio de anfitrión. 10 es la señalización de la guardia (rutas reales sobre las
 losas del CAD, con las escalas como enlaces entre cubiertas), 11 los
 ajustes gráficos y 12 el cierre de la defensa. «mejoras.css» tiene
 los estilos de esos tres módulos. La carpeta «pruebas» tiene las
