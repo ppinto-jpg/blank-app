@@ -121,7 +121,7 @@ Pray, Vince, Detective, Marksman, Rocketeer, Agent, Runner, Bowman,
 Commando, Trooper y las nuestras: Boxeador, Jedi, Sith, Mosquetero y
 Gángster. Clic dispara, clic derecho apunta (el francotirador con
 mira telescópica), R recarga, Q o 1/2 cambian entre las dos armas.
-Shift (o C) agacha y desliza: saltá y agachate justo antes de caer
+Shift (o Ctrl) agacha y desliza: saltá y agachate justo antes de caer
 para el slide-hop. Run N Gun, Agent, Runner, Trooper y Jedi saltan
 de pared. El cohete empuja (salto cohete). Headshots con más daño,
 regeneración rápida a los 3,5 s sin daño, 2,5 s de protección al
@@ -147,6 +147,58 @@ El juego está publicado en https://ppinto-jpg.github.io/blank-app/
 · Por la red local: ejecutá «servidor-multijugador.py» con Python y
   abrí el link que muestra (http://IP:8000) en cada PC de la misma Wi-Fi.
 Los mobs del buque quedan dando vueltas sin atacar.
+
+MODOS EN RED
+
+El que crea la sala por internet elige el modo en el lobby. Con el
+servidor de la red local se elige al arrancarlo:
+  python servidor-multijugador.py 8000 equipos   (todos, equipos,
+  bandera, rey o hundilo)
+· Todos contra todos: 100 puntos por baja.
+· Puente contra Proa: dos equipos (nombres de tu equipo en celeste, no
+  hay fuego amigo), cada uno reaparece en su mitad; gana el primero a 40.
+· Capturar la bandera: la bandera está en el medio del buque; llevala
+  al círculo de tu base (azul en popa, rojo en el castillo). Si muere
+  el que la lleva, queda tirada 20 s. Gana el primero a 3.
+· Rey del puente: suma el que esté solo en el puente de navegación
+  (zona dorada). Gana el primero a 600.
+· Hundilo: Proa tiene que hundir el buque abriendo vías de agua bajo la
+  flotación; Puente lo mantiene a flote con bombas y tablones hasta
+  que se termine el tiempo.
+En red, las vías de agua, los tablones, las bombas, las grúas y las
+tapas de escotilla se ven igual en todas las pantallas.
+
+DETALLES A BORDO
+
+· Clima al azar por ronda: despejado, niebla cerrada (los
+  francotiradores ven poco) o tormenta con lluvia, rayos y rolido. El
+  botón de clima recorre los tres.
+· Olas que revientan en la proa, espuma a lo largo de la roda,
+  gaviotas que chillan y humo de la chimenea (más negro en combate).
+· Bocina del buque al empezar la ronda y en el último minuto. Cuando
+  entra agua: sirena, balizas rojas girando en el compartimento y
+  anuncio por altavoz («¡Vía de agua en Bodega 2!»).
+· Sonido de buque viejo: crujidos de la chapa al escorar o con
+  temporal, eco metálico en las bodegas, pasos distintos sobre acero,
+  linóleo o enjaretado, goteo en máquinas y el motor latiendo más
+  fuerte a medida que te acercás.
+· Grúas de 65 t: E al pie de la grúa para subir a la cabina. A/D gira,
+  W/S saca o entra la pluma, Espacio iza y Shift arría el contenedor
+  colgado; tapa pasillos y aplasta al que quede abajo. E para bajar.
+· Tapas de escotilla: en cada escotilla hay un panel que se abre con E
+  (desde la tapa de al lado) y deja un atajo directo a la bodega.
+· Al morir, 2 s en cámara lenta mirando al que te mató, con su vida.
+· Personaje: gorro, ropa y color en «Personaje y armas» del selector
+  de clase (algunos se desbloquean por nivel). Los demás te ven así.
+· Armas: skins (clásico, óxido, casco negro, FIUBA, dorado), contador
+  de bajas pintado en la culata, sticker de FIUBA, balas que se ven
+  bajar en el cargador y casquillos que rebotan en la chapa.
+· Gestos: G saluda, H baila, J «gg» (los otros ven el globo). Los
+  demás jugadores se ven recargar, agacharse, deslizar, saltar y nadar.
+· Objetos que reaparecen a los 25 s: botiquín en el hospital y las
+  bodegas (+60), munición en máquinas y cubierta, chaleco antibalas en
+  el puente (+50 de blindaje) y salvavidas en la cubierta (nadás el
+  doble de rápido hasta que te maten).
 
 DAÑO BRUTAL
 
@@ -177,7 +229,7 @@ Los archivos 01–09 organizan la escena, el movimiento, los controles,
 el CAD, la vista técnica, la bitácora, la guardia, las escalas y la
 defensa. 13 es la pintura envejecida, 14 el juego unificado y los
 controles, 15 la habitabilidad y las escalas de escotilla, 16 las
-armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador y 22 el daño brutal y el estruendo. 10 es la señalización de la guardia (rutas reales sobre las
+armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, y 26 los modos en red. 10 es la señalización de la guardia (rutas reales sobre las
 losas del CAD, con las escalas como enlaces entre cubiertas), 11 los
 ajustes gráficos y 12 el cierre de la defensa. «mejoras.css» tiene
 los estilos de esos tres módulos. La carpeta «pruebas» tiene las
