@@ -241,7 +241,7 @@ Agua y averías
 
 Armas y personajes
 · La bayoneta se calienta y humea; la Tommy se traba de vez en
-  cuando (R o clic derecho la destraba). Con el sable, bloquear justo
+  cuando y se destraba sola en un segundo (R la destraba antes). Con el sable, bloquear justo
   antes del golpe hace un parry y devuelve el daño. T para mirar el
   arma; R con el revólver lleno hace girar el tambor.
 · Caras con gestos (los muertos cierran los ojos), respiración
@@ -265,23 +265,46 @@ Fin de ronda y red
   ronda empezada, y si el que creó la sala se va, otro jugador toma
   su lugar y la partida sigue (sólo en salas por internet).
 
+PANTALLA Y MENÚ
+
+Mientras jugás sólo queda en pantalla dónde estás, la vida y la
+munición, el marcador y los avisos. Arriba a la derecha:
+· ☰ abre el menú con todos los botones (Carta, Bitácora, Averías,
+  Gráficos, Krunker a bordo, Multijugador, Ayuda, Modo celular/PC).
+  En la PC se abre solo al soltar el mouse con Esc; un clic en el juego
+  lo cierra y volvés a jugar.
+· ⛶ pasa a pantalla completa (🗗 para salir). En el iPhone el navegador
+  no lo permite: Compartir → «Agregar a inicio» y abrilo desde ese
+  ícono, que arranca sin barras y acostado.
+En combate se esconden las fichas de los objetos y la guardia.
+
 MODO CELULAR
 
-En celulares y tablets arranca solo; en la PC se prende con «📱 Modo
-celular» (o abriendo el link con ?movil=1). Conviene jugar con el
-celular acostado; al primer toque pasa a pantalla completa.
-· Dedo izquierdo: joystick donde apoyes. Llevalo hasta el borde hacia
-  adelante para correr.
-· Dedo derecho: arrastrá para mirar.
+En celulares y tablets arranca solo; en la PC se prende desde ☰ →
+«📱 Modo celular» (o abriendo el link con ?movil=1). Se juega con el
+celular acostado y todo se hace con el dedo, sin teclado.
+· Dedo izquierdo: joystick donde apoyes. Hasta el borde hacia
+  adelante, corrés.
+· Dedo derecho: arrastrá para mirar. Los dos dedos a la vez no hacen
+  zoom.
 · 💥 dispara (mientras lo apretás podés arrastrar para apuntar; hay
   otro 💥 a la izquierda), 🎯 apunta o bloquea, ⤒ salta, ⤓ se agacha y
-  desliza, ↻ recarga, ✋ usa (se ilumina cuando hay algo para accionar;
-  si no, abre la ficha), ⇄ cambia de arma.
-· ⋯ abre el resto: ficha, carta, tabla, mirar el arma, linterna,
-  salvavidas, cámara del gancho, gestos, chat, pantalla completa y la
+  desliza, ⇄ cambia de arma.
+· ✋ usa lo que tenés adelante y arriba dice qué hace («Subir a
+  cubierta», «Prender la bomba», «Bajar de la grúa»…). Sin nada para
+  accionar, abre la ficha. Con tablones en la mano, mantenelo
+  apretado para martillar.
+· Escalas: tocás ✋ y el personaje trepa solo hasta el otro descanso;
+  joystick para atrás o ✋ de nuevo para volver.
+· Grúa: el joystick gira y saca la pluma, ⏫ iza, ⏬ arría, 🪝 engancha
+  o suelta el contenedor y ✋ te baja.
+· La recarga es automática: al vaciar el cargador y, además, si dejás
+  de tirar un par de segundos con menos de la mitad. La Tommy trabada
+  se destraba sola en un segundo.
+· ⋯ abre el resto: recargar, ficha, carta, tabla, mirar el arma,
+  linterna, salvavidas, cámara del gancho, gestos, chat y la
   sensibilidad de la mira.
-· ☰ arriba a la derecha muestra la barra de botones del juego
-  (Krunker a bordo, Multijugador, Gráficos, Modo PC, etc.).
+· En la vista exterior aparece «⚓ Volver a bordo».
 La primera vez pone los gráficos en liviano para que ande fluido.
 
 CÓDIGO FUENTE
@@ -290,7 +313,7 @@ Los archivos 01–09 organizan la escena, el movimiento, los controles,
 el CAD, la vista técnica, la bitácora, la guardia, las escalas y la
 defensa. 13 es la pintura envejecida, 14 el juego unificado y los
 controles, 15 la habitabilidad y las escalas de escotilla, 16 las
-armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, y 32 el modo celular. 10 es la señalización de la guardia (rutas reales sobre las
+armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular y 33 la interfaz limpia y la pantalla completa. 10 es la señalización de la guardia (rutas reales sobre las
 losas del CAD, con las escalas como enlaces entre cubiertas), 11 los
 ajustes gráficos y 12 el cierre de la defensa. «mejoras.css» tiene
 los estilos de esos tres módulos. La carpeta «pruebas» tiene las
