@@ -484,6 +484,66 @@
     #btnVoice.on { border-color: #22c55e; color: #bbf7d0; }
     #btnVoice[hidden] { display: none; }
     .kr-level-row select { background: #0f1f29; color: #fff; border: 1px solid #42606e; border-radius: .35rem; padding: .15rem .35rem; }
+
+    /* ---------- Modo celular ---------- */
+    #btnMovilMenu { display: none; }
+    #touchUI { position: fixed; inset: 0; z-index: 18; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #touchUI[hidden] { display: none; }
+    #touchUI .tz { position: absolute; pointer-events: auto; touch-action: none; }
+    #touchUI .tz-move { left: 0; top: 24%; bottom: 0; width: 42%; }
+    #touchUI .tz-look { right: 0; top: 16%; bottom: 0; width: 58%; }
+    #touchUI .stick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.02) 70%); border: 2px solid rgba(255,255,255,.35); }
+    #touchUI .stick[hidden] { display: none; }
+    #touchUI .stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+      background: rgba(255,202,112,.55); border: 2px solid rgba(255,230,180,.85); box-shadow: 0 0 14px rgba(0,0,0,.4); }
+    #touchUI .tb { position: absolute; pointer-events: auto; touch-action: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 1.45rem; line-height: 1; color: #fff; background: rgba(10,20,28,.42); border: 2px solid rgba(255,255,255,.38);
+      box-shadow: 0 2px 10px rgba(0,0,0,.35); -webkit-tap-highlight-color: transparent; }
+    #touchUI .tb.held { background: rgba(255,202,112,.55); border-color: #ffe2a6; transform: scale(.94); }
+    #touchUI .tb-fire { right: 86px; bottom: 66px; width: 80px; height: 80px; font-size: 2rem; border-color: rgba(255,120,100,.75); background: rgba(120,20,15,.4); }
+    #touchUI .tb-fire2 { left: 18px; top: 34%; width: 58px; height: 58px; border-color: rgba(255,120,100,.6); background: rgba(120,20,15,.32); }
+    #touchUI .tb-aim { right: 184px; bottom: 30px; }
+    #touchUI .tb-jump { right: 14px; bottom: 22px; width: 62px; height: 62px; }
+    #touchUI .tb-crouch { right: 14px; bottom: 98px; width: 52px; height: 52px; }
+    #touchUI .tb-reload { right: 104px; bottom: 160px; width: 48px; height: 48px; font-size: 1.25rem; }
+    #touchUI .tb-use { right: 170px; bottom: 112px; width: 52px; height: 52px; }
+    #touchUI .tb-use.ready { border-color: #6ee7b7; background: rgba(16,120,80,.55); animation: tbPulse 1s ease-in-out infinite; }
+    @keyframes tbPulse { 50% { box-shadow: 0 0 18px rgba(110,231,183,.8); } }
+    #touchUI .tb-swap { right: 34px; bottom: 164px; width: 46px; height: 46px; font-size: 1.2rem; }
+    #touchUI .tb-more { right: 12px; top: 58px; width: 40px; height: 40px; font-size: 1.1rem; }
+    #touchUI .tmore { position: absolute; right: 60px; top: 56px; pointer-events: auto; display: grid; grid-template-columns: repeat(4, 64px); gap: 6px; padding: 8px;
+      border-radius: 12px; background: rgba(8,15,22,.9); border: 1px solid #42606e; }
+    #touchUI .tmore[hidden] { display: none; }
+    #touchUI .tmore button { height: 54px; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff;
+      font-size: 1.2rem; display: grid; place-items: center; line-height: 1; touch-action: none; }
+    #touchUI .tmore button small { font-size: .58rem; color: #cbd5e1; margin-top: 2px; }
+    #touchUI .tsens { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center; color: #cbd5e1; font-size: .72rem; }
+    #touchUI .tsens input { flex: 1; accent-color: #ffca70; }
+    #touchUI .portrait-note { display: none; position: absolute; top: 40%; left: 50%; transform: translateX(-50%); padding: .5rem 1rem; border-radius: .6rem;
+      background: rgba(8,15,22,.85); color: #ffe2a6; font-weight: 700; font-size: .9rem; pointer-events: none; white-space: nowrap; }
+    @media (orientation: portrait) { body.movil #touchUI .portrait-note { display: block; } }
+
+    body.movil { overscroll-behavior: none; }
+    body.movil #gameCanvas { touch-action: none; }
+    body.movil #btnMovilMenu { display: grid; place-items: center; position: fixed; top: 8px; right: 10px; z-index: 41; width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(8,15,22,.75); border: 1px solid #42606e; color: #fff; font-size: 1.2rem; }
+    body.movil .top-tools { display: none !important; }
+    body.movil.movil-menu .top-tools { display: flex !important; position: fixed; top: 54px; right: 10px; z-index: 40; max-width: min(34rem, 78vw); max-height: 70vh; overflow-y: auto;
+      justify-content: flex-end; padding: .5rem; border-radius: .7rem; background: rgba(8,15,22,.92); border: 1px solid #42606e; }
+    body.movil.movil-menu .top-tools > * { font-size: .85rem !important; padding: .55rem .75rem !important; }
+    body.movil header > div:first-child { transform: scale(.78); transform-origin: top left; }
+    body.movil #onboardBrief, body.movil #navalStatus, body.movil #walkControls, body.movil #combatHints, body.movil #minimapContainer { display: none !important; }
+    body.movil footer { justify-content: center !important; padding: 0 0 2px !important; }
+    body.movil footer > div { transform: scale(.7); transform-origin: bottom center; }
+    body.movil #mpChat { bottom: 8.5rem; width: 40vw; }
+    body.movil #krTable, body.movil #mpTable { min-width: 0; width: min(30rem, 90vw); font-size: .8rem; }
+    body.movil #finale { width: min(22rem, 60vw); top: 3.5rem; }
+    body.movil #plankBadge { bottom: 13rem; right: 1rem; }
+    body.movil #armorBadge { left: 50%; bottom: 4.8rem; transform: translateX(-120%); }
+    body.movil #airBar { bottom: 5.5rem; }
+    body.movil #inspectBox { max-width: 60vw; }
+    body.movil dialog { max-width: 96vw; max-height: 92vh; overflow-y: auto; }
 </style>
 </head>
 <body>
@@ -14959,6 +15019,309 @@ THE SOFTWARE.
     function closeDebugState() {
       return { round: myStats(), bestShot: bestShot ? { score: bestShot.score, text: bestShot.text, hasImage: Boolean(bestShot.url) } : null, podium: PODIUM.actors.length,
         finale: !finale.hidden, spectating: Boolean(mp.spectating), migrating: Boolean(mp.migrating), beacon: Boolean(beacon), voice: { on: VOICE.on, calls: VOICE.calls.size, remotes: VOICE.remotes.size } };
+    }
+    // ---------- Modo celular: joystick, mirada táctil y botones en pantalla ----------
+    // Los botones mandan las mismas teclas y clics que el teclado y el mouse, así
+    // que todo lo demás del juego (Krunker, grúas, escalas, red) funciona igual.
+    const MOVIL = { on: false, look: null, stick: null, fire: null, sens: 1, menu: false };
+    const movilKey = 'obt-movil';
+    const touchCapable = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+    const coarseOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+
+    function sendKey(code, down) {
+      const key = code.startsWith('Key') ? code.slice(3).toLowerCase() : code.startsWith('Digit') ? code.slice(5) : code === 'Space' ? ' ' : code;
+      document.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key, bubbles: true, cancelable: true }));
+    }
+    function tapKey(code) { sendKey(code, true); setTimeout(() => sendKey(code, false), 90); }
+    function sendMouse(button, down) {
+      const ev = new MouseEvent(down ? 'mousedown' : 'mouseup', { button, buttons: down ? (button === 2 ? 2 : 1) : 0, bubbles: true, cancelable: true });
+      (down ? canvas : document).dispatchEvent(ev);
+    }
+
+    // ---------- Capa táctil ----------
+    const touchUI = document.createElement('div');
+    touchUI.id = 'touchUI';
+    touchUI.hidden = true;
+    touchUI.innerHTML = `
+      <div class="tz tz-move" data-zone="move"></div>
+      <div class="tz tz-look" data-zone="look"></div>
+      <div class="stick" hidden><i></i></div>
+      <button class="tb tb-fire" data-act="fire" aria-label="Disparar">💥</button>
+      <button class="tb tb-fire2" data-act="fire" aria-label="Disparar">💥</button>
+      <button class="tb tb-aim" data-act="aim" aria-label="Apuntar o bloquear">🎯</button>
+      <button class="tb tb-jump" data-act="jump" aria-label="Saltar">⤒</button>
+      <button class="tb tb-crouch" data-act="crouch" aria-label="Agacharse y deslizar">⤓</button>
+      <button class="tb tb-reload" data-act="reload" aria-label="Recargar">↻</button>
+      <button class="tb tb-use" data-act="use" aria-label="Usar">✋</button>
+      <button class="tb tb-swap" data-act="swap" aria-label="Cambiar arma">⇄</button>
+      <button class="tb tb-more" data-act="more" aria-label="Más acciones">⋯</button>
+      <div class="tmore" hidden>
+        <button data-key="KeyF">🔍<small>Ficha</small></button>
+        <button data-key="KeyM">🗺️<small>Carta</small></button>
+        <button data-key="Tab" data-hold="1">📋<small>Tabla</small></button>
+        <button data-key="KeyT">👁️<small>Mirar arma</small></button>
+        <button data-key="KeyL">🔦<small>Linterna</small></button>
+        <button data-key="KeyX">🛟<small>Salvavidas</small></button>
+        <button data-key="KeyK">🪝<small>Gancho</small></button>
+        <button data-key="KeyG">👋<small>Saludo</small></button>
+        <button data-key="KeyH">🕺<small>Baile</small></button>
+        <button data-key="KeyJ">🤝<small>gg</small></button>
+        <button data-act="chat">💬<small>Chat</small></button>
+        <button data-act="full">⛶<small>Pantalla</small></button>
+        <label class="tsens">Sensibilidad <input type="range" min="0.4" max="2.5" step="0.1" value="1"></label>
+      </div>
+      <div class="portrait-note">📱↻ Girá el celular para jugar</div>`;
+    document.body.append(touchUI);
+    const stickEl = touchUI.querySelector('.stick');
+    const stickKnob = stickEl.querySelector('i');
+    const moreEl = touchUI.querySelector('.tmore');
+    const sensInput = moreEl.querySelector('input');
+
+    // Botón para prender o apagar el modo celular, y menú ☰ para la barra de arriba.
+    const toolbar = [...document.querySelectorAll('div.flex.flex-wrap.items-center.gap-1\\.5.pointer-events-auto')].find(el => el.contains(document.getElementById('btnHelp')));
+    if (toolbar) toolbar.classList.add('top-tools');
+    const movilBtn = document.createElement('button');
+    movilBtn.id = 'btnMovil';
+    movilBtn.type = 'button';
+    movilBtn.className = 'glass text-xs font-semibold px-2.5 py-1.5 rounded-lg';
+    movilBtn.textContent = '📱 Modo celular';
+    (toolbar || document.body).append(movilBtn);
+    const menuBtn = document.createElement('button');
+    menuBtn.id = 'btnMovilMenu';
+    menuBtn.type = 'button';
+    menuBtn.textContent = '☰';
+    menuBtn.setAttribute('aria-label', 'Menú');
+    document.body.append(menuBtn);
+
+    function setMenu(open) {
+      MOVIL.menu = open;
+      document.body.classList.toggle('movil-menu', open);
+      menuBtn.textContent = open ? '✕' : '☰';
+    }
+    menuBtn.addEventListener('click', () => setMenu(!MOVIL.menu));
+    // Al tocar un botón de la barra, el menú se cierra solo.
+    if (toolbar) toolbar.addEventListener('click', e => { if (MOVIL.on && e.target.closest('button') && e.target.closest('button') !== movilBtn) setTimeout(() => setMenu(false), 50); });
+
+    function releaseAll() {
+      for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys[code] = false;
+      moveClock.sprint = false;
+      if (MOVIL.fire) { sendMouse(0, false); MOVIL.fire = null; }
+      for (const b of touchUI.querySelectorAll('.tb.held')) {
+        const act = b.dataset.act;
+        if (act === 'aim') sendMouse(2, false);
+        if (act === 'jump') sendKey('Space', false);
+        if (act === 'crouch') sendKey('ShiftLeft', false);
+        b.classList.remove('held');
+      }
+      MOVIL.look = MOVIL.stick = null;
+      stickEl.hidden = true;
+    }
+
+    function setMovil(on, save = true) {
+      MOVIL.on = on;
+      document.body.classList.toggle('movil', on);
+      movilBtn.textContent = on ? '🖱️ Modo PC' : '📱 Modo celular';
+      if (on) {
+        if (MOVIL.prevFallback === undefined) MOVIL.prevFallback = !!state.lookFallback;
+        state.lookFallback = true;
+        if (document.pointerLockElement) document.exitPointerLock();
+        // Primera vez en el celular: gráficos livianos para que ande fluido.
+        try {
+          if (!localStorage.getItem('obt-graficos') && typeof graphics !== 'undefined') {
+            graphics.shadows = false; graphics.scale = 0.75; applyGraphics();
+          }
+        } catch {}
+      } else {
+        releaseAll();
+        setMenu(false);
+        if (MOVIL.prevFallback !== undefined) { state.lookFallback = MOVIL.prevFallback; MOVIL.prevFallback = undefined; }
+      }
+      if (save) { try { localStorage.setItem(movilKey, on ? '1' : '0'); } catch {} }
+    }
+    movilBtn.addEventListener('click', () => setMovil(!MOVIL.on));
+
+    // El modo PC sigue pidiendo el bloqueo del puntero; en el celular no hace falta.
+    const lockBase = requestCanvasPointerLock;
+    requestCanvasPointerLock = function () { if (MOVIL.on) { state.lookFallback = true; return; } lockBase(); };
+
+    // ---------- Joystick y mirada ----------
+    const STICK_R = 52;
+    function stickUpdate(dx, dy) {
+      const len = Math.hypot(dx, dy);
+      const k = len > STICK_R ? STICK_R / len : 1;
+      stickKnob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+      const nx = dx / STICK_R, ny = dy / STICK_R;
+      const dead = 0.28;
+      keys.KeyW = ny < -dead;
+      keys.KeyS = ny > dead;
+      keys.KeyA = nx < -dead;
+      keys.KeyD = nx > dead;
+      // Empujar el joystick hasta el borde hacia adelante es correr (como doble W).
+      moveClock.sprint = ny < -0.92 && len > STICK_R * 0.95;
+    }
+    function lookBy(dx, dy) {
+      const sens = 0.0052 * MOVIL.sens * (state.sensMul || 1) * (typeof kr !== 'undefined' && kr.aiming ? 0.5 : 1);
+      state.yaw -= dx * sens;
+      state.pitch = THREE.MathUtils.clamp(state.pitch - dy * sens * 0.85, -1.42, 1.42);
+    }
+
+    function startFullscreen() {
+      const el = document.documentElement;
+      if (document.fullscreenElement || !el.requestFullscreen) return;
+      el.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+        try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch {}
+      }).catch(() => {});
+    }
+
+    touchUI.addEventListener('pointerdown', e => {
+      if (!MOVIL.on) return;
+      const target = e.target.closest('[data-zone], .tb, .tmore button, .tmore input');
+      if (!target) return;
+      if (target.matches('.tmore input')) return;
+      e.preventDefault();
+      SoundFX.init();
+      state.lookFallback = true;
+      if (!MOVIL.first) { MOVIL.first = true; startFullscreen(); }
+      const zone = target.dataset.zone;
+      if (zone === 'move' && !MOVIL.stick) {
+        MOVIL.stick = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        stickEl.hidden = false;
+        stickEl.style.left = e.clientX + 'px';
+        stickEl.style.top = e.clientY + 'px';
+        stickUpdate(0, 0);
+        touchUI.setPointerCapture?.(e.pointerId);
+        return;
+      }
+      if (zone === 'look' && !MOVIL.look) {
+        MOVIL.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        touchUI.setPointerCapture?.(e.pointerId);
+        return;
+      }
+      if (target.matches('.tmore button')) {
+        if (target.dataset.key) {
+          if (target.dataset.hold) { sendKey(target.dataset.key, true); target.dataset.down = '1'; }
+          else tapKey(target.dataset.key);
+        } else if (target.dataset.act === 'chat') {
+          sendKey('Enter', true); sendKey('Enter', false);
+          moreEl.hidden = true;
+        } else if (target.dataset.act === 'full') {
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else startFullscreen();
+        }
+        if (target.dataset.key && !target.dataset.hold && !/Key[GHJT]/.test(target.dataset.key)) moreEl.hidden = true;
+        return;
+      }
+      const act = target.dataset.act;
+      target.classList.add('held');
+      touchUI.setPointerCapture?.(e.pointerId);
+      if (act === 'fire') {
+        // El dedo que dispara también puede mover la mira, como en Krunker para celular.
+        if (!MOVIL.fire) sendMouse(0, true);
+        MOVIL.fire = { id: e.pointerId, x: e.clientX, y: e.clientY, btn: target };
+      } else if (act === 'aim') {
+        sendMouse(2, true);
+        target.dataset.pid = e.pointerId;
+      } else if (act === 'jump') { sendKey('Space', true); target.dataset.pid = e.pointerId; }
+      else if (act === 'crouch') { sendKey('ShiftLeft', true); target.dataset.pid = e.pointerId; }
+      else if (act === 'reload') tapKey('KeyR');
+      else if (act === 'use') tapKey(useKey());
+      else if (act === 'swap') swapWeapon();
+      else if (act === 'more') moreEl.hidden = !moreEl.hidden;
+    }, { passive: false });
+
+    touchUI.addEventListener('pointermove', e => {
+      if (!MOVIL.on) return;
+      if (MOVIL.stick && e.pointerId === MOVIL.stick.id) {
+        stickUpdate(e.clientX - MOVIL.stick.x, e.clientY - MOVIL.stick.y);
+      } else if (MOVIL.look && e.pointerId === MOVIL.look.id) {
+        lookBy(e.clientX - MOVIL.look.x, e.clientY - MOVIL.look.y);
+        MOVIL.look.x = e.clientX; MOVIL.look.y = e.clientY;
+      } else if (MOVIL.fire && e.pointerId === MOVIL.fire.id) {
+        lookBy(e.clientX - MOVIL.fire.x, e.clientY - MOVIL.fire.y);
+        MOVIL.fire.x = e.clientX; MOVIL.fire.y = e.clientY;
+      }
+    });
+
+    function pointerEnd(e) {
+      if (MOVIL.stick && e.pointerId === MOVIL.stick.id) {
+        MOVIL.stick = null;
+        stickEl.hidden = true;
+        for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys[code] = false;
+        moveClock.sprint = false;
+      }
+      if (MOVIL.look && e.pointerId === MOVIL.look.id) MOVIL.look = null;
+      if (MOVIL.fire && e.pointerId === MOVIL.fire.id) {
+        sendMouse(0, false);
+        MOVIL.fire.btn.classList.remove('held');
+        MOVIL.fire = null;
+      }
+      for (const b of touchUI.querySelectorAll('.tb.held')) {
+        if (b.dataset.pid !== String(e.pointerId)) continue;
+        const act = b.dataset.act;
+        if (act === 'aim') sendMouse(2, false);
+        if (act === 'jump') sendKey('Space', false);
+        if (act === 'crouch') sendKey('ShiftLeft', false);
+        b.classList.remove('held');
+        delete b.dataset.pid;
+      }
+      for (const b of touchUI.querySelectorAll('.tb.held')) if (!['fire', 'aim', 'jump', 'crouch'].includes(b.dataset.act)) b.classList.remove('held');
+      for (const b of moreEl.querySelectorAll('[data-down]')) { sendKey(b.dataset.key, false); delete b.dataset.down; }
+    }
+    touchUI.addEventListener('pointerup', pointerEnd);
+    touchUI.addEventListener('pointercancel', pointerEnd);
+    touchUI.addEventListener('contextmenu', e => e.preventDefault());
+    sensInput.addEventListener('input', () => {
+      MOVIL.sens = Number(sensInput.value);
+      try { localStorage.setItem('obt-movil-sens', sensInput.value); } catch {}
+    });
+    try { const s = Number(localStorage.getItem('obt-movil-sens')); if (s) { MOVIL.sens = s; sensInput.value = String(s); } } catch {}
+
+    // Usar: E si hay algo para accionar; si no, F abre la ficha de lo que mirás.
+    function useKey() {
+      const prompt = document.getElementById('interactPrompt');
+      const inspect = document.getElementById('inspectBox');
+      const eReady = prompt && !prompt.classList.contains('hidden');
+      const fReady = inspect && !inspect.classList.contains('hidden') && inspect.offsetParent && !inspect.hidden;
+      return !eReady && fReady ? 'KeyF' : 'KeyE';
+    }
+
+    // Cambiar de arma: en Krunker alterna las dos de la clase (Q); afuera recorre las seis.
+    const WEAPON_CYCLE = ['gloves', 'lightsaber', 'bayonet', 'revolver', 'sithforce', 'tommygun'];
+    function swapWeapon() {
+      if (typeof krMoveOn === 'function' && krMoveOn()) { tapKey('KeyQ'); return; }
+      const i = WEAPON_CYCLE.indexOf(state.currentWeapon);
+      equipWeapon(WEAPON_CYCLE[(i + 1) % WEAPON_CYCLE.length]);
+    }
+
+    // Se esconde con los menús abiertos, la vista exterior o la cámara de la muerte.
+    frameHooks.push(() => {
+      if (!MOVIL.on) { if (!touchUI.hidden) touchUI.hidden = true; return; }
+      const blocked = state.isModalOpen || exterior || !!document.querySelector('dialog[open]');
+      if (blocked !== touchUI.hidden) {
+        touchUI.hidden = blocked;
+        if (blocked) releaseAll();
+      }
+      // El botón de usar se ilumina cuando hay algo que tocar con E.
+      const prompt = document.getElementById('interactPrompt');
+      touchUI.querySelector('.tb-use').classList.toggle('ready', !!(prompt && !prompt.classList.contains('hidden') && prompt.offsetParent));
+    });
+    window.addEventListener('blur', () => { if (MOVIL.on) releaseAll(); });
+
+    // Arranca solo en celulares y tablets (o con ?movil=1); recuerda la elección.
+    (function () {
+      let pref = null;
+      try { pref = localStorage.getItem(movilKey); } catch {}
+      const q = new URLSearchParams(location.search).get('movil');
+      if (q === '1' || q === '0') setMovil(q === '1', false);
+      else if (pref === '1' || pref === '0') setMovil(pref === '1', false);
+      else setMovil(touchCapable && coarseOnly, false);
+    })();
+
+    function movilDebugState() {
+      return {
+        on: MOVIL.on, visible: !touchUI.hidden, menu: MOVIL.menu,
+        keys: { w: !!keys.KeyW, a: !!keys.KeyA, s: !!keys.KeyS, d: !!keys.KeyD }, sprint: moveClock.sprint,
+        firing: !!MOVIL.fire, sens: MOVIL.sens
+      };
     }
     function teleportToSector(index, announce = true) {
       const sec = activeSectors()[index];
