@@ -3,7 +3,7 @@
 
 Uso:  python servidor-multijugador.py  [puerto]  [modo]
       puerto: 8000 por defecto
-      modo: todos (por defecto), equipos, bandera, rey o hundilo
+      modo: todos (por defecto) o equipos
 
 Sirve el juego por HTTP y retransmite la partida por WebSocket. Solo usa la
 biblioteca estándar de Python. Los demás jugadores, conectados a la misma red
@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-MODE_ALIASES = {'todos': 'ffa', 'equipos': 'tdm', 'bandera': 'ctf', 'rey': 'koth', 'hundilo': 'sink',
-                'ffa': 'ffa', 'tdm': 'tdm', 'ctf': 'ctf', 'koth': 'koth', 'sink': 'sink'}
+# Sólo dos modos en red: todos contra todos y por equipos.
+MODE_ALIASES = {'todos': 'ffa', 'equipos': 'tdm', 'ffa': 'ffa', 'tdm': 'tdm'}
 MODE = MODE_ALIASES.get((sys.argv[2] if len(sys.argv) > 2 else 'todos').lower(), 'ffa')
 MODE_TEAMS = MODE in ('tdm', 'ctf', 'sink')
 GOALS = {'ffa': 3000, 'tdm': 40, 'ctf': 3, 'koth': 600, 'sink': 0}
@@ -302,7 +302,7 @@ async def websocket_session(reader, writer):
                     if teams[player['team']] >= GOALS['ctf']:
                         await end_round(team_name(player['team']))
             elif kind == 'vote' and not match['running']:
-                votes[pid] = {'m': msg.get('m') if msg.get('m') in GOALS else None,
+                votes[pid] = {'m': msg.get('m') if msg.get('m') in ('ffa', 'tdm') else None,
                               'w': msg.get('w') if msg.get('w') in ('clear', 'fog', 'storm', 'night') else None}
                 await broadcast({'t': 'votes', 'tally': tally()})
             elif kind == 'sunk' and MODE == 'sink':

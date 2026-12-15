@@ -1,8 +1,44 @@
 EXPLORADOR 3D · OBT 12.000
 
-Abrí «OBT 12000 - Recorrido 3D.html» en Edge o Chrome. Elegí
-«Embarcar · Guardia a bordo». El juego incluye el modelo y funciona sin
-conexión.
+Abrí «OBT 12000 - Recorrido 3D.html» en Edge o Chrome. El juego incluye
+el modelo y funciona sin conexión (el modo en red necesita internet o
+el servidor de la red local).
+
+EL SHOOTER
+
+Al abrir aparece el menú principal: escribí tu nombre y elegí uno de
+los tres modos.
+· Contra la tripulación: vos solo contra los bots, sin internet.
+· Todos contra todos (en red): 100 puntos por baja.
+· Equipos (en red): Puente contra Proa, sin fuego amigo; cada equipo
+  aparece en su mitad del buque.
+La clase se elige antes de entrar y no se cambia durante la partida.
+Al morir reaparecés solo a los 3 s con la misma clase; «Salir al
+menú» te lleva al menú principal. Al terminar la ronda seguís con la
+misma clase.
+
+Controles en PC: clic izquierdo dispara, clic derecho apunta, R
+recarga, 1/2 o la rueda cambian de arma, G tira una granada cegadora,
+E usa lo que tengas cerca (escalas, puertas de contenedor, bombas,
+tablones), Y saluda. La recarga también es automática y la Tommy ya
+no se traba.
+Granadas cegadoras: dos por vida. Explotan al segundo y medio; si las
+mirás de cerca te dejan la pantalla blanca y un pitido en los oídos
+durante varios segundos. De espaldas o detrás de una pared pegan mucho
+menos. A los bots también los ciega.
+
+El mapa
+· La casilla tiene una caja de escalera con barandas, dos tramos por
+  cubierta, desde la cubierta principal hasta el puente. Los camarotes
+  tienen puertas anchas, cajones y mamparos bajos para cubrirse.
+· Sobre las escotillas hay una explanada y pasarelas con escaleras entre
+  tapa y tapa. Todos los bordes por donde te podías caer tienen baranda.
+· Los contenedores quedan separados con pasillos. Algunos se abren y se
+  cierran con E; adentro te podés esconder, pero las balas rompen las
+  chapas. Varios tienen escalera para subirse arriba.
+· El casco aguanta bastante más antes de abrir una vía de agua.
+  Todos tienen martillo y tablones (sin juntarlos): acercate a la vía
+  y apretá E. Hay nueve bombas de achique más repartidas por el buque.
 
 CONTROLES Y NAVEGACIÓN
 
@@ -33,17 +69,6 @@ descanso por el que entraste (W o S retoman el control). Al bajar de
 la escala la cámara conserva tu orientación y un aviso indica si
 llegaste arriba o abajo y a qué cubierta. Abrimos pasos locales y agregamos descansos sobre una
 copia de la geometría de juego. El archivo CAD fuente se conserva.
-
-DEFENSA DE CUBIERTA
-
-El puesto «Defender el buque» está en la cubierta principal, entre
-Máquinas y la primera escotilla. Usá E para iniciar. Apuntá a las
-lanchas o a un abordador y usá clic o F para emitir un pulso de
-señal. Completá tres oleadas sin permitir tres abordajes.
-Al terminar aparece un resumen con el tiempo, la oleada alcanzada,
-los intentos frenados en el agua, los rivales detenidos en cubierta
-y los abordajes consumados. «Reintentar en el puesto» arranca otra
-vez desde el mismo lugar; Esc o «Volver a la guardia» cierra.
 
 PINTURA Y DESGASTE
 
@@ -150,21 +175,13 @@ Los mobs del buque quedan dando vueltas sin atacar.
 
 MODOS EN RED
 
-El que crea la sala por internet elige el modo en el lobby. Con el
-servidor de la red local se elige al arrancarlo:
-  python servidor-multijugador.py 8000 equipos   (todos, equipos,
-  bandera, rey o hundilo)
+El modo se elige en el menú principal. Con el servidor de la red
+local se elige al arrancarlo:
+  python servidor-multijugador.py 8000 equipos   (ffa o tdm también;
+  «todos» es todos contra todos)
 · Todos contra todos: 100 puntos por baja.
 · Puente contra Proa: dos equipos (nombres de tu equipo en celeste, no
   hay fuego amigo), cada uno reaparece en su mitad; gana el primero a 40.
-· Capturar la bandera: la bandera está en el medio del buque; llevala
-  al círculo de tu base (azul en popa, rojo en el castillo). Si muere
-  el que la lleva, queda tirada 20 s. Gana el primero a 3.
-· Rey del puente: suma el que esté solo en el puente de navegación
-  (zona dorada). Gana el primero a 600.
-· Hundilo: Proa tiene que hundir el buque abriendo vías de agua bajo la
-  flotación; Puente lo mantiene a flote con bombas y tablones hasta
-  que se termine el tiempo.
 En red, las vías de agua, los tablones, las bombas, las grúas y las
 tapas de escotilla se ven igual en todas las pantallas.
 
@@ -299,8 +316,13 @@ celular acostado y todo se hace con el dedo, sin teclado.
 · Grúa: el joystick gira y saca la pluma, ⏫ iza, ⏬ arría, 🪝 engancha
   o suelta el contenedor y ✋ te baja.
 · La recarga es automática: al vaciar el cargador y, además, si dejás
-  de tirar un par de segundos con menos de la mitad. La Tommy trabada
-  se destraba sola en un segundo.
+  de tirar un par de segundos con menos de la mitad. La Tommy no se
+  traba.
+· En el celular quedan pocos botones: disparo, 🎯 apuntar, ⇄ cambiar
+  de arma y 💣 granada cegadora (con las que te quedan).
+· En ⋯ → Mira elegís cómo apuntar: «Auto» (apuntás y dispara solo al
+  pasar sobre alguien, la mira se pone roja), «Asistida» (la mira se
+  pega un poco al blanco) o «Giroscopio» (mové el teléfono).
 · ⋯ abre el resto: recargar, ficha, carta, tabla, mirar el arma,
   linterna, salvavidas, cámara del gancho, gestos, chat y la
   sensibilidad de la mira.
@@ -313,7 +335,7 @@ Los archivos 01–09 organizan la escena, el movimiento, los controles,
 el CAD, la vista técnica, la bitácora, la guardia, las escalas y la
 defensa. 13 es la pintura envejecida, 14 el juego unificado y los
 controles, 15 la habitabilidad y las escalas de escotilla, 16 las
-armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular y 33 la interfaz limpia y la pantalla completa. 10 es la señalización de la guardia (rutas reales sobre las
+armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular, 33 la interfaz limpia y la pantalla completa, 34 el mapa del shooter (caja de escalera, puertas, pasarelas, barandas y contenedores), 35 el menú principal y los tres modos, 36 la granada cegadora y la mira del celular, y 37 el casco reforzado, los tablones para todos y las bombas extra. 10 es la señalización de la guardia (rutas reales sobre las
 losas del CAD, con las escalas como enlaces entre cubiertas), 11 los
 ajustes gráficos y 12 el cierre de la defensa. «mejoras.css» tiene
 los estilos de esos tres módulos. La carpeta «pruebas» tiene las

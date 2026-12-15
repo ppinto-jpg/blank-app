@@ -583,6 +583,79 @@
     /* En el celular la acción se lee junto al ✋: sin «E ·» ni «F ·» en el centro. */
     body.movil #interactPrompt { visibility: hidden !important; }
     body.movil #inspectKey { display: none !important; }
+
+    /* ---------- Menú principal: tres modos ---------- */
+    #modeMenu { border: 1px solid #42606e; border-radius: 1rem; padding: 1.2rem 1.3rem; width: min(46rem, 94vw); max-height: 94vh; overflow-y: auto;
+      background: rgba(8,15,22,.92); color: #e2e8f0; box-shadow: 0 20px 60px rgba(0,0,0,.55); }
+    #modeMenu::backdrop { background: linear-gradient(180deg, rgba(5,10,16,.35), rgba(5,10,16,.7)); }
+    #modeMenu .mm-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+    #modeMenu .mm-tag { width: 100%; font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #ffca70; }
+    #modeMenu h2 { margin: 0; font-size: 1.7rem; font-weight: 900; color: #fff; }
+    #modeMenu .mm-name { display: flex; align-items: center; gap: .5rem; font-size: .8rem; color: #cbd5e1; }
+    #modeMenu .mm-name input { width: 11rem; padding: .45rem .6rem; border-radius: .5rem; border: 1px solid #42606e; background: #0b141b; color: #fff; }
+    #modeMenu .mm-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+    #modeMenu .mm-card { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; text-align: left; padding: 1rem .9rem; border-radius: .85rem; cursor: pointer;
+      background: linear-gradient(160deg, rgba(36,56,70,.9), rgba(14,24,32,.95)); border: 1px solid #42606e; color: #fff; transition: transform .12s, border-color .12s; }
+    #modeMenu .mm-card:hover, #modeMenu .mm-card:focus-visible { transform: translateY(-2px); border-color: #ffca70; outline: none; }
+    #modeMenu .mm-card b { font-size: 1.05rem; }
+    #modeMenu .mm-card small { font-size: .78rem; color: #b6c4cf; line-height: 1.35; }
+    #modeMenu .mm-ico { font-size: 2rem; line-height: 1; }
+    #modeMenu .mm-foot { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+    #modeMenu .mm-foot button { padding: .5rem .8rem; border-radius: .55rem; border: 1px solid #42606e; background: rgba(255,255,255,.05); color: #e2e8f0; font-size: .82rem; font-weight: 700; cursor: pointer; }
+    @media (max-width: 640px), (max-height: 460px) {
+      #modeMenu { padding: .8rem; }
+      #modeMenu h2 { font-size: 1.25rem; }
+      #modeMenu .mm-card { padding: .7rem; }
+      #modeMenu .mm-card small { font-size: .7rem; }
+      #modeMenu .mm-ico { font-size: 1.5rem; }
+    }
+    @media (max-width: 520px) { #modeMenu .mm-cards { grid-template-columns: 1fr; } }
+
+    /* Selector de clase al final de la ronda: sin grilla (la clase no cambia). */
+    .kr-dialog[data-nogrid="1"] #krClasses, .kr-dialog[data-nogrid="1"] .kr-level-row { display: none; }
+
+    /* Reaparición automática. */
+    #respawnBox { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 45; text-align: center; padding: .9rem 1.3rem; border-radius: .8rem;
+      background: rgba(8,15,22,.86); border: 1px solid #ef4444; color: #fff; min-width: 16rem; }
+    #respawnBox[hidden] { display: none; }
+    #respawnBox .rs-who { margin: 0 0 .3rem; font-weight: 800; color: #fecaca; }
+    #respawnBox .rs-count { margin: 0 0 .6rem; font-size: 1.05rem; font-weight: 900; }
+    #respawnBox .rs-leave { padding: .45rem .8rem; border-radius: .5rem; border: 1px solid #64748b; background: rgba(255,255,255,.06); color: #e2e8f0; font-weight: 700; cursor: pointer; }
+
+    /* Controles. */
+    #controlsHelp { border: 1px solid #42606e; border-radius: 1rem; padding: 1.1rem 1.2rem; width: min(44rem, 94vw); max-height: 92vh; overflow-y: auto; background: rgba(8,15,22,.96); color: #e2e8f0; }
+    #controlsHelp h3 { margin: 0 0 .6rem; font-size: 1.2rem; font-weight: 900; }
+    #controlsHelp h4 { margin: 0 0 .3rem; font-weight: 800; color: #ffca70; }
+    #controlsHelp .ch-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem 1.2rem; }
+    #controlsHelp ul { margin: 0; padding-left: 1rem; font-size: .84rem; line-height: 1.55; }
+    #controlsHelp .ch-note { font-size: .8rem; color: #a7f3d0; margin: .8rem 0; }
+    #controlsHelp .ch-close { padding: .5rem 1.1rem; border-radius: .55rem; border: 0; background: #ffca70; color: #111; font-weight: 900; cursor: pointer; }
+
+    /* Fuera del shooter no queda nada: ni modos viejos ni herramientas del CAD. */
+    body.shooter-only #btnChallenge, body.shooter-only #btnWar, body.shooter-only #btnHuntMode, body.shooter-only #btnArmory,
+    body.shooter-only #btnBlackout, body.shooter-only #cadBack, body.shooter-only #cadNotebook, body.shooter-only #btnCadMode,
+    body.shooter-only #btnExterior, body.shooter-only #btnMultiplayer, body.shooter-only #navalAbort, body.shooter-only #abortCadDrill { display: none !important; }
+
+    /* ---------- Flashbang ---------- */
+    #flashWhite { position: fixed; inset: 0; z-index: 60; background: #fff; opacity: 0; pointer-events: none; }
+    #flashGhost { position: fixed; inset: 0; z-index: 59; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; filter: brightness(1.7) contrast(.7) saturate(.4); }
+    #flashBadge { position: fixed; right: 1rem; bottom: 5.4rem; z-index: 21; padding: .25rem .55rem; border-radius: .45rem; background: rgba(8,15,22,.72);
+      border: 1px solid #42606e; color: #f1f5f9; font-size: .8rem; font-weight: 800; pointer-events: none; }
+    #flashBadge[hidden], body.movil #flashBadge { display: none; }
+    body.on-target #crosshair { filter: drop-shadow(0 0 2px #ef4444) hue-rotate(-40deg) saturate(3); }
+    /* Celular: 💣 con contador, ⇄ con el nombre del arma que sigue, ✋ sólo cuando sirve. */
+    #touchUI .tb-flash { right: 104px; bottom: 160px; width: 50px; height: 50px; font-size: 1.3rem; }
+    #touchUI .tb-flash::after { content: attr(data-n); position: absolute; right: -4px; top: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #ffca70; color: #111;
+      font-size: .68rem; font-weight: 900; display: grid; place-items: center; }
+    #touchUI .tb-flash.empty { opacity: .45; }
+    #touchUI .tb-swap::after { content: attr(data-next); position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; white-space: nowrap;
+      font-size: .58rem; font-weight: 800; color: #e2e8f0; text-shadow: 0 1px 2px #000; }
+    #touchUI .tb-use:not(.ready), #touchUI .tb-use:not(.ready) + .tb-cap { display: none; }
+    #touchUI .taim { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #touchUI .taim button { height: 54px; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff;
+      font-size: 1.1rem; display: grid; place-items: center; line-height: 1; touch-action: none; }
+    #touchUI .taim button small { font-size: .56rem; color: #cbd5e1; }
+    #touchUI .tmore { grid-template-columns: repeat(4, 64px); }
 </style>
 </head>
 <body>
@@ -9006,7 +9079,7 @@ THE SOFTWARE.
       c.side = THREE.MathUtils.clamp(c.side + side * 0.5, -1, 1);
       state.hullIntegrity = Math.max(0, state.hullIntegrity - severity * 4);
       updateHullUi();
-      showToast('🌊 Vía de agua en ' + c.name + '. Prendé la bomba del espacio o clavale tablones (pila 🪵).');
+      showToast('🌊 Vía de agua en ' + c.name + '. Prendé una bomba de achique o clavale tablones con E (todos tienen martillo y madera).');
       SoundFX.at(new THREE.Vector3(localPos.x, y, localPos.z), () => SoundFX.playHullCreak());
       return breach;
     };
@@ -9021,7 +9094,8 @@ THE SOFTWARE.
       }
       const half = cadHalfBeam(point.x, Math.max(point.y, 1));
       if (point.y <= SHIP.deckLower + 0.05 || Math.abs(point.z) > half - 0.8) {
-        if (Math.random() < Math.min(0.85, damage / 120)) spawnHullBreach(point, Math.max(0.6, damage / 100));
+        // Cada impacto gasta el casco de ese tramo; la vía se abre al agotarlo (37-casco-tablones-bombas.js).
+        spawnHullBreach(point, damage / 100);
       }
       onWallDamaged(point, damage);
     };
@@ -13093,7 +13167,8 @@ THE SOFTWARE.
     const randomSpotModes = krRandomSpot;
     krRandomSpot = function (avoid = []) {
       if (!(typeof mp !== 'undefined' && mp.active && hasTeams() && mp.team)) return randomSpotModes(avoid);
-      const side = KR_SPOTS.filter(([x]) => mp.team === 'puente' ? x < -5 : x > 5);
+      const xs = KR_SPOTS.map(s => s[0]).sort((p, q) => p - q), cut = xs[Math.floor(xs.length / 2)];
+      const side = KR_SPOTS.filter(([x]) => mp.team === 'puente' ? x < cut : x >= cut);
       const [x, y, z] = side[Math.floor(Math.random() * side.length)];
       return findCadSpot(x + (Math.random() - 0.5) * 3, y, z + (Math.random() - 0.5) * 2, 6) ?? randomSpotModes(avoid);
     };
@@ -13794,7 +13869,8 @@ THE SOFTWARE.
         ARMS.heat = Math.min(1.5, ARMS.heat + 0.45);
         if (ARMS.heat > 0.8) showToast('🔥 La bayoneta está al rojo: humea.');
       }
-      if (key === 'tommygun' && state.tommyFiring && Math.random() < 0.025) {
+      // La Tommy ya no se traba (quedaba feo en una pelea).
+      if (false && key === 'tommygun' && state.tommyFiring && Math.random() < 0.025) {
         ARMS.jammed = true;
         ARMS.jamT = 1.3;
         state.tommyFiring = false;
@@ -13895,7 +13971,8 @@ THE SOFTWARE.
       reload: ['¡Recargando!', '¡Cubrime que recargo!'],
       leg: ['¡Aaah, mi pierna!', '¡Me volaron la pata!'],
       low: ['¡Estoy herido!', '¡Necesito un botiquín!', '¡Cubrime!'],
-      kill: ['¡Uno menos!', '¡Tomá!', '¡A los peces!']
+      kill: ['¡Uno menos!', '¡Tomá!', '¡A los peces!'],
+      flash: ['¡No veo nada!', '¡Flash! ¡Estoy ciego!', '¡Mis ojos!']
     };
     const pick = list => list[Math.floor(Math.random() * list.length)];
     function shout(npc, kind) {
@@ -15109,7 +15186,7 @@ THE SOFTWARE.
         <button data-key="KeyL">🔦<small>Linterna</small></button>
         <button data-key="KeyX">🛟<small>Salvavidas</small></button>
         <button data-key="KeyK">🪝<small>Gancho</small></button>
-        <button data-key="KeyG">👋<small>Saludo</small></button>
+        <button data-key="KeyY">👋<small>Saludo</small></button>
         <button data-key="KeyH">🕺<small>Baile</small></button>
         <button data-key="KeyJ">🤝<small>gg</small></button>
         <button data-act="chat">💬<small>Chat</small></button>
@@ -15252,7 +15329,7 @@ THE SOFTWARE.
         } else if (target.dataset.act === 'full') {
           if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else startFullscreen();
         }
-        if (target.dataset.key && !target.dataset.hold && !/Key[GHJT]/.test(target.dataset.key)) moreEl.hidden = true;
+        if (target.dataset.key && !target.dataset.hold && !/Key[YHJT]/.test(target.dataset.key)) moreEl.hidden = true;
         return;
       }
       const act = target.dataset.act;
@@ -15572,6 +15649,1419 @@ THE SOFTWARE.
         fs: isFs(), fsButton: fsBtn.textContent,
         toolsVisible: getComputedStyle(document.querySelector('.top-tools')).display !== 'none'
       };
+    }
+    // ---------- Mapa para el shooter ----------
+    // La casilla se vacía y se arma de nuevo pensada para pelear: salas amplias,
+    // una caja de escalera con tramos anchos y paredes a los costados que sube
+    // desde la cubierta principal hasta el puente, puertas en los mamparos que dan
+    // a algún piso, pasarelas sobre las escotillas, escaleras en los huecos entre
+    // tapas, barandas en todos los bordes altos y una estiba de contenedores con
+    // pasillos y algunos contenedores que se abren.
+    const MAP = { built: false, rails: [], containers: [], links: [], doors: [], stats: {} };
+    const MX = x => x - cadOffset;            // x del CAD → x local
+    const MZ = y => -y;                       // y del CAD (babor +) → z local
+    const HOUSE_DECKS = [cadDecks.cub_ppal, cadDecks.cub_A, cadDecks.cub_B, cadDecks.cub_C, cadDecks.cub_botes, cadDecks.cub_naveg];
+    // Caja de escalera (CAD): x 7,10–11,30 · y ±1,60. Se entra por proa.
+    const WELL = { x0: 7.1, x1: 11.3, y0: -1.6, y1: 1.6, landing: 8.3 };
+
+    const mapMat = {
+      lining: () => cadPaintMaterial({ L: 'REVESTIMIENTO' }),
+      deck: () => cadPaintMaterial({ L: 'CUBIERTAS' }),
+      stair: new THREE.MeshStandardMaterial({ color: 0x8a949a, roughness: 0.55, metalness: 0.5 }),
+      tread: new THREE.MeshStandardMaterial({ color: 0x4f585d, roughness: 0.8, metalness: 0.3 }),
+      rail: new THREE.MeshStandardMaterial({ color: 0xe0b23a, roughness: 0.45, metalness: 0.45 }),
+      crate: new THREE.MeshStandardMaterial({ color: 0x8a6a3e, roughness: 0.85 }),
+      cover: new THREE.MeshStandardMaterial({ color: 0x6f7c82, roughness: 0.6, metalness: 0.4 }),
+      inside: new THREE.MeshStandardMaterial({ color: 0x3d342b, roughness: 0.95, side: THREE.DoubleSide })
+    };
+    const CONTAINER_COLORS = [0x1f6fb2, 0xb3261e, 0x2e7d32, 0xe07a10, 0x6d4c8f, 0x37474f, 0xc9a227];
+
+    // ---------- Ayudas ----------
+    function mapBox(w, h, d, x, y, z, material, parent = cadGroup) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+    // Pared sólida con colisión (coordenadas locales).
+    function mapWall(minX, maxX, minY, maxY, minZ, maxZ, material, opts = {}) {
+      const mesh = mapBox(maxX - minX, maxY - minY, maxZ - minZ, (minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2, material);
+      const collider = { minX, maxX, minY, maxY, minZ, maxZ, destructible: !!opts.hp, mapWall: true };
+      cad.walls.push(collider);
+      if (opts.hp) registerBreakable(mesh, [collider], opts.hp, opts.kind || 'tabique');
+      if (opts.inspect) { mesh.userData.inspect = opts.inspect; cad.inspect.push(mesh); }
+      return { mesh, collider };
+    }
+    function mapFloor(minX, maxX, minZ, maxZ, y, label, opts = {}) {
+      const polygon = [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]];
+      const floor = { polygon, holes: opts.holes || [], y, thickness: opts.thickness ?? 0.2, label, minX, maxX, minZ, maxZ };
+      cad.floors.push(floor);
+      if (opts.map !== false) cad.mapFloors.push(floor);
+      if (opts.mesh !== false) {
+        const shape = new THREE.Shape(polygon.map(([x, z]) => new THREE.Vector2(x, -z)));
+        for (const h of floor.holes) shape.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))));
+        const geometry = new THREE.ExtrudeGeometry(shape, { depth: floor.thickness, bevelEnabled: false });
+        geometry.rotateX(-Math.PI / 2);
+        geometry.translate(0, y - floor.thickness, 0);
+        const mesh = new THREE.Mesh(geometry, opts.material || mapMat.deck());
+        mesh.receiveShadow = true;
+        mesh.userData.inspect = { title: label, spec: 'Pasarela del mapa', layer: 'CUBIERTAS' };
+        cadGroup.add(mesh);
+        floor.mesh = mesh;
+      }
+      return floor;
+    }
+    // Rampa caminable con escalones de adorno (sin rellenar por debajo).
+    function mapStair(x0, z0, x1, z1, y0, y1, halfWidth, label) {
+      const ramp = { x0, z0, x1, z1, y0, y1, halfWidth, landing: 0.06, label };
+      cad.ramps.push(ramp);
+      const run = Math.hypot(x1 - x0, z1 - z0), rise = y1 - y0;
+      const steps = Math.max(2, Math.round(Math.abs(rise) / 0.19));
+      const ux = (x1 - x0) / run, uz = (z1 - z0) / run, yaw = Math.atan2(ux, uz);
+      const group = new THREE.Group();
+      group.name = 'Escalera · ' + label;
+      for (let i = 0; i < steps; i++) {
+        const along = (i + 0.5) * run / steps, h = y0 + rise * (i + 1) / steps;
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(halfWidth * 2, 0.05, run / steps + 0.02), mapMat.tread);
+        tread.position.set(x0 + ux * along, h - 0.025, z0 + uz * along);
+        tread.rotation.y = yaw;
+        group.add(tread);
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(halfWidth * 2, Math.abs(rise) / steps, 0.03), mapMat.stair);
+        const back = i * run / steps;
+        riser.position.set(x0 + ux * back, h - rise / steps / 2, z0 + uz * back);
+        riser.rotation.y = yaw;
+        group.add(riser);
+      }
+      // Larguero por debajo para que se vea como una escalera de acero.
+      for (const side of [-1, 1]) {
+        const sx = -uz * halfWidth * side, sz = ux * halfWidth * side;
+        const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, Math.hypot(run, rise)), mapMat.stair);
+        stringer.position.set((x0 + x1) / 2 + sx, (y0 + y1) / 2 - 0.12, (z0 + z1) / 2 + sz);
+        stringer.rotation.set(0, yaw, 0);
+        stringer.rotateX(-Math.atan2(rise, run));
+        group.add(stringer);
+      }
+      cadGroup.add(group);
+      return ramp;
+    }
+    // Baranda: pasamanos y colisión (las balas la atraviesan).
+    const railPosts = [];
+    function mapRail(ax, az, bx, bz, y, height = 1.08) {
+      const length = Math.hypot(bx - ax, bz - az);
+      if (length < 0.2) return null;
+      const alongX = Math.abs(bx - ax) >= Math.abs(bz - az);
+      const pad = 0.04;
+      const collider = {
+        minX: Math.min(ax, bx) - (alongX ? 0 : pad), maxX: Math.max(ax, bx) + (alongX ? 0 : pad),
+        minZ: Math.min(az, bz) - (alongX ? pad : 0), maxZ: Math.max(az, bz) + (alongX ? pad : 0),
+        minY: y, maxY: y + height, destructible: false, rail: true
+      };
+      cad.walls.push(collider);
+      MAP.rails.push(collider);
+      const yaw = Math.atan2(bx - ax, bz - az);
+      for (const [h, t] of [[height, 0.05], [height * 0.52, 0.035]]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(t, t, length), mapMat.rail);
+        bar.position.set((ax + bx) / 2, y + h, (az + bz) / 2);
+        bar.rotation.y = yaw;
+        cadGroup.add(bar);
+      }
+      const n = Math.max(1, Math.round(length / 1.4));
+      for (let i = 0; i <= n; i++) railPosts.push([ax + (bx - ax) * i / n, y, az + (bz - az) * i / n, height]);
+      return collider;
+    }
+    function flushRailPosts() {
+      if (!railPosts.length) return;
+      const geo = new THREE.BoxGeometry(0.045, 1, 0.045);
+      const inst = new THREE.InstancedMesh(geo, mapMat.rail, railPosts.length);
+      const m = new THREE.Matrix4();
+      railPosts.forEach(([x, y, z, h], i) => {
+        m.makeScale(1, h, 1).setPosition(x, y + h / 2, z);
+        inst.setMatrixAt(i, m);
+      });
+      inst.name = 'Candeleros de baranda';
+      cadGroup.add(inst);
+      railPosts.length = 0;
+    }
+
+    // ---------- Quitar cosas ----------
+    function dropFrom(list, item) { const i = list.indexOf(item); if (i >= 0) list.splice(i, 1); }
+    function dropMesh(object) {
+      if (!object) return;
+      object.parent?.remove(object);
+      object.traverse?.(o => { if (o.isMesh) dropFrom(cad.inspect, o); });
+      const b = breakables.findIndex(item => item.mesh === object);
+      if (b >= 0) breakables.splice(b, 1);
+    }
+    function dropProp(prop) {
+      dropFrom(destructibleProps, prop);
+      dropMesh(prop.mesh);
+      if (prop.colliderRef) dropFrom(cad.walls, prop.colliderRef);
+      if (prop.floorRef) { dropFrom(cad.floors, prop.floorRef); dropFrom(cad.mapFloors, prop.floorRef); }
+    }
+    function localBox(object) {
+      const world = new THREE.Box3().setFromObject(object);
+      return new THREE.Box3(cadGroup.worldToLocal(world.min.clone()), cadGroup.worldToLocal(world.max.clone()));
+    }
+    const boxOfCollider = c => new THREE.Box3(new THREE.Vector3(c.minX, c.minY, c.minZ), new THREE.Vector3(c.maxX, c.maxY, c.maxZ));
+    function collidersIn(box, pad = 0.08) {
+      const b = box.clone().expandByScalar(pad);
+      return cad.walls.filter(c => b.containsBox(boxOfCollider(c)));
+    }
+    function dropLadder(match) {
+      for (const ladder of cadLadders.filter(match)) {
+        dropFrom(cadLadders, ladder);
+        cadGroup.traverse(o => { if (o.name === 'Escala de gato · ' + ladder.title && Math.abs(o.children[0]?.position.x - ladder.center.x) < 1.5) o.visible = false; });
+        for (const s of onboardStations.filter(s => s.from === ladder.low || s.from === ladder.high)) dropFrom(onboardStations, s);
+      }
+    }
+    function blocked(x, y, z, r = 0.3) {
+      return cad.walls.some(c => c.minY < y + 1.5 && c.maxY > y + 0.25 && x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r);
+    }
+    function floorAt(x, z, y, tol = 0.3) {
+      const s = getSupportHeightAt(x, z, y + 0.1, 0.42, y - tol);
+      return Number.isFinite(s.y) && Math.abs(s.y - y) < tol;
+    }
+
+    // ---------- 1. La casilla por dentro ----------
+    function clearHouse() {
+      // Tabiques de los camarotes y muebles: afuera.
+      for (const c of cad.walls.filter(w => w.houseWall)) { dropFrom(cad.walls, c); dropMesh(c.houseWall); }
+      for (const prop of houseProps.slice()) dropProp(prop);
+      // Las placas de color de cada local tapaban la caja de escalera.
+      cadGroup.traverse(o => { if (o.isMesh && o.userData.inspect?.layer === 'LOCALES') o.visible = false; });
+      // Las escalas de gato internas quedan reemplazadas por la escalera.
+      dropLadder(l => l.title === 'Cubierta A' || l.title === 'Cubierta B');
+      // Cualquier obstáculo que quedara dentro de la caja de escalera.
+      const well = new THREE.Box3(new THREE.Vector3(MX(WELL.x0) - 0.05, cadDecks.cub_ppal + 0.05, MZ(WELL.y1) - 0.05),
+        new THREE.Vector3(MX(WELL.x1) + 0.05, cadDecks.cub_naveg + 1.2, MZ(WELL.y0) + 0.05));
+      for (const c of cad.walls.slice()) if (well.intersectsBox(boxOfCollider(c)) && !c.mapWall) dropFrom(cad.walls, c);
+    }
+
+    // Pisos de la casilla: hueco de la caja de escalera y sin los huecos de las escalas viejas.
+    function cutHouseFloors() {
+      const hole = [[MX(WELL.x0), MZ(WELL.y1)], [MX(WELL.x1), MZ(WELL.y1)], [MX(WELL.x1), MZ(WELL.y0)], [MX(WELL.x0), MZ(WELL.y0)]];
+      const cx = MX((WELL.x0 + WELL.x1) / 2), cz = 0;
+      const oldLadderHoles = [[10.35, 11.63, 4.16, 5.44], [9.79, 11.07, -4.12, -2.84]];
+      for (const y of HOUSE_DECKS.slice(1)) {
+        for (const f of cad.floors.filter(f => Math.abs(f.y - y) < 0.03 && f.polygon && f.minX - 0.1 < cx && f.maxX + 0.1 > cx && f.minZ < cz && f.maxZ > cz && pointInRing(f.polygon, cx, cz))) {
+          f.holes = f.holes.filter(h => {
+            const xs = h.map(p => p[0] + cadOffset), ys = h.map(p => -p[1]);
+            const hx0 = Math.min(...xs), hx1 = Math.max(...xs), hy0 = Math.min(...ys), hy1 = Math.max(...ys);
+            const inWell = hx1 > WELL.x0 && hx0 < WELL.x1 && hy1 > WELL.y0 && hy0 < WELL.y1;
+            const ladder = oldLadderHoles.some(([a, b, c, d]) => Math.abs(hx0 - a) < 0.1 && Math.abs(hx1 - b) < 0.1 && Math.abs(hy0 - c) < 0.1 && Math.abs(hy1 - d) < 0.1);
+            return !inWell && !ladder;
+          });
+          f.holes.push(hole);
+          // La placa se vuelve a extruir con los huecos nuevos.
+          cadGroup.traverse(o => {
+            if (!o.isMesh || o.userData.inspect?.layer !== 'CUBIERTAS' || o.name !== f.label) return;
+            o.geometry.computeBoundingBox();
+            const bb = o.geometry.boundingBox;
+            if (Math.abs(bb.max.y - f.y) > 0.05 || bb.min.x > cx || bb.max.x < cx) return;
+            const shape = new THREE.Shape(f.polygon.map(([x, z]) => new THREE.Vector2(x, -z)));
+            for (const h of f.holes) shape.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))));
+            const g = new THREE.ExtrudeGeometry(shape, { depth: f.thickness, bevelEnabled: false });
+            g.rotateX(-Math.PI / 2);
+            g.translate(0, f.y - f.thickness, 0);
+            o.geometry.dispose();
+            o.geometry = g;
+          });
+        }
+      }
+    }
+
+    // Caja de escalera: dos tramos de 1,4 m por piso con descanso a popa.
+    function buildStairTower() {
+      const xs = MX(WELL.x0), xf = MX(WELL.x1), xl = MX(WELL.landing);
+      const zIn = 0.06, zOut = 1.6;
+      for (let i = 0; i < HOUSE_DECKS.length - 1; i++) {
+        const y0 = HOUSE_DECKS[i], y1 = HOUSE_DECKS[i + 1], mid = (y0 + y1) / 2;
+        const name = 'Escalera de la casilla ' + (i + 1);
+        // Tramo 1 a estribor (z local +): de proa hacia popa, subiendo.
+        mapStair(xf, (zIn + zOut) / 2, xl, (zIn + zOut) / 2, y0, mid, (zOut - zIn) / 2 - 0.03, name);
+        // Descanso a popa.
+        mapFloor(xs, xl + 0.05, -zOut, zOut, mid, 'Descanso · ' + name, { thickness: 0.12, material: mapMat.tread, map: false });
+        // Tramo 2 a babor (z local −): de popa hacia proa, subiendo.
+        mapStair(xl, -(zIn + zOut) / 2, xf, -(zIn + zOut) / 2, mid, y1, (zOut - zIn) / 2 - 0.03, name);
+        // Paredes de la caja: costados y popa, de piso a piso; mampara entre tramos.
+        const top = i === HOUSE_DECKS.length - 2 ? y1 + 1.15 : y1;
+        mapWall(xs, xf, y0, top, zOut, zOut + 0.08, mapMat.lining());
+        mapWall(xs, xf, y0, top, -zOut - 0.08, -zOut, mapMat.lining());
+        mapWall(xs - 0.08, xs, y0, top, -zOut, zOut, mapMat.lining());
+        mapWall(xl + 0.4, xf, y0, y1 - 0.02, -zIn, zIn, mapMat.stair);
+        // Pasamanos sobre la mampara y por los costados (sólo se ven).
+        for (const z of [zOut - 0.07, -zOut + 0.07]) {
+          const a = new THREE.Vector3(xf, z > 0 ? y0 : mid, z), b = new THREE.Vector3(xl, z > 0 ? mid : y1, z);
+          if (z < 0) { a.x = xl; b.x = xf; }
+          const dir = b.clone().sub(a);
+          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, dir.length(), 6), mapMat.rail);
+          bar.position.copy(a).lerp(b, 0.5).add(new THREE.Vector3(0, 0.95, 0));
+          bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+          cadGroup.add(bar);
+        }
+        // En la cubierta principal, debajo del descanso y del segundo tramo no se pasa.
+        if (i === 0) {
+          mapWall(xs, xl - 0.35, y0, mid - 0.12, -zOut, zOut, mapMat.lining());
+          mapWall(xl, xf - 0.6, y0, mid - 0.15, -zOut, -zIn, mapMat.lining());
+        }
+        // Luz en cada descanso.
+        const light = new THREE.PointLight(0xfff0d0, 0.7, 7, 1.6);
+        light.position.set((xs + xl) / 2, mid + 2.2, 0);
+        cadGroup.add(light);
+        // Ruta para los bots.
+        const p = (x, y, z) => new THREE.Vector3(x, y, z);
+        const path = [p(xf + 0.2, y0, 0.85), p(xl + 0.1, mid, 0.85), p(xs + 0.5, mid, 0), p(xl + 0.1, mid, -0.85), p(xf + 0.2, y1, -0.85), p(xf + 0.7, y1, -0.85)];
+        MAP.links.push({ low: p(xf + 0.7, y0, 0.85), high: path[path.length - 1], path });
+      }
+      // Arriba, en el puente: baranda en el lado que cae al tramo de abajo.
+      const yb = HOUSE_DECKS[HOUSE_DECKS.length - 1];
+      mapRail(xf, 0.05, xf, zOut, yb);
+      // El panel de averías estaba justo en la salida de la escalera.
+      for (const s of onboardStations) if (s.label === 'Panel de control de averías' && s.from.y > 25 && Math.abs(s.from.x - MX(11)) < 0.5) s.from.x = MX(13.3);
+    }
+
+    // Mamparos exteriores: puertas anchas donde del otro lado hay piso.
+    function openHouseDoors() {
+      const walls = [];
+      cadGroup.traverse(o => { if (o.isMesh && o.userData.inspect?.layer === 'MUROS_EXT') walls.push(o); });
+      let doors = 0;
+      for (const mesh of walls) {
+        const box = localBox(mesh);
+        const size = box.getSize(new THREE.Vector3());
+        const alongX = size.x >= size.z;
+        const length = alongX ? size.x : size.z;
+        const y0 = box.min.y, y1 = box.max.y;
+        if (length < 2.4 || y1 - y0 < 2.2 || y0 < SHIP.deckMain - 0.1) continue;
+        const a = alongX ? box.min.x : box.min.z;
+        const line = alongX ? (box.min.z + box.max.z) / 2 : (box.min.x + box.max.x) / 2;
+        const width = Math.min(1.6, length - 0.8);
+        const centers = length >= 8 ? [0.27, 0.73] : [0.5];
+        const ok = [];
+        for (const t of centers) {
+          const c = a + length * t;
+          const pt = (off, s) => alongX ? [c + s, line + off] : [line + off, c + s];
+          // Las dos caras de la puerta tienen que tener piso y lugar libre.
+          const sides = [-0.75, 0.75].map(off => [-0.45, 0, 0.45].every(s => {
+            const [x, z] = pt(off, s);
+            return floorAt(x, z, y0) && !blocked(x, y0, z, 0.25);
+          }));
+          if (sides[0] && sides[1]) ok.push(c);
+        }
+        if (!ok.length) continue;
+        const colliders = collidersIn(box);
+        for (const c of colliders) dropFrom(cad.walls, c);
+        dropMesh(mesh);
+        const thick = 0.1, head = Math.min(y1, y0 + 2.3);
+        const material = mesh.material;
+        const piece = (s, e, lo, hi) => {
+          if (e - s < 0.05 || hi - lo < 0.05) return;
+          if (alongX) mapWall(s, e, lo, hi, line - thick / 2, line + thick / 2, material, { hp: 900, kind: 'muro' });
+          else mapWall(line - thick / 2, line + thick / 2, lo, hi, s, e, material, { hp: 900, kind: 'muro' });
+        };
+        let cursor = a;
+        for (const c of ok) {
+          piece(cursor, c - width / 2, y0, y1);
+          piece(c - width / 2, c + width / 2, head, y1);
+          // Marco de la puerta.
+          for (const edge of [c - width / 2, c + width / 2]) {
+            const [x, z] = alongX ? [edge, line] : [line, edge];
+            mapBox(0.08, head - y0, 0.14, x, (y0 + head) / 2, z, mapMat.stair).rotation.y = alongX ? 0 : Math.PI / 2;
+          }
+          cursor = c + width / 2;
+          doors++;
+          MAP.doors.push({ x: alongX ? c : line, y: y0, z: alongX ? line : c });
+        }
+        piece(cursor, a + length, y0, y1);
+      }
+      MAP.stats.doors = doors;
+    }
+
+    // Coberturas: mesadas, mamparas a media altura, cajones y armarios.
+    function coverBox(cx, cy, cz, w, h, d, kind = 'crate') {
+      // cx, cz en CAD; cy altura del piso.
+      const x = MX(cx), z = MZ(cz);
+      if (blocked(x, cy, z, Math.max(w, d) / 2 - 0.05)) return null;
+      const material = kind === 'crate' ? mapMat.crate : kind === 'locker' ? mapMat.cover : mapMat.lining();
+      const mesh = mapBox(w, h, d, x, cy + h / 2, z, material);
+      const collider = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: cy, maxY: cy + h, destructible: true };
+      cad.walls.push(collider);
+      mesh.userData.inspect = { title: kind === 'crate' ? 'Cajón de pertrechos' : kind === 'locker' ? 'Armario metálico' : 'Mampara a media altura', spec: 'Cobertura', layer: 'EQUIPOS' };
+      cad.inspect.push(mesh);
+      registerDestructibleProp(mesh, { kind: 'furniture', hp: kind === 'crate' ? 140 : 260, baseDims: { x: w, y: h, z: d }, propColor: material.color?.getHex?.() ?? 0x8a6a3e, colliderRef: collider });
+      return mesh;
+    }
+    function furnishHouse() {
+      const [ppal, A, B, C, cap, nav] = HOUSE_DECKS;
+      // Cubierta principal y A: salón grande a popa de la escalera.
+      for (const [y, flip] of [[ppal, 1], [A, -1]]) {
+        coverBox(4.6, y, -4.6 * flip, 0.5, 1.1, 3.2, 'half');
+        coverBox(4.6, y, 4.0 * flip, 0.5, 1.1, 2.6, 'half');
+        coverBox(2.5, y, 6.8 * flip, 1.0, 1.0, 1.0);
+        coverBox(2.5, y, -6.6 * flip, 1.2, 1.25, 1.2);
+        coverBox(6.2, y, 0, 1.0, 0.9, 2.4, 'locker');
+        coverBox(2.2, y, 0, 0.6, 2.0, 1.8, 'locker');
+        coverBox(9.4, y, -5.6 * flip, 1.6, 0.9, 0.9);
+        coverBox(10.4, y, 4.2 * flip, 1.0, 1.0, 1.0);
+        coverBox(6.8, y, -3.2 * flip, 1.0, 1.0, 1.0);
+      }
+      // Cubiertas altas: dos salas a los costados de la escalera.
+      for (const y of [B, C, cap]) {
+        coverBox(7.0, y, 3.6, 1.0, 1.0, 1.0);
+        coverBox(10.0, y, -3.8, 1.2, 1.1, 1.2);
+        coverBox(12.0, y, 3.2, 0.5, 1.1, 2.4, 'half');
+        coverBox(6.6, y, -3.4, 0.5, 1.1, 2.4, 'half');
+        coverBox(9.2, y, 4.6, 1.6, 0.9, 0.8, 'locker');
+      }
+      // Puente: consola corrida contra las ventanas y mesa de cartas.
+      coverBox(13.75, nav, 0, 0.7, 1.1, 5.2, 'locker');
+      coverBox(9.0, nav, -4.6, 1.4, 0.95, 1.0, 'locker');
+      coverBox(12.4, nav, -6.0, 0.9, 1.0, 0.9);
+      coverBox(12.4, nav, 6.0, 0.9, 1.0, 0.9);
+    }
+
+    // ---------- 2. Cubierta: pasarelas y escaleras a las tapas ----------
+    function clearDeckCargo() {
+      for (const prop of destructibleProps.filter(p => p.kind === 'container').slice()) dropProp(prop);
+      // Las escalas de gato a las tapas se cambian por escaleras.
+      dropLadder(l => /^Tapa /.test(l.title));
+      // Las tapas quedan cerradas: nada de pozos a la bodega.
+      for (const s of onboardStations.filter(s => /^Tapa de escotilla/.test(s.label))) dropFrom(onboardStations, s);
+      // Modos viejos y pilas de tablones (ahora cada uno lleva los suyos).
+      for (const s of onboardStations.filter(s => /Defender el buque|Ejercicio de defensa|Tablones y martillo/.test(s.label))) dropFrom(onboardStations, s);
+      // A la grúa se sube desde la pasarela.
+      for (const s of onboardStations.filter(s => /grúa de 65 t/.test(s.label))) s.from.y = SHIP.deckA;
+    }
+    function gapStair(xa, xb, low, high, label) {
+      // Escalera atravesada dentro del hueco entre brazolas: de cubierta a la tapa.
+      const x = MX((xa + xb) / 2), half = (xb - xa) / 2 - 0.12;
+      const z0 = MZ(low), z1 = MZ(high);
+      mapStair(x, z0, x, z1, SHIP.deckMain, SHIP.deckA, half, label);
+      const p = (zz, y) => new THREE.Vector3(x, y, zz);
+      const dz = Math.sign(z1 - z0);
+      MAP.links.push({ low: p(z0 - dz * 0.7, SHIP.deckMain), high: p(z1 + dz * 0.6, SHIP.deckA), path: [p(z0 - dz * 0.3, SHIP.deckMain), p(z1 + dz * 0.6, SHIP.deckA)] });
+    }
+    function buildCatwalks() {
+      const y = SHIP.deckA;
+      // Explanada frente a la casilla (de la cubierta A a la tapa N.º 5) con escalera central.
+      const P0 = { x0: 12.75, x1: 23.2, h: 7.9 };
+      const stairHole = { x0: 16.4, x1: 21.0, y0: -1.1, y1: 1.1 };
+      const hole = [[MX(stairHole.x0), MZ(stairHole.y1)], [MX(stairHole.x1), MZ(stairHole.y1)], [MX(stairHole.x1), MZ(stairHole.y0)], [MX(stairHole.x0), MZ(stairHole.y0)]];
+      mapFloor(MX(P0.x0), MX(P0.x1), MZ(P0.h), MZ(-P0.h), y, 'Explanada de la casilla', { holes: [hole], thickness: 0.25 });
+      for (const side of [-1, 1]) mapFloor(MX(11.5), MX(12.8), Math.min(MZ(4.45 * side), MZ(7.9 * side)), Math.max(MZ(4.45 * side), MZ(7.9 * side)), y, 'Explanada de la casilla', { thickness: 0.25 });
+      mapStair(MX(stairHole.x1), 0, MX(stairHole.x0), 0, SHIP.deckMain, y, 1.05, 'Escalera a la explanada');
+      MAP.links.push({ low: new THREE.Vector3(MX(21.7), SHIP.deckMain, 0), high: new THREE.Vector3(MX(15.8), y, 0), path: [new THREE.Vector3(MX(21.2), SHIP.deckMain, 0), new THREE.Vector3(MX(15.8), y, 0)] });
+      for (const [px, py] of [[13.4, 6.8], [13.4, -6.8], [22.4, 6.8], [22.4, -6.8], [16.0, 2.0], [16.0, -2.0], [21.6, 2.0], [21.6, -2.0]]) {
+        mapWall(MX(px) - 0.12, MX(px) + 0.12, SHIP.deckMain, y - 0.25, MZ(py) - 0.12, MZ(py) + 0.12, mapMat.stair);
+      }
+      const under = new THREE.PointLight(0xffe2b0, 0.8, 14, 1.4);
+      under.position.set(MX(18), SHIP.deckMain + 2.3, 0);
+      cadGroup.add(under);
+      // Huecos entre tapas: piso al nivel de las tapas y una escalera ancha en cada uno.
+      const gaps = [
+        { xa: 36.6, xb: 38.78, low: 7.1, high: 2.4 },
+        { xa: 64.38, xb: 68.05, low: -7.1, high: -2.4 },
+        { xa: 93.1, xb: 95.35, low: 7.1, high: 2.4 }
+      ];
+      for (const g of gaps) {
+        const hy0 = Math.min(g.low, g.high), hy1 = Math.max(g.low, g.high);
+        const h = [[MX(g.xa), MZ(hy1)], [MX(g.xb), MZ(hy1)], [MX(g.xb), MZ(hy0)], [MX(g.xa), MZ(hy0)]];
+        mapFloor(MX(g.xa - 0.12), MX(g.xb + 0.12), MZ(8.95), MZ(-8.95), y, 'Pasarela entre tapas', { holes: [h], thickness: 0.22 });
+        gapStair(g.xa, g.xb, g.low, g.high, 'Escalera a las tapas');
+      }
+      // Entre la tapa N.º 1 y el castillo.
+      mapFloor(MX(120.8), MX(121.6), MZ(6.84), MZ(-6.84), y + 0.05, 'Pasarela al castillo', { thickness: 0.3 });
+    }
+
+    // ---------- 3. Contenedores con pasillos ----------
+    const C40 = 12.19, C20 = 6.06, CW = 2.44, CH = 2.59;
+    function solidContainer(cx, cy, length, tiers, color) {
+      const x = MX(cx), z = MZ(cy);
+      for (let t = 0; t < tiers; t++) {
+        const y0 = SHIP.deckA + t * CH;
+        const mesh = mapBox(length, CH, CW, x, y0 + CH / 2, z, new THREE.MeshStandardMaterial({ color: CONTAINER_COLORS[color % CONTAINER_COLORS.length], roughness: 0.7, metalness: 0.3 }));
+        mesh.userData.inspect = { title: length > 7 ? "Contenedor 40'" : "Contenedor 20'", spec: 'Estiba de cubierta · tier ' + (t + 1), layer: 'CONTENEDORES' };
+        cad.inspect.push(mesh);
+        const collider = { minX: x - length / 2, maxX: x + length / 2, minZ: z - CW / 2, maxZ: z + CW / 2, minY: y0, maxY: y0 + CH, destructible: true };
+        cad.walls.push(collider);
+        const floor = mapFloor(x - length / 2, x + length / 2, z - CW / 2, z + CW / 2, y0 + CH, length > 7 ? "40'" : "20'", { mesh: false, thickness: CH });
+        registerDestructibleProp(mesh, { kind: 'container', hp: 900, baseDims: { x: length - 0.16, y: CH - 0.16, z: CW - 0.16 }, propColor: mesh.material.color.getHex(), colliderRef: collider, floorRef: floor });
+        addCorrugation(mesh, length);
+      }
+    }
+    function addCorrugation(mesh, length) {
+      const n = Math.floor(length / 0.6);
+      const geo = new THREE.BoxGeometry(0.06, CH - 0.2, CW + 0.04);
+      const inst = new THREE.InstancedMesh(geo, mesh.material, n);
+      const m = new THREE.Matrix4();
+      for (let i = 0; i < n; i++) inst.setMatrixAt(i, m.makeTranslation(-length / 2 + (i + 0.5) * length / n, 0, 0));
+      mesh.add(inst);
+    }
+    // Contenedor que se abre: puertas en una punta (o en las dos) y se puede entrar.
+    function hollowContainer(cx, cy, length, color, ends) {
+      const x = MX(cx), z = MZ(cy), y0 = SHIP.deckA, t = 0.07;
+      const material = new THREE.MeshStandardMaterial({ color: CONTAINER_COLORS[color % CONTAINER_COLORS.length], roughness: 0.7, metalness: 0.3 });
+      const info = { title: length > 7 ? "Contenedor 40' (se abre)" : "Contenedor 20' (se abre)", spec: 'Puertas en la punta · E para abrir o cerrar', layer: 'CONTENEDORES' };
+      const hp = { hp: 600, kind: 'contenedor', inspect: info };
+      const x0 = x - length / 2, x1 = x + length / 2, z0 = z - CW / 2, z1 = z + CW / 2;
+      const sideA = mapWall(x0, x1, y0, y0 + CH, z0, z0 + t, material, hp);
+      const sideB = mapWall(x0, x1, y0, y0 + CH, z1 - t, z1, material, hp);
+      addCorrugation(sideA.mesh, length);
+      mapWall(x0, x1, y0 + CH - t, y0 + CH, z0, z1, material, hp);
+      mapFloor(x0, x1, z0, z1, y0 + CH, length > 7 ? "40'" : "20'", { mesh: false, thickness: t });
+      // Adentro, oscuro y con una lamparita.
+      const lamp = new THREE.PointLight(0xffd59a, 0.35, length, 2);
+      lamp.position.set(x, y0 + CH - 0.4, z);
+      cadGroup.add(lamp);
+      const box = { x, z, y0, length, ends: [], open: false, t: 0, material };
+      for (const end of [-1, 1]) {
+        const ex = x + end * length / 2;
+        if (!ends.includes(end)) { mapWall(Math.min(ex, ex - end * t), Math.max(ex, ex - end * t), y0, y0 + CH, z0, z1, material, hp); continue; }
+        const collider = { minX: Math.min(ex, ex - end * t), maxX: Math.max(ex, ex - end * t), minY: y0, maxY: y0 + CH - t, minZ: z0 + t, maxZ: z1 - t, destructible: true, door: true };
+        cad.walls.push(collider);
+        const leaves = [];
+        for (const side of [-1, 1]) {
+          const pivot = new THREE.Group();
+          pivot.position.set(ex, y0, z + side * (CW / 2 - t));
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, CH - t - 0.02, CW / 2 - t), material);
+          leaf.position.set(0, (CH - t) / 2, -side * (CW / 4 - t / 2));
+          // Barras de cierre.
+          for (const dz of [-0.25, 0.25]) {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, CH - 0.4, 0.04), mapMat.stair);
+            bar.position.set(end * 0.04, 0, dz);
+            leaf.add(bar);
+          }
+          leaf.userData.inspect = info;
+          cad.inspect.push(leaf);
+          pivot.add(leaf);
+          cadGroup.add(pivot);
+          leaves.push({ pivot, side });
+        }
+        const item = registerBreakable(leaves[0].pivot.children[0], [collider], 450, 'puerta de contenedor');
+        const e = { end, ex, collider, leaves, saved: [collider.minY, collider.maxY], breakable: item };
+        box.ends.push(e);
+        // Se abre y se cierra con E, de afuera o de adentro.
+        for (const off of [0.85, -0.9]) {
+          const station = { from: new THREE.Vector3(ex + end * off, y0, z), label: 'Abrir contenedor', action: () => toggleContainer(box, true), container: box };
+          onboardStations.push(station);
+          e.stations = (e.stations || []).concat(station);
+        }
+      }
+      MAP.containers.push(box);
+      return box;
+    }
+    function toggleContainer(box, fromHere, open = !box.open) {
+      box.open = open;
+      for (const e of box.ends) {
+        if (e.breakable?.broken) continue;
+        [e.collider.minY, e.collider.maxY] = open ? [-1000, -999] : e.saved;
+        for (const s of e.stations) s.label = open ? 'Cerrar contenedor' : 'Abrir contenedor';
+      }
+      SoundFX.at?.(new THREE.Vector3(box.x, box.y0 + 1, box.z), () => SoundFX.playHullCreak?.());
+      if (fromHere) fxSend({ k: 'cdoor', i: MAP.containers.indexOf(box), o: open ? 1 : 0 });
+    }
+    fxHandlers.push(msg => {
+      if (msg.k !== 'cdoor') return;
+      const box = MAP.containers[msg.i];
+      if (box && box.open !== !!msg.o) toggleContainer(box, false, !!msg.o);
+    });
+    frameHooks.push(dt => {
+      for (const box of MAP.containers) {
+        const target = box.open ? 1 : 0;
+        if (box.t === target) continue;
+        box.t = THREE.MathUtils.clamp(box.t + (target > box.t ? 1 : -1) * dt * 2.6, 0, 1);
+        const a = THREE.MathUtils.smoothstep(box.t, 0, 1) * 1.9;
+        for (const e of box.ends) for (const l of e.leaves) l.pivot.rotation.y = -l.side * e.end * a;
+      }
+    });
+    // Escalerilla de estiba para subir arriba de un contenedor.
+    function cargoStair(cx, cy, length, side) {
+      const x = MX(cx), z = MZ(cy) + side * (CW / 2 + 0.6);
+      const x0 = x - length / 2 + 0.3, x1 = x0 + 4.2;
+      mapStair(x0, z, x1, z, SHIP.deckA, SHIP.deckA + CH, 0.5, 'Escalerilla de estiba');
+      mapFloor(x1, x1 + 0.9, z - 0.55, z + 0.55, SHIP.deckA + CH, 'Descanso de estiba', { thickness: 0.08, material: mapMat.tread, map: false });
+      mapRail(x0 + 0.6, z + side * 0.55, x1 + 0.9, z + side * 0.55, SHIP.deckA + 0.4);
+    }
+    function stowCargo() {
+      // [x, y, largo, tiers, tipo] · tipo: 0 macizo, 1 abre en popa, 2 abre en proa, 3 abre en las dos.
+      const plan = [
+        // Escotilla N.º 5
+        [29.8, -6.5, C40, 2, 0], [26.4, -1.7, C20, 1, 2], [33.4, 1.6, C20, 1, 0], [29.8, 6.2, C40, 1, 3],
+        // Escotilla N.º 4
+        [46.0, -6.3, C40, 2, 0], [58.4, -6.3, C40, 1, 1], [43.0, -1.8, C20, 1, 0], [52.2, -0.6, C40, 1, 3],
+        [61.0, 1.2, C20, 2, 0], [47.0, 5.0, C40, 1, 2], [58.2, 6.5, C20, 1, 0],
+        // Escotilla N.º 3
+        [74.6, 6.3, C40, 2, 0], [87.0, 6.3, C40, 1, 1], [71.6, 1.8, C20, 1, 0], [80.6, 0.6, C40, 1, 3],
+        [89.6, -1.2, C20, 2, 0], [75.6, -5.0, C40, 1, 2], [86.6, -6.5, C20, 1, 0],
+        // Escotilla N.º 2 y N.º 1
+        [98.6, -5.2, C20, 1, 1], [102.0, 1.6, C40, 2, 0], [105.0, 6.4, C20, 1, 0],
+        [111.6, 3.4, C20, 1, 2], [117.2, -3.4, C20, 1, 0]
+      ];
+      plan.forEach(([cx, cy, length, tiers, kind], i) => {
+        if (kind === 0) solidContainer(cx, cy, length, tiers, i);
+        else hollowContainer(cx, cy, length, i, kind === 1 ? [-1] : kind === 2 ? [1] : [-1, 1]);
+      });
+      cargoStair(33.4, 1.6, C20, -1);
+      cargoStair(52.2, -0.6, C40, 1);
+      cargoStair(80.6, 0.6, C40, -1);
+      cargoStair(105.0, 6.4, C20, -1);
+      MAP.stats.containers = MAP.containers.length;
+    }
+
+    // ---------- 4. Barandas en todo borde alto que da al vacío ----------
+    function railOpenEdges() {
+      const skip = f => /40'|20'|escalera|Escalerilla|Descanso de estiba|Descanso ·/.test(f.label || '') || f.y < 13.4 || f.y > 30;
+      const ladderTops = cadLadders.map(l => l.high);
+      let count = 0;
+      for (const f of cad.floors.slice()) {
+        if (skip(f) || !f.polygon || (f.maxX - f.minX) * (f.maxZ - f.minZ) < 2.5) continue;
+        const wellHole = h => Math.abs(Math.min(...h.map(q => q[0])) - MX(WELL.x0)) < 0.02 && Math.abs(Math.max(...h.map(q => q[0])) - MX(WELL.x1)) < 0.02;
+        for (const ring of [f.polygon, ...(f.holes || []).filter(h => !wellHole(h))]) {
+          for (let i = 0; i < ring.length; i++) {
+            const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
+            const len = Math.hypot(bx - ax, bz - az);
+            if (len < 0.3) continue;
+            const ux = (bx - ax) / len, uz = (bz - az) / len;
+            let nx = -uz, nz = ux;
+            const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+            if (insideFloor(f, mx + nx * 0.2, mz + nz * 0.2)) { nx = -nx; nz = -nz; }
+            const samples = Math.max(2, Math.ceil(len / 0.4));
+            let run = null;
+            const flush = end => {
+              if (run !== null && end - run > 0.45) { mapRail(ax + ux * run, az + uz * run, ax + ux * end, az + uz * end, f.y); count++; }
+              run = null;
+            };
+            for (let s = 0; s <= samples; s++) {
+              const d = len * s / samples;
+              const px = ax + ux * d, pz = az + uz * d;
+              const ox = px + nx * 0.35, oz = pz + nz * 0.35;
+              const supported = floorAt(ox, oz, f.y, 0.45) || floorAt(px + nx * 0.7, pz + nz * 0.7, f.y, 0.45);
+              const walled = blocked(px + nx * 0.12, f.y, pz + nz * 0.12, 0.08);
+              const ladder = ladderTops.some(t => Math.abs(t.y - f.y) < 0.5 && Math.hypot(t.x - px, t.z - pz) < 1.0);
+              const open = !supported && !walled && !ladder;
+              if (open && run === null) run = d;
+              if (!open) flush(d);
+            }
+            flush(len);
+          }
+        }
+      }
+      MAP.stats.rails = count;
+    }
+
+    // ---------- 5. Bots: escaleras como rutas ----------
+    const ladderBetweenMap = ladderBetween;
+    ladderBetween = function (npc, targetY) {
+      let best = ladderBetweenMap(npc, targetY);
+      let bestD = best ? Math.hypot(best.start.x - npc.mesh.position.x, best.start.z - npc.mesh.position.z) : 40;
+      const p = npc.mesh.position;
+      for (const l of MAP.links) {
+        const fromLow = Math.abs(p.y - l.low.y) < 1.2 && targetY > p.y + 1;
+        const fromHigh = Math.abs(p.y - l.high.y) < 1.2 && targetY < p.y - 1;
+        if (!fromLow && !fromHigh) continue;
+        const start = fromLow ? l.low : l.high;
+        const d = Math.hypot(start.x - p.x, start.z - p.z);
+        if (d >= bestD) continue;
+        const end = (fromLow ? l.high : l.low).clone();
+        end.path = fromLow ? l.path : l.path.slice().reverse().concat([l.low]);
+        best = { start, end };
+        bestD = d;
+      }
+      return best;
+    };
+    const botBrainMap = botBrain;
+    botBrain = function (npc, dt) {
+      const b = npc.brain;
+      if (b && b.mode === 'climb' && b.end?.path) {
+        npc.hitStun = 0.05;
+        b.pi = b.pi ?? 0;
+        const target = b.end.path[b.pi];
+        const p = npc.mesh.position;
+        const d = p.distanceTo(target);
+        const stepLen = (npc.baseSpeed || 4.6) * 0.8 * dt;
+        if (d <= stepLen) { p.copy(target); b.pi++; } else p.addScaledVector(target.clone().sub(p).normalize(), stepLen);
+        npc.mesh.rotation.y = Math.atan2(target.x - p.x, target.z - p.z);
+        if (b.pi >= b.end.path.length) { b.mode = null; b.pi = 0; npc.spawnPos.copy(p); }
+        return;
+      }
+      botBrainMap(npc, dt);
+    };
+
+    // Las balas pasan entre los barrotes de las barandas.
+    const wallHitMap = getFirstWallHitDistance;
+    getFirstWallHitDistance = function (origin, dir, maxDist) {
+      for (const r of MAP.rails) { r._y = r.maxY; r.maxY = -1000; }
+      try { return wallHitMap(origin, dir, maxDist); } finally { for (const r of MAP.rails) r.maxY = r._y; }
+    };
+
+    // ---------- Puntos de aparición repartidos por el mapa nuevo ----------
+    // (sin bodegas ni sala de máquinas: ahí se tardaba un siglo en salir).
+    const ARENA_SPOTS = [
+      [5, SHIP.deckMain, 0], [4, SHIP.deckA, 4], [9, SHIP.deckB, 4], [9, cadDecks.cub_C, -4], [9.5, cadDecks.cub_botes, 3.5], [10, cadDecks.cub_naveg, -5],
+      [18, SHIP.deckA, 5], [15, SHIP.deckMain, -5], [25, SHIP.deckA, -4], [40, SHIP.deckA, -4], [50, SHIP.deckA, 3],
+      [72, SHIP.deckA, -3], [85, SHIP.deckA, 3], [100, SHIP.deckA, -1], [115, SHIP.deckA, 1], [126, SHIP.deckForecastle, 0],
+      [45, SHIP.deckMain, 9.4], [85, SHIP.deckMain, -9.4]
+    ];
+    KR_SPOTS.length = 0;
+    for (const [x, y, t] of ARENA_SPOTS) KR_SPOTS.push([MX(x), y, MZ(t)]);
+
+    // ---------- Armado ----------
+    function buildShooterMap() {
+      if (MAP.built || !cadBuilt) return;
+      MAP.built = true;
+      // Las consultas de piso y paredes tienen que mirar la geometría del CAD aunque todavía no esté activa.
+      const saved = [walkableFloors, stairRamps, wallColliders];
+      walkableFloors = cad.floors; stairRamps = cad.ramps; wallColliders = cad.walls;
+      const t = {};
+      for (const [name, fn] of [['casa', clearHouse], ['pisos', cutHouseFloors], ['escalera', buildStairTower], ['carga', clearDeckCargo],
+        ['pasarelas', buildCatwalks], ['muebles', furnishHouse], ['puertas', openHouseDoors], ['estiba', stowCargo]]) {
+        const s0 = Date.now(); fn(); t[name] = Date.now() - s0;
+      }
+      MAP.stats.ms = t;
+      [walkableFloors, stairRamps, wallColliders] = saved;
+      onboardSigns.visible = false;
+      onboardSigns.clear();
+      if (guide.grids.size) { guide.grids.clear(); guide.fields.clear(); }
+    }
+    const buildStationsMap = buildOnboardStations;
+    buildOnboardStations = function () {
+      const first = !onboardStations.length;
+      buildStationsMap();
+      if (first) buildShooterMap();
+    };
+    // Los carteles de las estaciones ya no se muestran (la acción aparece junto a la mira).
+    // Las barandas se calculan con el CAD ya activo (hace falta toda la geometría en su lugar).
+    frameHooks.push(() => {
+      if (!MAP.built) return;
+      if (onboardSigns.visible) onboardSigns.visible = false;
+      if (!MAP.railed && cadActive) {
+        MAP.railed = true;
+        const s0 = Date.now();
+        railOpenEdges();
+        flushRailPosts();
+        MAP.stats.ms.barandas = Date.now() - s0;
+      }
+    });
+    const resetMap = resetShipCollateralState;
+    resetShipCollateralState = function () {
+      resetMap();
+      for (const box of MAP.containers) toggleContainer(box, false, false);
+    };
+
+    function mapDebugState() {
+      return {
+        built: MAP.built, railed: !!MAP.railed, ms: MAP.stats.ms, doors: MAP.stats.doors, rails: MAP.stats.rails, containers: MAP.containers.length,
+        links: MAP.links.length, wellHoles: cad.floors.filter(f => f.holes?.some(h => Math.abs(h[0][0] - MX(WELL.x0)) < 0.01)).length,
+        solid: destructibleProps.filter(p => p.kind === 'container').length,
+        ladders: cadLadders.map(l => l.title)
+      };
+    }
+    // ---------- Sólo tres modos, como en Krunker ----------
+    // Contra la tripulación (vos contra los bots), Todos contra todos y Por equipos
+    // (en red). La clase se elige antes de entrar y no se cambia en la partida:
+    // al morir reaparecés solo con la misma clase.
+    const MENU = { open: false, mode: null };
+    const menu = document.createElement('dialog');
+    menu.id = 'modeMenu';
+    menu.innerHTML = `
+      <div class="mm-head">
+        <span class="mm-tag">OBT 12.000 · AG-01</span>
+        <h2>Combate a bordo</h2>
+        <label class="mm-name">Tu nombre <input id="mmName" maxlength="20" autocomplete="off" placeholder="Marino"></label>
+      </div>
+      <div class="mm-cards">
+        <button type="button" class="mm-card" data-mode="crew">
+          <span class="mm-ico">🤖</span><b>Contra la tripulación</b>
+          <small>Vos contra 12 tripulantes por todo el buque. Ronda de 4 minutos.</small>
+        </button>
+        <button type="button" class="mm-card" data-mode="ffa">
+          <span class="mm-ico">⚔️</span><b>Todos contra todos</b>
+          <small>En red con tus amigos, hasta 16. Cada uno por su cuenta.</small>
+        </button>
+        <button type="button" class="mm-card" data-mode="tdm">
+          <span class="mm-ico">🛡️</span><b>Por equipos</b>
+          <small>En red: Puente contra Proa. Gana el equipo con más bajas.</small>
+        </button>
+      </div>
+      <div class="mm-foot">
+        <button type="button" id="mmHelp">❔ Controles</button>
+        <button type="button" id="mmGraphics">⚙️ Gráficos</button>
+        <button type="button" id="mmMobile">📱 Modo celular</button>
+      </div>`;
+    document.body.append(menu);
+    const mmName = menu.querySelector('#mmName');
+    mmName.addEventListener('keydown', e => e.stopPropagation());
+    menu.addEventListener('cancel', e => e.preventDefault());
+
+    function syncName() {
+      const name = mmName.value.trim();
+      if (name) { state.playerName = name; try { localStorage.setItem('buque_player_name', name); } catch {} }
+    }
+    function showMenu() {
+      if (kr.active) krStop();
+      if (typeof mp !== 'undefined' && mp.active) leaveMp(true);
+      mmName.value = state.playerName || '';
+      menu.querySelector('#mmMobile').textContent = MOVIL.on ? '🖱️ Modo PC' : '📱 Modo celular';
+      MENU.open = true;
+      state.isModalOpen = true;
+      document.body.dataset.menu = 'on';
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (!menu.open) menu.showModal();
+      MENU.posed = false;
+      poseMenuCamera();
+    }
+    // De fondo, el buque visto desde el techo del puente.
+    function poseMenuCamera() {
+      if (MENU.posed || !cadActive) return;
+      MENU.posed = true;
+      const s = onboardPoint(13.6, SHIP.deckRoof, 0);
+      state.pos.set(s.x, s.y + SHIP.eyeHeight, s.z);
+      state.vel.set(0, 0, 0);
+      state.yaw = -Math.PI / 2;
+      state.pitch = -0.18;
+    }
+    function hideMenu() {
+      MENU.open = false;
+      document.body.dataset.menu = 'off';
+      if (menu.open) menu.close();
+      state.isModalOpen = false;
+    }
+    frameHooks.push(dt => { if (!MENU.open) return; poseMenuCamera(); state.yaw += dt * 0.05; });
+
+    // Elegir clase y entrar.
+    function startCrew() {
+      openClassPicker({
+        title: 'Contra la tripulación', subtitle: 'Elegí tu clase: la usás toda la ronda. Al morir reaparecés con la misma.',
+        playLabel: 'Embarcar', onPlay: () => { MENU.mode = 'crew'; krStart(); }, onClose: showMenu
+      });
+    }
+    function startOnline(mode) {
+      MENU.mode = mode;
+      lobby.querySelector('#mpGame').value = mode;
+      lobby.querySelector('#mpModeRow').hidden = true;
+      openLobby();
+      krDialog.querySelector('#krTitle').textContent = mode === 'tdm' ? 'Por equipos' : 'Todos contra todos';
+      krDialog.querySelector('#krSub').textContent = 'Elegí tu clase: la usás toda la partida. Creá una sala y pasá el link, o entrá con el código de un amigo.';
+      krPicker.onClose = showMenu;
+    }
+    for (const card of menu.querySelectorAll('.mm-card')) {
+      card.addEventListener('click', () => {
+        syncName();
+        hideMenu();
+        const mode = card.dataset.mode;
+        if (mode === 'crew') startCrew(); else startOnline(mode);
+      });
+    }
+    menu.querySelector('#mmHelp').addEventListener('click', () => openControls());
+    menu.querySelector('#mmGraphics').addEventListener('click', () => { hideMenu(); setGraphicsPanel(true); MENU.reopen = true; });
+    frameHooks.push(() => { if (MENU.reopen && graphicsPanel.hidden) { MENU.reopen = false; if (!kr.active && !mp.active) showMenu(); } });
+    menu.querySelector('#mmMobile').addEventListener('click', () => { setMovil(!MOVIL.on); menu.querySelector('#mmMobile').textContent = MOVIL.on ? '🖱️ Modo PC' : '📱 Modo celular'; });
+
+    // Cerrar el selector de clase sin jugar vuelve al menú.
+    const krCloseButton = krDialog.querySelector('#krClose');
+    krCloseButton.addEventListener('click', () => { if (!kr.active && !(mp && mp.active)) setTimeout(showMenu, 0); });
+
+    // ---------- Clase fija: al morir se reaparece solo ----------
+    const respawn = document.createElement('div');
+    respawn.id = 'respawnBox';
+    respawn.hidden = true;
+    respawn.innerHTML = '<p class="rs-who"></p><p class="rs-count"></p><button type="button" class="rs-leave">Salir al menú</button>';
+    document.body.append(respawn);
+    let respawnTimer = null;
+    const openPickerModes = openClassPicker;
+    openClassPicker = function (options) {
+      if (options.title === 'Caíste') {
+        // Sin cambiar de clase: cuenta regresiva y de vuelta con la misma.
+        respawn.querySelector('.rs-who').textContent = options.extra?.textContent || 'Caíste.';
+        respawn.hidden = false;
+        let left = 3;
+        const tick = () => {
+          respawn.querySelector('.rs-count').textContent = 'Reaparecés en ' + left + ' s · ' + krClass().name;
+          if (left-- <= 0) {
+            clearInterval(respawnTimer); respawnTimer = null;
+            respawn.hidden = true;
+            options.onPlay?.(krClass());
+          }
+        };
+        clearInterval(respawnTimer);
+        tick();
+        respawnTimer = setInterval(tick, 1000);
+        respawn.querySelector('.rs-leave').onclick = () => {
+          clearInterval(respawnTimer); respawnTimer = null;
+          respawn.hidden = true;
+          options.onLeave?.();
+          showMenu();
+        };
+        return;
+      }
+      if (options.title === 'Fin de la ronda') {
+        // Otra ronda con la misma clase, o al menú.
+        krDialog.dataset.nogrid = '1';
+        const leave = options.onLeave;
+        options = { ...options, subtitle: 'Seguís con ' + krClass().name + '.', onLeave: () => { leave?.(); showMenu(); } };
+      } else delete krDialog.dataset.nogrid;
+      openPickerModes(options);
+    };
+    krDialog.addEventListener('close', () => {
+      const picker = krPicker;
+      if (picker?.onClose && !kr.active && !(mp && mp.active)) setTimeout(() => { if (!kr.active && !(mp && mp.active) && !krDialog.open) picker.onClose(); }, 0);
+    });
+
+    // Al terminar una partida en red, de vuelta al menú.
+    const leaveMpModes = leaveMp;
+    leaveMp = function (silent) {
+      const was = mp.active;
+      leaveMpModes(silent);
+      if (was && !MENU.open) setTimeout(showMenu, 0);
+    };
+
+    // ---------- Sólo Todos contra todos y Por equipos en red ----------
+    for (const option of lobby.querySelectorAll('#mpGame option')) if (!['ffa', 'tdm'].includes(option.value)) option.remove();
+    for (const b of document.querySelectorAll('.vote-row[data-kind="m"] button')) if (!['ffa', 'tdm'].includes(b.dataset.v)) b.remove();
+    const applyGameModes = applyGameInfo;
+    applyGameInfo = function (info) {
+      if (info && info.mode && !['ffa', 'tdm'].includes(info.mode)) info = { ...info, mode: 'ffa' };
+      return applyGameModes(info);
+    };
+
+    // ---------- Barra: sólo lo que sirve para jugar ----------
+    document.body.classList.add('shooter-only');
+    const homeButton = document.getElementById('btnKrunker');
+    if (homeButton) {
+      homeButton.textContent = '🏠 Menú principal';
+      homeButton.replaceWith(homeButton.cloneNode(true));
+      document.getElementById('btnKrunker').addEventListener('click', () => {
+        if ((kr.active || mp.active) && !confirm('¿Salir de la partida y volver al menú?')) return;
+        showMenu();
+      });
+    }
+
+    // ---------- Controles ----------
+    const controls = document.createElement('dialog');
+    controls.id = 'controlsHelp';
+    controls.innerHTML = `
+      <h3>Controles</h3>
+      <div class="ch-cols">
+        <div><h4>🖱️ PC</h4><ul>
+          <li><b>W A S D</b> moverse · <b>doble W</b> correr</li>
+          <li><b>Mouse</b> mirar · <b>clic</b> disparar · <b>clic derecho</b> apuntar</li>
+          <li><b>1</b> arma principal · <b>2</b> secundaria · <b>Q</b> alterna</li>
+          <li><b>G</b> tirar flashbang</li>
+          <li><b>Espacio</b> saltar · <b>Shift</b> agacharse y deslizar</li>
+          <li><b>E</b> usar (puertas de contenedores, bombas, clavar tablones, grúa)</li>
+          <li><b>R</b> recargar (también es automático) · <b>Tab</b> tabla · <b>Enter</b> chat</li>
+        </ul></div>
+        <div><h4>📱 Celular</h4><ul>
+          <li>Dedo izquierdo: joystick · dedo derecho: mirar</li>
+          <li>💥 disparar (arrastrando también apuntás) · 🎯 apuntar</li>
+          <li>⇄ principal / secundaria · 💣 flashbang</li>
+          <li>⤒ saltar · ⤓ agacharse · ✋ aparece cuando hay algo para usar</li>
+          <li>⋯ gestos, tabla, chat, sensibilidad, mira con giroscopio y disparo automático</li>
+        </ul></div>
+      </div>
+      <p class="ch-note">El agua entra por los agujeros del casco: prendé la bomba de achique del espacio o clavá tablones con E (todos tienen martillo y madera).</p>
+      <button type="button" class="ch-close">Listo</button>`;
+    document.body.append(controls);
+    controls.querySelector('.ch-close').addEventListener('click', () => controls.close());
+    function openControls() { if (!controls.open) controls.showModal(); }
+    document.getElementById('btnHelp')?.addEventListener('click', e => { e.stopImmediatePropagation(); e.preventDefault(); setMenu(false); openControls(); }, true);
+
+    // ---------- Arranque: el menú en lugar de la pantalla de bienvenida ----------
+    const helpModalEl = document.getElementById('helpModal');
+    function hideWelcome() { helpModalEl?.classList.add('hidden'); helpModalEl?.classList.remove('flex'); }
+    hideWelcome();
+    // (Las pruebas automáticas todavía usan el botón viejo para entrar directo al buque.)
+    document.getElementById('btnResumePlay')?.addEventListener('click', () => { if (MENU.open) hideMenu(); });
+    const joinFromLink = new URLSearchParams(location.search).get('sala');
+    if (!joinFromLink) showMenu();
+    else setTimeout(() => { mmName.value = state.playerName || ''; startOnline('ffa'); lobby.querySelector('#mpModeRow').hidden = true; }, 900);
+    let welcomeChecks = 0;
+    frameHooks.push(() => {
+      if (welcomeChecks > 120) return;
+      welcomeChecks++;
+      if (MENU.open && helpModalEl && !helpModalEl.classList.contains('hidden')) hideWelcome();
+    });
+
+    function modesDebugState() {
+      return {
+        menu: MENU.open, mode: MENU.mode, picker: krDialog.open, nogrid: krDialog.dataset.nogrid === '1',
+        respawn: !respawn.hidden, lobbyModes: [...lobby.querySelectorAll('#mpGame option')].map(o => o.value)
+      };
+    }
+    // ---------- Flashbangs, mira y controles de shooter ----------
+    // Cada vida trae 2 flashbangs (G en la PC, 💣 en el celular). La explosión deja
+    // la pantalla blanca, la imagen congelada, un pitido y el sonido apagado. En el
+    // celular: disparo automático al tener un enemigo en la mira, ayuda de mira,
+    // giroscopio y botón de mira que se queda puesto.
+    const FLASH = { per: 2, left: 2, nades: [], white: 0, ghost: 0, dur: 0, drift: 0, capture: false };
+    const nadeMat = new THREE.MeshStandardMaterial({ color: 0x4d5a3e, roughness: 0.5, metalness: 0.6 });
+    const nadeCapMat = new THREE.MeshStandardMaterial({ color: 0xc9c9c9, roughness: 0.3, metalness: 0.9 });
+
+    // Pantalla blanca + imagen congelada encima.
+    const whiteout = document.createElement('div');
+    whiteout.id = 'flashWhite';
+    const ghost = document.createElement('img');
+    ghost.id = 'flashGhost';
+    ghost.alt = '';
+    document.body.append(ghost, whiteout);
+    const flashBadge = document.createElement('div');
+    flashBadge.id = 'flashBadge';
+    flashBadge.hidden = true;
+    document.body.append(flashBadge);
+    function drawFlashBadge() {
+      const on = krMoveOn() && !state.isModalOpen;
+      flashBadge.hidden = !on;
+      flashBadge.textContent = '💣 × ' + FLASH.left + (MOVIL.on ? '' : '  · G');
+      const b = touchUI.querySelector('.tb-flash');
+      if (b) { b.dataset.n = FLASH.left; b.classList.toggle('empty', FLASH.left <= 0); }
+    }
+
+    // Recarga de flashbangs al aparecer.
+    const spawnFlash = krSpawnPlayer;
+    krSpawnPlayer = function (cls) {
+      spawnFlash(cls);
+      FLASH.left = FLASH.per;
+      drawFlashBadge();
+    };
+
+    function throwFlash() {
+      if (!krMoveOn() || state.isModalOpen || kr.dead || (typeof mp !== 'undefined' && mp.dead) || state.hp <= 0) return;
+      if (FLASH.left <= 0) { showToast('💣 Sin flashbangs: reaparecés con 2.'); return; }
+      FLASH.left--;
+      drawFlashBadge();
+      const { originLocal, dirLocal } = getPlayerAimLocal();
+      const pos = originLocal.clone().addScaledVector(dirLocal, 0.6).add(new THREE.Vector3(0, -0.15, 0));
+      const vel = dirLocal.clone().multiplyScalar(16).add(new THREE.Vector3(0, 3.2, 0)).add(state.vel.clone().multiplyScalar(0.5));
+      spawnNade(pos, vel, true);
+      if (typeof mp !== 'undefined' && mp.active) fxSend({ k: 'flash', p: pos.toArray().map(v => +v.toFixed(2)), v: vel.toArray().map(v => +v.toFixed(2)) });
+      SoundFX.at?.(pos, () => pinSound());
+      kr.swing = 1;
+    }
+    function spawnNade(pos, vel, mine) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 10), nadeMat);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.05, 10), nadeCapMat);
+      cap.position.y = 0.1;
+      g.add(body, cap);
+      g.position.copy(pos);
+      shipGroup.add(g);
+      FLASH.nades.push({ g, vel: vel.clone(), fuse: 1.5, mine, bounces: 0 });
+    }
+    fxHandlers.push(msg => {
+      if (msg.k !== 'flash') return;
+      spawnNade(new THREE.Vector3(...msg.p), new THREE.Vector3(...msg.v), false);
+    });
+
+    function pinSound() {
+      const ctx = SoundFX.ctx;
+      if (!ctx) return;
+      const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(2600, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.06);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      o.connect(g).connect(SoundFX.masterGain); o.start(t); o.stop(t + 0.1);
+    }
+    function bounceSound(pos) {
+      const ctx = SoundFX.ctx;
+      if (!ctx) return;
+      const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = 1400 + Math.random() * 500;
+      g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      o.connect(g).connect(SoundFX.masterGain); o.start(t); o.stop(t + 0.14);
+    }
+    // El estampido: chasquido seco, golpe grave y, si te agarró, el pitido.
+    function bangSound(intensity) {
+      const ctx = SoundFX.ctx;
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const n = Math.floor(ctx.sampleRate * 0.5);
+      const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.05));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.value = 3.2;
+      src.connect(g).connect(ctx.destination);
+      src.start(t);
+      const boom = ctx.createOscillator(), bg = ctx.createGain();
+      boom.frequency.setValueAtTime(110, t); boom.frequency.exponentialRampToValueAtTime(32, t + 0.6);
+      bg.gain.setValueAtTime(1.4, t); bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+      boom.connect(bg).connect(ctx.destination); boom.start(t); boom.stop(t + 0.85);
+      if (intensity < 0.15) return;
+      // Pitido de oídos: directo a la salida, por encima de todo lo demás.
+      const ring = ctx.createOscillator(), rg = ctx.createGain();
+      ring.type = 'sine'; ring.frequency.value = 3700 + Math.random() * 300;
+      const dur = 2 + 4 * intensity;
+      rg.gain.setValueAtTime(0.0001, t);
+      rg.gain.linearRampToValueAtTime(0.22 * intensity, t + 0.05);
+      rg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      ring.connect(rg).connect(ctx.destination); ring.start(t); ring.stop(t + dur + 0.1);
+      // Todo lo demás se escucha apagado y vuelve de a poco.
+      const m = SoundFX.masterGain.gain, base = state.soundEnabled ? 0.42 : 0;
+      m.cancelScheduledValues(t);
+      m.setValueAtTime(base * 0.08, t);
+      m.linearRampToValueAtTime(base * 0.25, t + dur * 0.6);
+      m.linearRampToValueAtTime(base, t + dur);
+    }
+
+    function detonate(n) {
+      const p = n.g.position.clone();
+      shipGroup.remove(n.g);
+      // Destello en el mundo.
+      const light = new THREE.PointLight(0xffffff, 40, 28, 1.5);
+      light.position.copy(p);
+      shipGroup.add(light);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false }));
+      sprite.scale.setScalar(3);
+      sprite.position.copy(p);
+      shipGroup.add(sprite);
+      FLASH.lights = (FLASH.lights || []).concat({ light, sprite, t: 0.35 });
+      spawnSparks?.(p, 0xffffff, 26);
+      // ¿Cuánto te agarra? Distancia, si lo estabas mirando y si hay una pared en el medio.
+      let intensity = 0;
+      if (krMoveOn() && state.hp > 0) {
+        const eye = getPlayerAimLocal();
+        const to = p.clone().sub(eye.originLocal);
+        const d = to.length();
+        const dir = to.clone().normalize();
+        const wall = getFirstWallHitDistance(eye.originLocal, dir, d);
+        const seen = !wall.point || wall.dist > d - 0.3;
+        const facing = THREE.MathUtils.clamp((eye.dirLocal.dot(dir) + 0.35) / 1.35, 0, 1);
+        const near = THREE.MathUtils.clamp(1 - d / 24, 0, 1);
+        intensity = seen ? near * (0.35 + 0.65 * facing) : (d < 4 ? 0.25 : 0);
+        if (d < 2.2) intensity = Math.max(intensity, 0.85);
+      }
+      bangSound(intensity);
+      if (intensity > 0.06) blind(intensity);
+      // Bots encandilados: quedan aturdidos y tiran cualquier cosa.
+      for (const npc of crewMembers) {
+        if (!npc.alive || npc.remote) continue;
+        const d = npc.mesh.position.distanceTo(p);
+        if (d > 16) continue;
+        const head = npc.mesh.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+        const dir = p.clone().sub(head);
+        const wall = getFirstWallHitDistance(head, dir.clone().normalize(), dir.length());
+        if (wall.point && wall.dist < dir.length() - 0.3) continue;
+        const t = 4.5 * (1 - d / 16) + 1;
+        npc.hitStun = Math.max(npc.hitStun || 0, t);
+        npc.flashT = t;
+        if (npc.brain) npc.brain.mode = null;
+        if (Math.random() < 0.5) shout?.(npc, 'flash');
+      }
+    }
+    function blind(intensity) {
+      FLASH.dur = 1.6 + 4.6 * intensity;
+      FLASH.white = Math.max(FLASH.white, Math.min(1, 0.55 + intensity));
+      FLASH.ghost = Math.min(1, 0.4 + intensity);
+      FLASH.drift = intensity;
+      FLASH.capture = true;
+      state.cameraShake = Math.max(state.cameraShake, 0.6 * intensity);
+      try { navigator.vibrate?.([120, 40, 300]); } catch {}
+      document.body.classList.add('flashed');
+    }
+    // Se congela la última imagen que viste antes del destello.
+    const renderFlash = renderer.render.bind(renderer);
+    renderer.render = function (s, c) {
+      renderFlash(s, c);
+      if (FLASH.capture && c === camera) {
+        FLASH.capture = false;
+        try { ghost.src = renderer.domElement.toDataURL('image/jpeg', 0.55); } catch {}
+      }
+    };
+
+    frameHooks.push(dt => {
+      dt = Math.min(dt, 0.05);
+      // Granadas en vuelo: gravedad, rebotes contra pisos y paredes.
+      for (let i = FLASH.nades.length - 1; i >= 0; i--) {
+        const n = FLASH.nades[i];
+        n.fuse -= dt;
+        n.vel.y -= 14 * dt;
+        const p = n.g.position;
+        const step = n.vel.clone().multiplyScalar(dt);
+        const len = step.length();
+        if (len > 1e-4) {
+          const hit = getFirstWallHitDistance(p, step.clone().normalize(), len + 0.06);
+          if (hit.point && hit.dist <= len + 0.06) {
+            const nrm = hit.normal.clone();
+            n.vel.sub(nrm.multiplyScalar(2 * n.vel.dot(nrm))).multiplyScalar(0.42);
+            p.copy(hit.point).addScaledVector(hit.normal, 0.06);
+            if (n.bounces++ < 6) bounceSound(p);
+          } else p.add(step);
+        }
+        const floor = getSupportHeightAt(p.x, p.z, p.y + 0.05, 0.05, p.y - 3);
+        if (Number.isFinite(floor.y) && p.y < floor.y + 0.06 && n.vel.y < 0) {
+          p.y = floor.y + 0.06;
+          n.vel.y = -n.vel.y * 0.32;
+          n.vel.x *= 0.62; n.vel.z *= 0.62;
+          if (Math.abs(n.vel.y) > 0.8 && n.bounces++ < 6) bounceSound(p);
+        }
+        n.g.rotation.x += dt * 12; n.g.rotation.z += dt * 7;
+        if (n.fuse <= 0 || p.y < -20) { FLASH.nades.splice(i, 1); detonate(n); }
+      }
+      // Destellos que se apagan.
+      if (FLASH.lights) for (let i = FLASH.lights.length - 1; i >= 0; i--) {
+        const L = FLASH.lights[i];
+        L.t -= dt;
+        L.light.intensity = Math.max(0, L.t / 0.35) * 40;
+        L.sprite.material.opacity = Math.max(0, L.t / 0.35);
+        if (L.t <= 0) { shipGroup.remove(L.light, L.sprite); FLASH.lights.splice(i, 1); }
+      }
+      // Ceguera: blanco total un rato, después baja de a poco; la imagen fantasma tarda más.
+      if (FLASH.dur > 0) {
+        FLASH.dur -= dt;
+        FLASH.white = Math.max(0, FLASH.white - dt * (FLASH.dur > 1.2 ? 0.12 : 0.6));
+        FLASH.ghost = Math.max(0, FLASH.ghost - dt * 0.22);
+        // La mira se va sola para cualquier lado.
+        const drift = FLASH.drift * Math.min(1, FLASH.dur / 2);
+        state.yaw += Math.sin(performance.now() / 260) * drift * dt * 0.9;
+        state.pitch = THREE.MathUtils.clamp(state.pitch + Math.cos(performance.now() / 330) * drift * dt * 0.45, -1.42, 1.42);
+        if (FLASH.dur <= 0) { FLASH.white = FLASH.ghost = 0; document.body.classList.remove('flashed'); }
+      }
+      whiteout.style.opacity = FLASH.white.toFixed(3);
+      ghost.style.opacity = (FLASH.ghost * 0.75).toFixed(3);
+      for (const npc of crewMembers) if (npc.flashT > 0) npc.flashT -= dt;
+      drawFlashBadge();
+    });
+
+    // ---------- Teclas: G tira la flashbang (antes era un gesto) ----------
+    document.addEventListener('keydown', e => {
+      if (e.code !== 'KeyG' || e.repeat || state.chatting) return;
+      if (!krMoveOn()) return;
+      e.stopImmediatePropagation();
+      throwFlash();
+    }, true);
+
+    // El saludo pasó a la Y.
+    document.addEventListener('keydown', e => {
+      if (e.code !== 'KeyY' || e.repeat || state.isModalOpen || state.chatting || !combatOn()) return;
+      emote.id = 1;
+      emote.seq = (emote.seq + 1) % 1000;
+      showToast('👋 ¡Hola!');
+    });
+
+    // ---------- Celular: menos botones ----------
+    touchUI.querySelector('.tb-fire2')?.remove();
+    const flashBtn = document.createElement('button');
+    flashBtn.className = 'tb tb-flash';
+    flashBtn.setAttribute('aria-label', 'Tirar flashbang');
+    flashBtn.textContent = '💣';
+    touchUI.querySelector('.tb-swap').after(flashBtn);
+    flashBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); flashBtn.classList.add('held'); throwFlash(); setTimeout(() => flashBtn.classList.remove('held'), 160); });
+    // 🎯 se queda puesto con un toque (y se saca con otro).
+    const aimBtn = touchUI.querySelector('.tb-aim');
+    aimBtn.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      kr.aiming = !kr.aiming;
+      aimBtn.classList.toggle('held', kr.aiming);
+    });
+    frameHooks.push(() => { if (aimBtn.classList.contains('held') !== !!kr.aiming) aimBtn.classList.toggle('held', !!kr.aiming); });
+    // ⇄ muestra a qué arma pasás.
+    const swapBtn = touchUI.querySelector('.tb-swap');
+    frameHooks.push(() => {
+      if (!MOVIL.on || !krMoveOn()) return;
+      const list = krClass().weapons;
+      const other = list[(list.indexOf(state.currentWeapon) + 1) % list.length];
+      const label = other ? krWeaponName(other) : '';
+      if (swapBtn.dataset.next !== label) swapBtn.dataset.next = label;
+    });
+
+    // Opciones de mira en el menú ⋯
+    const AIM = { assist: true, auto: true, gyro: 0 };
+    try { Object.assign(AIM, JSON.parse(localStorage.getItem('obt-mira') || '{}')); } catch {}
+    const saveAim = () => { try { localStorage.setItem('obt-mira', JSON.stringify(AIM)); } catch {} };
+    const aimRow = document.createElement('div');
+    aimRow.className = 'taim';
+    aimRow.innerHTML = '<button data-o="auto"></button><button data-o="assist"></button><button data-o="gyro"></button>';
+    moreEl.append(aimRow);
+    function drawAimRow() {
+      aimRow.querySelector('[data-o=auto]').innerHTML = '🤖<small>Disparo auto: ' + (AIM.auto ? 'sí' : 'no') + '</small>';
+      aimRow.querySelector('[data-o=assist]').innerHTML = '🧲<small>Ayuda de mira: ' + (AIM.assist ? 'sí' : 'no') + '</small>';
+      aimRow.querySelector('[data-o=gyro]').innerHTML = '📐<small>Giroscopio: ' + ['no', 'sí', 'invertido'][AIM.gyro] + '</small>';
+    }
+    drawAimRow();
+    aimRow.addEventListener('pointerdown', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const o = b.dataset.o;
+      if (o === 'gyro') {
+        AIM.gyro = (AIM.gyro + 1) % 3;
+        if (AIM.gyro === 1) askGyro();
+      } else AIM[o] = !AIM[o];
+      saveAim();
+      drawAimRow();
+    });
+
+    // ---------- Giroscopio: apuntar moviendo el teléfono ----------
+    function askGyro() {
+      const D = window.DeviceMotionEvent;
+      if (D && typeof D.requestPermission === 'function') D.requestPermission().catch(() => { AIM.gyro = 0; drawAimRow(); });
+    }
+    window.addEventListener('devicemotion', e => {
+      if (!MOVIL.on || !AIM.gyro || !krMoveOn() || state.isModalOpen || !e.rotationRate) return;
+      const angle = screen.orientation?.angle ?? window.orientation ?? 90;
+      const flip = (angle === 270 || angle === -90 ? -1 : 1) * (AIM.gyro === 2 ? -1 : 1);
+      const dt = (e.interval || 16) / 1000;
+      const k = Math.PI / 180 * 0.9 * dt * (kr.ads > 0.5 ? 0.6 : 1);
+      state.yaw += (e.rotationRate.beta || 0) * k * flip;
+      state.pitch = THREE.MathUtils.clamp(state.pitch + (e.rotationRate.gamma || 0) * k * flip * -1, -1.42, 1.42);
+    });
+
+    // ---------- Ayuda de mira y disparo automático (celular) ----------
+    function enemyTargets() {
+      const out = [];
+      for (const npc of crewMembers) if (npc.alive && !npc.ally && !npc.remote && npc.mesh.visible) out.push(npc.mesh.position);
+      if (typeof mp !== 'undefined' && mp.active) {
+        for (const r of mp.players.values()) {
+          if (!r.mesh?.visible || (r.netHp ?? 1) <= 0) continue;
+          if (typeof hasTeams === 'function' && hasTeams() && r.team && r.team === mp.team) continue;
+          out.push(r.mesh.position);
+        }
+      }
+      return out;
+    }
+    let autoHold = false, autoClock = 0;
+    function releaseAuto() { if (autoHold) { autoHold = false; canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })); document.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })); } }
+    frameHooks.push(dt => {
+      if (!MOVIL.on || !krMoveOn() || state.isModalOpen || state.hp <= 0 || FLASH.dur > 1) { releaseAuto(); return; }
+      const gun = KR_GUNS[state.currentWeapon];
+      if (!gun) { releaseAuto(); return; }
+      const { originLocal, dirLocal } = getPlayerAimLocal();
+      let best = null, bestAng = 0.09;
+      for (const pos of enemyTargets()) {
+        for (const h of [1.15, 1.55]) {
+          const to = pos.clone().add(new THREE.Vector3(0, h, 0)).sub(originLocal);
+          const d = to.length();
+          if (d > (gun.melee ? 3 : 60)) continue;
+          const ang = dirLocal.angleTo(to.clone().normalize());
+          if (ang > bestAng) continue;
+          const wall = getFirstWallHitDistance(originLocal, to.clone().normalize(), d);
+          if (wall.point && wall.dist < d - 0.4) continue;
+          best = { to, d, ang }; bestAng = ang;
+        }
+      }
+      // Ayuda: la mira se pega un poco al enemigo cuando lo tenés cerca de la cruz.
+      if (best && AIM.assist && best.ang > 0.004) {
+        const want = best.to.clone().normalize();
+        const yawWant = Math.atan2(-want.x, -want.z), pitchWant = Math.asin(THREE.MathUtils.clamp(want.y, -1, 1));
+        const pull = Math.min(1, dt * (MOVIL.look || MOVIL.fire ? 5 : 2.2));
+        let dy = yawWant - state.yaw;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        state.yaw += dy * pull;
+        state.pitch += (pitchWant - state.pitch) * pull;
+      }
+      // Disparo automático: si la cruz está sobre un enemigo, tira solo.
+      const onTarget = best && best.ang < (gun.melee ? 0.35 : Math.max(0.025, 0.5 / best.d));
+      if (AIM.auto && onTarget && !MOVIL.fire) {
+        autoClock -= dt;
+        if (!autoHold) { autoHold = true; canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, bubbles: true })); autoClock = 0.22; }
+        else if (!gun.auto && autoClock <= 0) {
+          document.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true }));
+          canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, bubbles: true }));
+          autoClock = 0.22;
+        }
+      } else releaseAuto();
+      document.body.classList.toggle('on-target', !!onTarget);
+    });
+
+    function flashDebugState() {
+      return { left: FLASH.left, nades: FLASH.nades.length, white: +FLASH.white.toFixed(2), ghost: +FLASH.ghost.toFixed(2), dur: +FLASH.dur.toFixed(2),
+        aim: { ...AIM }, autoHold, stunned: crewMembers.filter(n => n.flashT > 0).length };
+    }
+    // ---------- Casco más duro, tablones para todos y más bombas ----------
+    // El costado aguanta: cada tramo del casco (espacio y banda) tiene 900 puntos y
+    // recién se abre una vía de agua cuando se agotan. Todos llevan martillo y
+    // madera (no hay que ir a buscarla) y hay bombas de achique extra en cubierta.
+    const HULL = { max: 900, pools: new Map(), toastAt: 0 };
+    const spawnBreachHull = spawnHullBreach;
+    spawnHullBreach = function (localPos, severity = 1) {
+      if (game?.netFx || HULL.bypass) return spawnBreachHull(localPos, severity);
+      const c = compAt(localPos.x);
+      if (!c) return spawnBreachHull(localPos, severity);
+      const key = c.id + (localPos.z >= 0 ? ':estribor' : ':babor');
+      const pool = HULL.pools.get(key) ?? HULL.max;
+      const left = pool - severity * 100;
+      if (left > 0) {
+        HULL.pools.set(key, left);
+        const now = performance.now();
+        if (now - HULL.toastAt > 1800) {
+          HULL.toastAt = now;
+          showToast('🛡️ Casco de ' + c.name + ' (' + (localPos.z >= 0 ? 'estribor' : 'babor') + '): ' + Math.ceil(100 * left / HULL.max) + '%');
+        }
+        return null;
+      }
+      HULL.pools.set(key, HULL.max);
+      return spawnBreachHull(localPos, severity);
+    };
+    const resetHull = resetShipCollateralState;
+    resetShipCollateralState = function () { resetHull(); HULL.pools.clear(); };
+
+    // ---------- Tablones: habilidad de todos ----------
+    frameHooks.push(() => {
+      if (carried.planks < 9) carried.planks = 9;
+      const near = cadActive && !!nearestBreach() && !state.isModalOpen;
+      if (plankRig.visible !== near) plankRig.visible = near;
+      if (!plankBadge.hidden) plankBadge.hidden = true;
+    });
+
+    // ---------- Bombas de achique extra, a mano en cubierta ----------
+    const EXTRA_PUMPS = [
+      ['piquePopa', 3.5, SHIP.deckMain, -2.5], ['maquinas', 15.0, SHIP.deckMain, 6.5],
+      ['bodega2', 30.0, SHIP.deckMain, 9.35], ['bodega2', 21.5, SHIP.deckA, -6.4],
+      ['coferdam', 66.2, SHIP.deckA, 4.5], ['bodega1', 80.0, SHIP.deckMain, -9.35], ['bodega1', 100.0, SHIP.deckA, -8.3],
+      ['cadenas', 124.0, SHIP.deckForecastle, -4.0], ['piqueProa', 130.0, SHIP.deckForecastle, 3.0]
+    ];
+    const xLampOn = new THREE.MeshBasicMaterial({ color: 0x22ff66 });
+    const xLampOff = new THREE.MeshBasicMaterial({ color: 0x552222 });
+    const extraPumps = [];
+    function buildExtraPumps() {
+      if (extraPumps.length) return;
+      EXTRA_PUMPS.forEach(([id, x, y, z], i) => {
+        const c = compById(id);
+        if (!c) return;
+        const spot = findCadSpot(x - cadOffset, y, -z, 2.5);
+        if (!spot) return;
+        const model = buildPumpModel(spot.x, spot.y, spot.z);
+        model.lamp.material = xLampOff;
+        const pump = { i, c, on: false, model };
+        extraPumps.push(pump);
+        onboardStations.push({
+          from: onboardPoint(spot.x + cadOffset, spot.y, -spot.z), label: 'Bomba de achique · ' + c.name,
+          action: () => setExtraPump(pump, !pump.on, true), extraPump: pump
+        });
+      });
+    }
+    function setExtraPump(pump, on, mine) {
+      pump.on = on;
+      pump.model.lamp.material = on ? xLampOn : xLampOff;
+      if (mine) {
+        SoundFX.playBulkheadDoor?.();
+        showToast((on ? '💧 Bomba de cubierta en marcha: achica ' : 'Bomba de cubierta detenida: ') + pump.c.name + '.');
+        fxSend({ k: 'xpump', i: pump.i, on: on ? 1 : 0 });
+      }
+    }
+    fxHandlers.push(msg => {
+      if (msg.k !== 'xpump') return;
+      const pump = extraPumps.find(p => p.i === msg.i);
+      if (pump) setExtraPump(pump, !!msg.on, false);
+    });
+    // Se ubican con la geometría del CAD ya activa (como las barandas).
+    let extraBuilt = false;
+    frameHooks.push(dt => {
+      if (!extraBuilt && cadActive && cadBuilt && onboardStations.length) { extraBuilt = true; buildExtraPumps(); }
+      dt = Math.min(dt, 0.05);
+      for (const p of extraPumps) {
+        if (!p.on) continue;
+        const c = p.c;
+        if (c.level > 0) c.level = Math.max(0, c.level - PUMP_RATE * FLOOD_SPEED * dt / compArea(c));
+        p.model.motor.rotation.y += dt * 18;
+      }
+    });
+    const resetPumps = resetShipCollateralState;
+    resetShipCollateralState = function () { resetPumps(); for (const p of extraPumps) setExtraPump(p, false, false); };
+
+    function hullDebugState() {
+      return { max: HULL.max, pools: Object.fromEntries(HULL.pools), extra: extraPumps.length, on: extraPumps.filter(p => p.on).length, planks: carried.planks };
     }
     function teleportToSector(index, announce = true) {
       const sec = activeSectors()[index];
