@@ -12,16 +12,19 @@ los tres modos.
 · Todos contra todos (en red): 100 puntos por baja.
 · Equipos (en red): Puente contra Proa, sin fuego amigo; cada equipo
   aparece en su mitad del buque.
-La clase se elige antes de entrar y no se cambia durante la partida.
-Al morir reaparecés solo a los 3 s con la misma clase; «Salir al
-menú» te lleva al menú principal. Al terminar la ronda seguís con la
-misma clase.
+La clase se elige antes de entrar. Al morir ves la repetición de tu
+muerte (mientras tanto quedás quieto: no caminás, no disparás ni usás
+nada y el arma desaparece) y una cuenta de 4 s con una fila de clases
+abajo: tocá otra (o Q/E, ←/→) para reaparecer con ella; la ronda sigue.
+«Salir al menú» te lleva al menú principal.
 
 Controles en PC: clic izquierdo dispara, clic derecho apunta, R
 recarga, 1/2 o la rueda cambian de arma, G tira una granada cegadora,
 V tira la granada letal de tu clase (o los rayos, si sos Lord Sith),
-E usa lo que tengas cerca (puertas de contenedor, bombas, tablones), Y
-saluda. La recarga también es automática y la Tommy ya no se traba.
+E usa lo que tengas cerca (puertas de contenedor, tablones), N prende
+y apaga la voz (en red). No hay gestos ni carteles en pantalla: sólo
+aparece texto cuando hay una acción para hacer. La recarga también es
+automática, la Tommy ya no se traba y ya no hace sacar escudos.
 Granadas cegadoras (ícono del cilindro con destello): dos por vida, cuatro
 el Tirador. Explotan al segundo y medio; si las mirás de cerca te dejan
 la pantalla blanca y un pitido en los oídos durante varios segundos. De
@@ -30,7 +33,8 @@ ciega.
 Granadas letales: la de fragmentación rebota y explota a los 2,4 s; la
 semtex se pega en lo primero que toca (pared, piso o una persona), pita
 cada vez más rápido y explota a los 2 s. Las dos hacen una explosión
-enorme: bola de fuego, onda de choque, esquirlas, humo negro, cráter,
+enorme (aunque pegan menos que antes: 120 la frag y 140 la semtex en el
+centro): bola de fuego, onda de choque, esquirlas, humo negro, cráter,
 estruendo que te deja medio sordo, sacudida fuerte y daño a todo lo que
 está cerca (también a vos), a los mamparos y a los contenedores; bajo
 la cubierta, contra el costado, abren una vía de agua. Una pared en el
@@ -79,19 +83,30 @@ El mapa
   chapas. Varios tienen escalera para subirse arriba.
 · El casco aguanta bastante más antes de abrir una vía de agua.
   Todos tienen martillo y tablones (sin juntarlos): acercate a la vía
-  y apretá E. Hay nueve bombas de achique más repartidas por el buque.
+  y apretá E.
+· Bodegas: montículos de grano que se suben caminando y frenan las balas
+  en el centro, montacargas, pilas de bolsas sobre pallets y lámparas;
+  también se aparece ahí.
 · Escalas de gato: caminá hacia la escala (o hacia el hueco, arriba) y
   te enganchás sola; el personaje sube o baja hasta el otro descanso sin
-  mantener ninguna tecla. La tecla contraria lo hace volver.
+  mantener ninguna tecla y te suelta al llegar (ya no quedás enganchado
+  abajo). E te hace volver. Nadando en una bodega inundada, la escala
+  también te agarra y subís a cubierta.
+· Bots: cada marinero tiene su forma de moverse (velocidad, paso, qué
+  tan cerca se pone, cuándo cambia de lado) y van un poco más lentos.
+  No saben dónde estás: patrullan hasta que te ven de frente, te oyen
+  disparar cerca o les pegás; reaccionan con su propia demora, van a
+  donde te vieron por última vez y, si te pierden, vuelven a patrullar.
+  Giran de a poco y las piernas acompañan la velocidad.
 
 Si el buque se llena de agua
-· Las bombas de achique arrancan solas cuando entra agua (achique
-  automático por flotante) y se ve el chorro de descarga por la borda; se
-  apagan con el compartimento seco. Igual se pueden prender a mano.
+· Las bombas de achique son automáticas: arrancan solas apenas entra
+  agua (flotante) y se ve el chorro de descarga por la borda; se apagan
+  con el compartimento seco. El jugador no las maneja.
 · El buque ya no se pierde: se asienta con la cubierta principal al ras
   del agua y se escora hacia la banda averiada (hasta unos 17°). La
-  partida sigue. Las bodegas inundadas quedan sin acceso (las escalas no
-  bajan al agua) y en la cubierta baja se camina con agua y despacio; con
+  partida sigue. A las bodegas inundadas no se baja por las escalas (sí
+  se puede salir nadando hasta una) y en la cubierta baja se camina con agua y despacio; con
   la cabeza bajo el agua se acaba el aire. Nadie aparece en el agua.
 · Tapando las vías con tablones, las bombas le ganan y el buque sube.
 
@@ -100,6 +115,22 @@ recompilaba todos los materiales (los tirones). Ahora un grupo fijo de 8
 luces sigue a las más cercanas, los materiales de las explosiones se
 preparan al arrancar, la resolución baja sola si no llega a unos 45
 cuadros por segundo, y las sombras siguen al jugador con más definición.
+
+Imagen: cielo con nubes, sol y reflejos del cielo en el casco, mar más
+profundo con reflejos, más luz general, superficies con desgaste y
+manchas (dejan de ser colores planos) y bruma con el color del
+horizonte. Gráficos › Calidad de imagen: Ultra (brillo, corrección de
+color, antialias y sombras finas de 4096), Alta (igual con sombras
+normales) o Básica (para celulares; se elige sola en el teléfono). Si
+la PC no llega a unos 38 cuadros por segundo baja sola de calidad.
+
+Giroscopio (celular): menú ⋯ › fila Giro: apagado, siempre o sólo al
+apuntar; sensibilidad e inversión de ejes. Funciona igual con el
+teléfono acostado para cualquier lado.
+
+Voz por cercanía (en red): botón 🎙 o N. Se oye en 3D hasta unos 35 m
+y más apagada detrás de mamparos. Necesita internet y permiso de
+micrófono.
 
 CONTROLES Y NAVEGACIÓN
 
@@ -398,7 +429,7 @@ Los archivos 01–09 organizan la escena, el movimiento, los controles,
 el CAD, la vista técnica, la bitácora, la guardia, las escalas y la
 defensa. 13 es la pintura envejecida, 14 el juego unificado y los
 controles, 15 la habitabilidad y las escalas de escotilla, 16 las
-armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular, 33 la interfaz limpia y la pantalla completa, 34 el mapa del shooter (caja de escalera, puertas, pasarelas, barandas y contenedores), 35 el menú principal y los tres modos, 36 la granada cegadora y la mira del celular, 37 el casco reforzado, los tablones para todos y las bombas extra, 38 el rendimiento (grupo de luces y resolución dinámica), 39 las granadas letales, 40 las armas con detalle y las clases nuevas, 41 las escalas de gato fáciles, 42 el hundimiento sin fin de partida y el achique automático, 43 las sombras y texturas, 44 los sonidos de impacto y las estadísticas, y 45 el Legionario (escudo y concusión). 10 es la señalización de la guardia (rutas reales sobre las
+armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular, 33 la interfaz limpia y la pantalla completa, 34 el mapa del shooter (caja de escalera, puertas, pasarelas, barandas y contenedores), 35 el menú principal y los tres modos, 36 la granada cegadora y la mira del celular, 37 el casco reforzado, los tablones para todos y las bombas extra, 38 el rendimiento (grupo de luces y resolución dinámica), 39 las granadas letales, 40 las armas con detalle y las clases nuevas, 41 las escalas de gato fáciles, 42 el hundimiento sin fin de partida y el achique automático, 43 las sombras y texturas, 44 los sonidos de impacto y las estadísticas, 45 el Legionario (escudo y concusión), 46 el render (cielo, reflejos, postproceso y calidades; usa «postfx-three-r128.js», los efectos de ejemplo de three.js r128, licencia MIT), 47 los ajustes de granadas, bots, bombas, gestos y la voz por cercanía, 48 el giroscopio, 49 la luz general, la pantalla limpia y la escala desde el agua, 50 las bodegas (grano, montacargas y bolsas), 51 la clase al morir, 52 el bloqueo durante la repetición y el mar con reflejos, 53 los bots con personalidad y atención, y 54 el desgaste de superficies, la bruma y las sombras de Ultra. 10 es la señalización de la guardia (rutas reales sobre las
 losas del CAD, con las escalas como enlaces entre cubiertas), 11 los
 ajustes gráficos y 12 el cierre de la defensa. «mejoras.css» tiene
 los estilos de esos tres módulos. La carpeta «pruebas» tiene las

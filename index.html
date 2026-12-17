@@ -683,6 +683,36 @@
     body.concussed #gameCanvas { filter: blur(calc(var(--conc, 0) * 2.2px)) saturate(calc(1 - var(--conc, 0) * .5)); }
     body.concussed::after { content: ''; position: fixed; inset: 0; z-index: 58; pointer-events: none;
       background: radial-gradient(ellipse at center, transparent 35%, rgba(40,60,110, calc(var(--conc, 0) * .55)) 100%); }
+
+    /* ---------- Voz por cercanía ---------- */
+    #hudVoice { position: fixed; left: 1rem; bottom: 5.6rem; z-index: 21; padding: .3rem .6rem; border-radius: .5rem; background: rgba(8,15,22,.72);
+      border: 1px solid #42606e; color: #cbd5e1; font: 800 .78rem system-ui; cursor: pointer; }
+    #hudVoice[hidden], body.movil #hudVoice { display: none; }
+    #hudVoice.on { border-color: #22c55e; color: #bbf7d0; }
+    #hudVoice.talking { box-shadow: 0 0 0 2px #22c55e88; }
+    #touchUI .tb-voice { left: 12px; top: 58px; width: 40px; height: 40px; font-size: 1.05rem; }
+    #touchUI .tb-voice[hidden] { display: none; }
+    #touchUI .tb-voice.on { border-color: #22c55e; background: rgba(34,197,94,.25); }
+    .pump-auto { font-size: .72rem; font-weight: 800; color: #7dd3fc; white-space: nowrap; }
+    #touchUI .tgyro { grid-template-columns: repeat(2, 1fr) !important; }
+    #touchUI .tgyro.off button:not([data-g=mode]) { opacity: .45; }
+
+    /* ---------- Pantalla limpia en el shooter: sólo la acción disponible ---------- */
+    body[data-kr-clean="on"] [data-kr-hide] { display: none !important; }
+    body[data-kr-clean="on"][data-spawn-shield="on"]::after { content: none !important; display: none !important; }
+    body[data-kr-clean="on"] #toastBox { display: none !important; }
+
+    /* ---------- Cambio rápido de clase al morir ---------- */
+    #respawnBox { width: min(92vw, 760px); pointer-events: auto; }
+    #respawnBox .rs-classes { display: flex; gap: .4rem; overflow-x: auto; padding: .3rem .1rem .5rem; margin: 0 0 .3rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+    #respawnBox .rs-class { flex: 0 0 auto; scroll-snap-align: center; min-width: 7.2rem; padding: .4rem .55rem; border-radius: .55rem; border: 1px solid #475569;
+      background: rgba(15,23,42,.8); color: #e2e8f0; text-align: left; cursor: pointer; }
+    #respawnBox .rs-class b { display: block; font-size: .8rem; font-weight: 900; }
+    #respawnBox .rs-class small { display: block; font-size: .62rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9rem; }
+    #respawnBox .rs-class.on { border-color: #facc15; background: rgba(250,204,21,.16); box-shadow: 0 0 0 1px #facc15; }
+    #respawnBox .rs-hint { margin: 0 0 .5rem; font-size: .68rem; color: #94a3b8; }
+    body.movil #respawnBox .rs-hint { display: none; }
+    body.movil #respawnBox { top: 50%; transform: translate(-50%, -50%); }
 </style>
 </head>
 <body>
@@ -4901,7 +4931,8 @@ THE SOFTWARE.
           return;
         }
 
-        if (state.currentWeapon === 'tommygun' && !bestNpc.bossType && !bestNpc.mobKind && bestNpc.tier <= 2 && bestNpc.shieldHp <= 0) {
+        // Antes los bots sacaban un escudo antibalas al recibir la Tommy; ya no.
+        if (false && state.currentWeapon === 'tommygun' && !bestNpc.bossType && !bestNpc.mobKind && bestNpc.tier <= 2 && bestNpc.shieldHp <= 0) {
           bestNpc.shieldHp = 480;
           if (bestNpc.shieldMesh) bestNpc.shieldMesh.visible = true;
           showToast(`🛡️ ¡${bestNpc.role} desplegó escudo de acero antibalas!`);
@@ -4909,7 +4940,7 @@ THE SOFTWARE.
 
         let finalDmg = damage;
         if (bestNpc.shieldHp > 0 && bestNpc.shieldMesh && bestNpc.shieldMesh.visible) {
-          finalDmg = state.currentWeapon === 'tommygun' ? damage * 0.08 : damage * 0.25;
+          finalDmg = damage * 0.25;
           bestNpc.shieldHp -= damage;
           spawnSparks(bestHitPoint, 0x60a5fa, 18);
           if (bestNpc.shieldHp <= 0) {
@@ -7630,9 +7661,9 @@ THE SOFTWARE.
       {
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
         float hx = dFdx(ageH), hy = dFdy(ageH);
-        vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
-        float det = dot(dpx, r1);
-        vec3 grad = sign(det) * (hx * r1 + hy * r2);
+        vec3 ageR1 = cross(dpy, normal), ageR2 = cross(normal, dpx);
+        float det = dot(dpx, ageR1);
+        vec3 grad = sign(det) * (hx * ageR1 + hy * ageR2);
         normal = normalize(abs(det) * normal - grad);
       }`;
 
@@ -16527,7 +16558,7 @@ THE SOFTWARE.
         // Sin cambiar de clase: cuenta regresiva y de vuelta con la misma.
         respawn.querySelector('.rs-who').textContent = options.extra?.textContent || 'Caíste.';
         respawn.hidden = false;
-        let left = 3;
+        let left = 4;
         const tick = () => {
           respawn.querySelector('.rs-count').textContent = 'Reaparecés en ' + left + ' s · ' + krClass().name;
           if (left-- <= 0) {
@@ -18169,7 +18200,7 @@ THE SOFTWARE.
 
     frameHooks.push(dt => {
       LADDER.cool = Math.max(0, LADDER.cool - dt);
-      if (!cadActive || climbing || cadDrill || !state.onGround || state.isModalOpen || LADDER.cool > 0) return;
+      if (!cadActive || climbing || cadDrill || (!state.onGround && !state.swimming) || state.isModalOpen || LADDER.cool > 0) return;
       if (typeof MOVIL !== 'undefined' && MOVIL.on && !MOVIL.stick) return;
       const push = ladderPushDir();
       if (!push) return;
@@ -18177,14 +18208,17 @@ THE SOFTWARE.
       for (const ladder of cadLadders) {
         for (const top of [false, true]) {
           const land = top ? ladder.high : ladder.low;
-          if (Math.abs(feet - land.y) > 0.45) continue;
+          // Nadando en una bodega inundada, la escala se agarra a cualquier altura del tramo.
+          const swimOk = state.swimming && !top && feet > ladder.low.y - 0.6 && feet < ladder.high.y - 0.8;
+          if (Math.abs(feet - land.y) > 0.45 && !swimOk) continue;
           const dx = ladder.center.x - state.pos.x, dz = ladder.center.z - state.pos.z;
           const dLand = Math.hypot(land.x - state.pos.x, land.z - state.pos.z);
           const dCenter = Math.hypot(dx, dz);
-          if (dLand > 0.95 && dCenter > 1.1) continue;
+          if (dLand > 0.95 && dCenter > (state.swimming ? 1.6 : 1.1)) continue;
           // Tiene que ir hacia la escala.
           const toward = dCenter > 0.05 ? (push.x * dx + push.z * dz) / dCenter : 1;
           if (toward < 0.55) continue;
+          if (LADDER.disarmed === ladder) continue;
           LADDER.cool = 0.8;
           grabCadLadder(ladder, top);
           if (climbing) { climbing.auto = top ? -1 : 1; LADDER.grabs++; }
@@ -18193,21 +18227,24 @@ THE SOFTWARE.
       }
     });
 
-    // Sigue solo; la tecla contraria lo hace volver; más rápido en el shooter.
+    // Una vez enganchado, sigue solo hasta el otro descanso: W y S no lo dan vuelta (bajando
+    // desde arriba uno viene apretando W hacia el hueco, y eso lo dejaba trabado arriba).
+    // E vuelve al descanso de entrada. Si por algo queda quieto en un extremo, te suelta.
     const stepCadLadderBase = stepCadLadder;
     stepCadLadder = function (dt) {
       if (!climbing) return;
-      const up = Boolean(keys.KeyW || keys.ArrowUp), down = Boolean(keys.KeyS || keys.ArrowDown);
-      if (climbing.auto && !climbing.returning) {
-        // Si aprieta para el otro lado, vuelve.
-        if ((climbing.auto > 0 && down && !up) || (climbing.auto < 0 && up && !down)) { climbing.auto = -climbing.auto; }
-      }
       const fast = krMoveOn() ? 1.6 : 1.25;
-      if (climbing.auto && !climbing.returning && !up && !down) {
-        const k = climbing.auto > 0 ? 'KeyW' : 'KeyS';
-        keys[k] = true;
-        stepCadLadderBase(dt * fast);
-        if (keys[k]) keys[k] = false;
+      climbing.t = (climbing.t || 0) + dt;
+      if (climbing.auto && !climbing.returning) {
+        const up = keys.KeyW, down = keys.KeyS, au = keys.ArrowUp, ad = keys.ArrowDown;
+        keys.KeyW = climbing.auto > 0; keys.KeyS = climbing.auto < 0; keys.ArrowUp = keys.ArrowDown = false;
+        const before = climbing.distance;
+        try { stepCadLadderBase(dt * fast); } finally { keys.KeyW = up; keys.KeyS = down; keys.ArrowUp = au; keys.ArrowDown = ad; }
+        if (climbing && climbing.distance === before) {
+          climbing.still = (climbing.still || 0) + dt;
+          const total = climbing.lengths.at(-1);
+          if (climbing.still > 0.3 && (before <= 0.001 || before >= total - 0.001)) exitCadLadder(before >= total - 0.001);
+        } else if (climbing) climbing.still = 0;
         return;
       }
       stepCadLadderBase(dt * fast);
@@ -18223,8 +18260,16 @@ THE SOFTWARE.
       return { climbing: Boolean(climbing), auto: climbing?.auto ?? null, grabs: LADDER.grabs, ladders: cadLadders.length };
     }
     // Al bajarte, un ratito sin volver a engancharte (si seguís caminando).
+    // La escala de la que te bajaste no te vuelve a agarrar hasta que te alejes o sueltes las teclas.
     const exitCadLadderBase = exitCadLadder;
-    exitCadLadder = function (atTop) { exitCadLadderBase(atTop); LADDER.cool = 1.6; };
+    exitCadLadder = function (atTop) { LADDER.disarmed = climbing?.ladder ?? null; exitCadLadderBase(atTop); LADDER.cool = 0.6; };
+    frameHooks.push(() => {
+      const l = LADDER.disarmed;
+      if (!l || climbing) return;
+      const moving = keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.ArrowUp || keys.ArrowDown || (typeof MOVIL !== 'undefined' && MOVIL.stick);
+      const far = Math.min(Math.hypot(state.pos.x - l.low.x, state.pos.z - l.low.z), Math.hypot(state.pos.x - l.high.x, state.pos.z - l.high.z)) > 1.6;
+      if (!moving || far) LADDER.disarmed = null;
+    });
     // ===================== 42 · Hundimiento sin fin de partida y achique automático =====================
     // El escenario es siempre el buque. Si se llena de agua, ya no "se pierde": se asienta
     // con la cubierta principal al ras del agua y se escora hacia la banda averiada. Las
@@ -18329,14 +18374,14 @@ THE SOFTWARE.
     frameHooks.push(dt => {
       if (!cadActive || !SINK.auto) return;
       for (const c of compartments) {
-        const want = c.level > 0.12 ? true : c.level <= 0.001 ? false : c.pump;
+        const want = c.level > 0.006 ? true : c.level <= 0.001 ? false : c.pump;
         if (want !== c.pump) {
           c.pump = want;
           if (want && !c.autoWarned) { c.autoWarned = true; showToast('💧 Achique automático: arrancó la bomba de ' + c.name + '.'); setTimeout(() => { c.autoWarned = false; }, 20000); }
         }
       }
       if (typeof extraPumps !== 'undefined') for (const p of extraPumps) {
-        const want = p.c.level > 0.12 ? true : p.c.level <= 0.001 ? false : p.on;
+        const want = p.c.level > 0.006 ? true : p.c.level <= 0.001 ? false : p.on;
         if (want !== p.on) setExtraPump(p, want, false);
       }
       stepDischarge(Math.min(dt, 0.05));
@@ -18913,6 +18958,4277 @@ THE SOFTWARE.
       const st = document.getElementById('swordStatus');
       if (st && state.currentWeapon === 'scutum') st.textContent = 'Clic: golpe de escudo · Der: levantar · V: concusión · G: flash';
     };
+    // ===================== Postproceso de three.js r128 (examples/js, licencia MIT, © 2010-2021 three.js authors) =====================
+    // EffectComposer, RenderPass, ShaderPass, SSAOPass, UnrealBloomPass y shaders asociados, sin cambios.
+    // --- math/SimplexNoise.js
+( function () {
+
+	// Ported from Stefan Gustavson's java implementation
+	// http://staffwww.itn.liu.se/~stegu/simplexnoise/simplexnoise.pdf
+	// Read Stefan's excellent paper for details on how this code works.
+	//
+	// Sean McCullough banksean@gmail.com
+	//
+	// Added 4D noise
+
+	/**
+ * You can pass in a random number generator object if you like.
+ * It is assumed to have a random() method.
+ */
+	class SimplexNoise {
+
+		constructor( r = Math ) {
+
+			this.grad3 = [[ 1, 1, 0 ], [ - 1, 1, 0 ], [ 1, - 1, 0 ], [ - 1, - 1, 0 ], [ 1, 0, 1 ], [ - 1, 0, 1 ], [ 1, 0, - 1 ], [ - 1, 0, - 1 ], [ 0, 1, 1 ], [ 0, - 1, 1 ], [ 0, 1, - 1 ], [ 0, - 1, - 1 ]];
+			this.grad4 = [[ 0, 1, 1, 1 ], [ 0, 1, 1, - 1 ], [ 0, 1, - 1, 1 ], [ 0, 1, - 1, - 1 ], [ 0, - 1, 1, 1 ], [ 0, - 1, 1, - 1 ], [ 0, - 1, - 1, 1 ], [ 0, - 1, - 1, - 1 ], [ 1, 0, 1, 1 ], [ 1, 0, 1, - 1 ], [ 1, 0, - 1, 1 ], [ 1, 0, - 1, - 1 ], [ - 1, 0, 1, 1 ], [ - 1, 0, 1, - 1 ], [ - 1, 0, - 1, 1 ], [ - 1, 0, - 1, - 1 ], [ 1, 1, 0, 1 ], [ 1, 1, 0, - 1 ], [ 1, - 1, 0, 1 ], [ 1, - 1, 0, - 1 ], [ - 1, 1, 0, 1 ], [ - 1, 1, 0, - 1 ], [ - 1, - 1, 0, 1 ], [ - 1, - 1, 0, - 1 ], [ 1, 1, 1, 0 ], [ 1, 1, - 1, 0 ], [ 1, - 1, 1, 0 ], [ 1, - 1, - 1, 0 ], [ - 1, 1, 1, 0 ], [ - 1, 1, - 1, 0 ], [ - 1, - 1, 1, 0 ], [ - 1, - 1, - 1, 0 ]];
+			this.p = [];
+
+			for ( let i = 0; i < 256; i ++ ) {
+
+				this.p[ i ] = Math.floor( r.random() * 256 );
+
+			} // To remove the need for index wrapping, double the permutation table length
+
+
+			this.perm = [];
+
+			for ( let i = 0; i < 512; i ++ ) {
+
+				this.perm[ i ] = this.p[ i & 255 ];
+
+			} // A lookup table to traverse the simplex around a given point in 4D.
+			// Details can be found where this table is used, in the 4D noise method.
+
+
+			this.simplex = [[ 0, 1, 2, 3 ], [ 0, 1, 3, 2 ], [ 0, 0, 0, 0 ], [ 0, 2, 3, 1 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 1, 2, 3, 0 ], [ 0, 2, 1, 3 ], [ 0, 0, 0, 0 ], [ 0, 3, 1, 2 ], [ 0, 3, 2, 1 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 1, 3, 2, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 1, 2, 0, 3 ], [ 0, 0, 0, 0 ], [ 1, 3, 0, 2 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 2, 3, 0, 1 ], [ 2, 3, 1, 0 ], [ 1, 0, 2, 3 ], [ 1, 0, 3, 2 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 2, 0, 3, 1 ], [ 0, 0, 0, 0 ], [ 2, 1, 3, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 2, 0, 1, 3 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 3, 0, 1, 2 ], [ 3, 0, 2, 1 ], [ 0, 0, 0, 0 ], [ 3, 1, 2, 0 ], [ 2, 1, 0, 3 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 3, 1, 0, 2 ], [ 0, 0, 0, 0 ], [ 3, 2, 0, 1 ], [ 3, 2, 1, 0 ]];
+
+		}
+
+		dot( g, x, y ) {
+
+			return g[ 0 ] * x + g[ 1 ] * y;
+
+		}
+
+		dot3( g, x, y, z ) {
+
+			return g[ 0 ] * x + g[ 1 ] * y + g[ 2 ] * z;
+
+		}
+
+		dot4( g, x, y, z, w ) {
+
+			return g[ 0 ] * x + g[ 1 ] * y + g[ 2 ] * z + g[ 3 ] * w;
+
+		}
+
+		noise( xin, yin ) {
+
+			let n0; // Noise contributions from the three corners
+
+			let n1;
+			let n2; // Skew the input space to determine which simplex cell we're in
+
+			const F2 = 0.5 * ( Math.sqrt( 3.0 ) - 1.0 );
+			const s = ( xin + yin ) * F2; // Hairy factor for 2D
+
+			const i = Math.floor( xin + s );
+			const j = Math.floor( yin + s );
+			const G2 = ( 3.0 - Math.sqrt( 3.0 ) ) / 6.0;
+			const t = ( i + j ) * G2;
+			const X0 = i - t; // Unskew the cell origin back to (x,y) space
+
+			const Y0 = j - t;
+			const x0 = xin - X0; // The x,y distances from the cell origin
+
+			const y0 = yin - Y0; // For the 2D case, the simplex shape is an equilateral triangle.
+			// Determine which simplex we are in.
+
+			let i1; // Offsets for second (middle) corner of simplex in (i,j) coords
+
+			let j1;
+
+			if ( x0 > y0 ) {
+
+				i1 = 1;
+				j1 = 0; // lower triangle, XY order: (0,0)->(1,0)->(1,1)
+
+			} else {
+
+				i1 = 0;
+				j1 = 1;
+
+			} // upper triangle, YX order: (0,0)->(0,1)->(1,1)
+			// A step of (1,0) in (i,j) means a step of (1-c,-c) in (x,y), and
+			// a step of (0,1) in (i,j) means a step of (-c,1-c) in (x,y), where
+			// c = (3-sqrt(3))/6
+
+
+			const x1 = x0 - i1 + G2; // Offsets for middle corner in (x,y) unskewed coords
+
+			const y1 = y0 - j1 + G2;
+			const x2 = x0 - 1.0 + 2.0 * G2; // Offsets for last corner in (x,y) unskewed coords
+
+			const y2 = y0 - 1.0 + 2.0 * G2; // Work out the hashed gradient indices of the three simplex corners
+
+			const ii = i & 255;
+			const jj = j & 255;
+			const gi0 = this.perm[ ii + this.perm[ jj ] ] % 12;
+			const gi1 = this.perm[ ii + i1 + this.perm[ jj + j1 ] ] % 12;
+			const gi2 = this.perm[ ii + 1 + this.perm[ jj + 1 ] ] % 12; // Calculate the contribution from the three corners
+
+			let t0 = 0.5 - x0 * x0 - y0 * y0;
+			if ( t0 < 0 ) n0 = 0.0; else {
+
+				t0 *= t0;
+				n0 = t0 * t0 * this.dot( this.grad3[ gi0 ], x0, y0 ); // (x,y) of grad3 used for 2D gradient
+
+			}
+
+			let t1 = 0.5 - x1 * x1 - y1 * y1;
+			if ( t1 < 0 ) n1 = 0.0; else {
+
+				t1 *= t1;
+				n1 = t1 * t1 * this.dot( this.grad3[ gi1 ], x1, y1 );
+
+			}
+
+			let t2 = 0.5 - x2 * x2 - y2 * y2;
+			if ( t2 < 0 ) n2 = 0.0; else {
+
+				t2 *= t2;
+				n2 = t2 * t2 * this.dot( this.grad3[ gi2 ], x2, y2 );
+
+			} // Add contributions from each corner to get the final noise value.
+			// The result is scaled to return values in the interval [-1,1].
+
+			return 70.0 * ( n0 + n1 + n2 );
+
+		} // 3D simplex noise
+
+
+		noise3d( xin, yin, zin ) {
+
+			let n0; // Noise contributions from the four corners
+
+			let n1;
+			let n2;
+			let n3; // Skew the input space to determine which simplex cell we're in
+
+			const F3 = 1.0 / 3.0;
+			const s = ( xin + yin + zin ) * F3; // Very nice and simple skew factor for 3D
+
+			const i = Math.floor( xin + s );
+			const j = Math.floor( yin + s );
+			const k = Math.floor( zin + s );
+			const G3 = 1.0 / 6.0; // Very nice and simple unskew factor, too
+
+			const t = ( i + j + k ) * G3;
+			const X0 = i - t; // Unskew the cell origin back to (x,y,z) space
+
+			const Y0 = j - t;
+			const Z0 = k - t;
+			const x0 = xin - X0; // The x,y,z distances from the cell origin
+
+			const y0 = yin - Y0;
+			const z0 = zin - Z0; // For the 3D case, the simplex shape is a slightly irregular tetrahedron.
+			// Determine which simplex we are in.
+
+			let i1; // Offsets for second corner of simplex in (i,j,k) coords
+
+			let j1;
+			let k1;
+			let i2; // Offsets for third corner of simplex in (i,j,k) coords
+
+			let j2;
+			let k2;
+
+			if ( x0 >= y0 ) {
+
+				if ( y0 >= z0 ) {
+
+					i1 = 1;
+					j1 = 0;
+					k1 = 0;
+					i2 = 1;
+					j2 = 1;
+					k2 = 0; // X Y Z order
+
+				} else if ( x0 >= z0 ) {
+
+					i1 = 1;
+					j1 = 0;
+					k1 = 0;
+					i2 = 1;
+					j2 = 0;
+					k2 = 1; // X Z Y order
+
+				} else {
+
+					i1 = 0;
+					j1 = 0;
+					k1 = 1;
+					i2 = 1;
+					j2 = 0;
+					k2 = 1;
+
+				} // Z X Y order
+
+			} else {
+
+				// x0<y0
+				if ( y0 < z0 ) {
+
+					i1 = 0;
+					j1 = 0;
+					k1 = 1;
+					i2 = 0;
+					j2 = 1;
+					k2 = 1; // Z Y X order
+
+				} else if ( x0 < z0 ) {
+
+					i1 = 0;
+					j1 = 1;
+					k1 = 0;
+					i2 = 0;
+					j2 = 1;
+					k2 = 1; // Y Z X order
+
+				} else {
+
+					i1 = 0;
+					j1 = 1;
+					k1 = 0;
+					i2 = 1;
+					j2 = 1;
+					k2 = 0;
+
+				} // Y X Z order
+
+			} // A step of (1,0,0) in (i,j,k) means a step of (1-c,-c,-c) in (x,y,z),
+			// a step of (0,1,0) in (i,j,k) means a step of (-c,1-c,-c) in (x,y,z), and
+			// a step of (0,0,1) in (i,j,k) means a step of (-c,-c,1-c) in (x,y,z), where
+			// c = 1/6.
+
+
+			const x1 = x0 - i1 + G3; // Offsets for second corner in (x,y,z) coords
+
+			const y1 = y0 - j1 + G3;
+			const z1 = z0 - k1 + G3;
+			const x2 = x0 - i2 + 2.0 * G3; // Offsets for third corner in (x,y,z) coords
+
+			const y2 = y0 - j2 + 2.0 * G3;
+			const z2 = z0 - k2 + 2.0 * G3;
+			const x3 = x0 - 1.0 + 3.0 * G3; // Offsets for last corner in (x,y,z) coords
+
+			const y3 = y0 - 1.0 + 3.0 * G3;
+			const z3 = z0 - 1.0 + 3.0 * G3; // Work out the hashed gradient indices of the four simplex corners
+
+			const ii = i & 255;
+			const jj = j & 255;
+			const kk = k & 255;
+			const gi0 = this.perm[ ii + this.perm[ jj + this.perm[ kk ] ] ] % 12;
+			const gi1 = this.perm[ ii + i1 + this.perm[ jj + j1 + this.perm[ kk + k1 ] ] ] % 12;
+			const gi2 = this.perm[ ii + i2 + this.perm[ jj + j2 + this.perm[ kk + k2 ] ] ] % 12;
+			const gi3 = this.perm[ ii + 1 + this.perm[ jj + 1 + this.perm[ kk + 1 ] ] ] % 12; // Calculate the contribution from the four corners
+
+			let t0 = 0.6 - x0 * x0 - y0 * y0 - z0 * z0;
+			if ( t0 < 0 ) n0 = 0.0; else {
+
+				t0 *= t0;
+				n0 = t0 * t0 * this.dot3( this.grad3[ gi0 ], x0, y0, z0 );
+
+			}
+
+			let t1 = 0.6 - x1 * x1 - y1 * y1 - z1 * z1;
+			if ( t1 < 0 ) n1 = 0.0; else {
+
+				t1 *= t1;
+				n1 = t1 * t1 * this.dot3( this.grad3[ gi1 ], x1, y1, z1 );
+
+			}
+
+			let t2 = 0.6 - x2 * x2 - y2 * y2 - z2 * z2;
+			if ( t2 < 0 ) n2 = 0.0; else {
+
+				t2 *= t2;
+				n2 = t2 * t2 * this.dot3( this.grad3[ gi2 ], x2, y2, z2 );
+
+			}
+
+			let t3 = 0.6 - x3 * x3 - y3 * y3 - z3 * z3;
+			if ( t3 < 0 ) n3 = 0.0; else {
+
+				t3 *= t3;
+				n3 = t3 * t3 * this.dot3( this.grad3[ gi3 ], x3, y3, z3 );
+
+			} // Add contributions from each corner to get the final noise value.
+			// The result is scaled to stay just inside [-1,1]
+
+			return 32.0 * ( n0 + n1 + n2 + n3 );
+
+		} // 4D simplex noise
+
+
+		noise4d( x, y, z, w ) {
+
+			// For faster and easier lookups
+			const grad4 = this.grad4;
+			const simplex = this.simplex;
+			const perm = this.perm; // The skewing and unskewing factors are hairy again for the 4D case
+
+			const F4 = ( Math.sqrt( 5.0 ) - 1.0 ) / 4.0;
+			const G4 = ( 5.0 - Math.sqrt( 5.0 ) ) / 20.0;
+			let n0; // Noise contributions from the five corners
+
+			let n1;
+			let n2;
+			let n3;
+			let n4; // Skew the (x,y,z,w) space to determine which cell of 24 simplices we're in
+
+			const s = ( x + y + z + w ) * F4; // Factor for 4D skewing
+
+			const i = Math.floor( x + s );
+			const j = Math.floor( y + s );
+			const k = Math.floor( z + s );
+			const l = Math.floor( w + s );
+			const t = ( i + j + k + l ) * G4; // Factor for 4D unskewing
+
+			const X0 = i - t; // Unskew the cell origin back to (x,y,z,w) space
+
+			const Y0 = j - t;
+			const Z0 = k - t;
+			const W0 = l - t;
+			const x0 = x - X0; // The x,y,z,w distances from the cell origin
+
+			const y0 = y - Y0;
+			const z0 = z - Z0;
+			const w0 = w - W0; // For the 4D case, the simplex is a 4D shape I won't even try to describe.
+			// To find out which of the 24 possible simplices we're in, we need to
+			// determine the magnitude ordering of x0, y0, z0 and w0.
+			// The method below is a good way of finding the ordering of x,y,z,w and
+			// then find the correct traversal order for the simplex we’re in.
+			// First, six pair-wise comparisons are performed between each possible pair
+			// of the four coordinates, and the results are used to add up binary bits
+			// for an integer index.
+
+			const c1 = x0 > y0 ? 32 : 0;
+			const c2 = x0 > z0 ? 16 : 0;
+			const c3 = y0 > z0 ? 8 : 0;
+			const c4 = x0 > w0 ? 4 : 0;
+			const c5 = y0 > w0 ? 2 : 0;
+			const c6 = z0 > w0 ? 1 : 0;
+			const c = c1 + c2 + c3 + c4 + c5 + c6; // simplex[c] is a 4-vector with the numbers 0, 1, 2 and 3 in some order.
+			// Many values of c will never occur, since e.g. x>y>z>w makes x<z, y<w and x<w
+			// impossible. Only the 24 indices which have non-zero entries make any sense.
+			// We use a thresholding to set the coordinates in turn from the largest magnitude.
+			// The number 3 in the "simplex" array is at the position of the largest coordinate.
+
+			const i1 = simplex[ c ][ 0 ] >= 3 ? 1 : 0;
+			const j1 = simplex[ c ][ 1 ] >= 3 ? 1 : 0;
+			const k1 = simplex[ c ][ 2 ] >= 3 ? 1 : 0;
+			const l1 = simplex[ c ][ 3 ] >= 3 ? 1 : 0; // The number 2 in the "simplex" array is at the second largest coordinate.
+
+			const i2 = simplex[ c ][ 0 ] >= 2 ? 1 : 0;
+			const j2 = simplex[ c ][ 1 ] >= 2 ? 1 : 0;
+			const k2 = simplex[ c ][ 2 ] >= 2 ? 1 : 0;
+			const l2 = simplex[ c ][ 3 ] >= 2 ? 1 : 0; // The number 1 in the "simplex" array is at the second smallest coordinate.
+
+			const i3 = simplex[ c ][ 0 ] >= 1 ? 1 : 0;
+			const j3 = simplex[ c ][ 1 ] >= 1 ? 1 : 0;
+			const k3 = simplex[ c ][ 2 ] >= 1 ? 1 : 0;
+			const l3 = simplex[ c ][ 3 ] >= 1 ? 1 : 0; // The fifth corner has all coordinate offsets = 1, so no need to look that up.
+
+			const x1 = x0 - i1 + G4; // Offsets for second corner in (x,y,z,w) coords
+
+			const y1 = y0 - j1 + G4;
+			const z1 = z0 - k1 + G4;
+			const w1 = w0 - l1 + G4;
+			const x2 = x0 - i2 + 2.0 * G4; // Offsets for third corner in (x,y,z,w) coords
+
+			const y2 = y0 - j2 + 2.0 * G4;
+			const z2 = z0 - k2 + 2.0 * G4;
+			const w2 = w0 - l2 + 2.0 * G4;
+			const x3 = x0 - i3 + 3.0 * G4; // Offsets for fourth corner in (x,y,z,w) coords
+
+			const y3 = y0 - j3 + 3.0 * G4;
+			const z3 = z0 - k3 + 3.0 * G4;
+			const w3 = w0 - l3 + 3.0 * G4;
+			const x4 = x0 - 1.0 + 4.0 * G4; // Offsets for last corner in (x,y,z,w) coords
+
+			const y4 = y0 - 1.0 + 4.0 * G4;
+			const z4 = z0 - 1.0 + 4.0 * G4;
+			const w4 = w0 - 1.0 + 4.0 * G4; // Work out the hashed gradient indices of the five simplex corners
+
+			const ii = i & 255;
+			const jj = j & 255;
+			const kk = k & 255;
+			const ll = l & 255;
+			const gi0 = perm[ ii + perm[ jj + perm[ kk + perm[ ll ] ] ] ] % 32;
+			const gi1 = perm[ ii + i1 + perm[ jj + j1 + perm[ kk + k1 + perm[ ll + l1 ] ] ] ] % 32;
+			const gi2 = perm[ ii + i2 + perm[ jj + j2 + perm[ kk + k2 + perm[ ll + l2 ] ] ] ] % 32;
+			const gi3 = perm[ ii + i3 + perm[ jj + j3 + perm[ kk + k3 + perm[ ll + l3 ] ] ] ] % 32;
+			const gi4 = perm[ ii + 1 + perm[ jj + 1 + perm[ kk + 1 + perm[ ll + 1 ] ] ] ] % 32; // Calculate the contribution from the five corners
+
+			let t0 = 0.6 - x0 * x0 - y0 * y0 - z0 * z0 - w0 * w0;
+			if ( t0 < 0 ) n0 = 0.0; else {
+
+				t0 *= t0;
+				n0 = t0 * t0 * this.dot4( grad4[ gi0 ], x0, y0, z0, w0 );
+
+			}
+
+			let t1 = 0.6 - x1 * x1 - y1 * y1 - z1 * z1 - w1 * w1;
+			if ( t1 < 0 ) n1 = 0.0; else {
+
+				t1 *= t1;
+				n1 = t1 * t1 * this.dot4( grad4[ gi1 ], x1, y1, z1, w1 );
+
+			}
+
+			let t2 = 0.6 - x2 * x2 - y2 * y2 - z2 * z2 - w2 * w2;
+			if ( t2 < 0 ) n2 = 0.0; else {
+
+				t2 *= t2;
+				n2 = t2 * t2 * this.dot4( grad4[ gi2 ], x2, y2, z2, w2 );
+
+			}
+
+			let t3 = 0.6 - x3 * x3 - y3 * y3 - z3 * z3 - w3 * w3;
+			if ( t3 < 0 ) n3 = 0.0; else {
+
+				t3 *= t3;
+				n3 = t3 * t3 * this.dot4( grad4[ gi3 ], x3, y3, z3, w3 );
+
+			}
+
+			let t4 = 0.6 - x4 * x4 - y4 * y4 - z4 * z4 - w4 * w4;
+			if ( t4 < 0 ) n4 = 0.0; else {
+
+				t4 *= t4;
+				n4 = t4 * t4 * this.dot4( grad4[ gi4 ], x4, y4, z4, w4 );
+
+			} // Sum up and scale the result to cover the range [-1,1]
+
+			return 27.0 * ( n0 + n1 + n2 + n3 + n4 );
+
+		}
+
+	}
+
+	THREE.SimplexNoise = SimplexNoise;
+
+} )();
+
+    // --- shaders/CopyShader.js
+( function () {
+
+	/**
+ * Full-screen textured quad shader
+ */
+	var CopyShader = {
+		uniforms: {
+			'tDiffuse': {
+				value: null
+			},
+			'opacity': {
+				value: 1.0
+			}
+		},
+		vertexShader:
+  /* glsl */
+  `
+
+		varying vec2 vUv;
+
+		void main() {
+
+			vUv = uv;
+			gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+
+		}`,
+		fragmentShader:
+  /* glsl */
+  `
+
+		uniform float opacity;
+
+		uniform sampler2D tDiffuse;
+
+		varying vec2 vUv;
+
+		void main() {
+
+			vec4 texel = texture2D( tDiffuse, vUv );
+			gl_FragColor = opacity * texel;
+
+		}`
+	};
+
+	THREE.CopyShader = CopyShader;
+
+} )();
+
+    // --- shaders/LuminosityHighPassShader.js
+( function () {
+
+	/**
+ * Luminosity
+ * http://en.wikipedia.org/wiki/Luminosity
+ */
+
+	const LuminosityHighPassShader = {
+		shaderID: 'luminosityHighPass',
+		uniforms: {
+			'tDiffuse': {
+				value: null
+			},
+			'luminosityThreshold': {
+				value: 1.0
+			},
+			'smoothWidth': {
+				value: 1.0
+			},
+			'defaultColor': {
+				value: new THREE.Color( 0x000000 )
+			},
+			'defaultOpacity': {
+				value: 0.0
+			}
+		},
+		vertexShader:
+  /* glsl */
+  `
+
+		varying vec2 vUv;
+
+		void main() {
+
+			vUv = uv;
+
+			gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+
+		}`,
+		fragmentShader:
+  /* glsl */
+  `
+
+		uniform sampler2D tDiffuse;
+		uniform vec3 defaultColor;
+		uniform float defaultOpacity;
+		uniform float luminosityThreshold;
+		uniform float smoothWidth;
+
+		varying vec2 vUv;
+
+		void main() {
+
+			vec4 texel = texture2D( tDiffuse, vUv );
+
+			vec3 luma = vec3( 0.299, 0.587, 0.114 );
+
+			float v = dot( texel.xyz, luma );
+
+			vec4 outputColor = vec4( defaultColor.rgb, defaultOpacity );
+
+			float alpha = smoothstep( luminosityThreshold, luminosityThreshold + smoothWidth, v );
+
+			gl_FragColor = mix( outputColor, texel, alpha );
+
+		}`
+	};
+
+	THREE.LuminosityHighPassShader = LuminosityHighPassShader;
+
+} )();
+
+    // --- shaders/FXAAShader.js
+( function () {
+
+	/**
+ * NVIDIA FXAA by Timothy Lottes
+ * http://timothylottes.blogspot.com/2011/06/fxaa3-source-released.html
+ * - WebGL port by @supereggbert
+ * http://www.glge.org/demos/fxaa/
+ */
+
+	const FXAAShader = {
+		uniforms: {
+			'tDiffuse': {
+				value: null
+			},
+			'resolution': {
+				value: new THREE.Vector2( 1 / 1024, 1 / 512 )
+			}
+		},
+		vertexShader:
+  /* glsl */
+  `
+
+		varying vec2 vUv;
+
+		void main() {
+
+			vUv = uv;
+			gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+
+		}`,
+		fragmentShader: // FXAA 3.11 implementation by NVIDIA, ported to WebGL by Agost Biro (biro@archilogic.com)
+		//----------------------------------------------------------------------------------
+		// File:				es3-kepler\FXAA\assets\shaders/FXAA_DefaultES.frag
+		// SDK Version: v3.00
+		// Email:			 gameworks@nvidia.com
+		// Site:				http://developer.nvidia.com/
+		//
+		// Copyright (c) 2014-2015, NVIDIA CORPORATION. All rights reserved.
+		//
+		// Redistribution and use in source and binary forms, with or without
+		// modification, are permitted provided that the following conditions
+		// are met:
+		//	* Redistributions of source code must retain the above copyright
+		//		notice, this list of conditions and the following disclaimer.
+		//	* Redistributions in binary form must reproduce the above copyright
+		//		notice, this list of conditions and the following disclaimer in the
+		//		documentation and/or other materials provided with the distribution.
+		//	* Neither the name of NVIDIA CORPORATION nor the names of its
+		//		contributors may be used to endorse or promote products derived
+		//		from this software without specific prior written permission.
+		//
+		// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ``AS IS\'\' AND ANY
+		// EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+		// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+		// PURPOSE ARE DISCLAIMED.	IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+		// CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+		// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+		// PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+		// PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+		// OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+		// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+		// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+		//
+		//----------------------------------------------------------------------------------
+
+  /* glsl */
+  `
+
+		precision highp float;
+
+		uniform sampler2D tDiffuse;
+
+		uniform vec2 resolution;
+
+		varying vec2 vUv;
+
+		#define FXAA_PC 1
+		#define FXAA_GLSL_100 1
+		#define FXAA_QUALITY_PRESET 12
+
+		#define FXAA_GREEN_AS_LUMA 1
+
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_PC_CONSOLE
+				//
+				// The console algorithm for PC is included
+				// for developers targeting really low spec machines.
+				// Likely better to just run FXAA_PC, and use a really low preset.
+				//
+				#define FXAA_PC_CONSOLE 0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_GLSL_120
+				#define FXAA_GLSL_120 0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_GLSL_130
+				#define FXAA_GLSL_130 0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_HLSL_3
+				#define FXAA_HLSL_3 0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_HLSL_4
+				#define FXAA_HLSL_4 0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_HLSL_5
+				#define FXAA_HLSL_5 0
+		#endif
+		/*==========================================================================*/
+		#ifndef FXAA_GREEN_AS_LUMA
+				//
+				// For those using non-linear color,
+				// and either not able to get luma in alpha, or not wanting to,
+				// this enables FXAA to run using green as a proxy for luma.
+				// So with this enabled, no need to pack luma in alpha.
+				//
+				// This will turn off AA on anything which lacks some amount of green.
+				// Pure red and blue or combination of only R and B, will get no AA.
+				//
+				// Might want to lower the settings for both,
+				//		fxaaConsoleEdgeThresholdMin
+				//		fxaaQualityEdgeThresholdMin
+				// In order to insure AA does not get turned off on colors
+				// which contain a minor amount of green.
+				//
+				// 1 = On.
+				// 0 = Off.
+				//
+				#define FXAA_GREEN_AS_LUMA 0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_EARLY_EXIT
+				//
+				// Controls algorithm\'s early exit path.
+				// On PS3 turning this ON adds 2 cycles to the shader.
+				// On 360 turning this OFF adds 10ths of a millisecond to the shader.
+				// Turning this off on console will result in a more blurry image.
+				// So this defaults to on.
+				//
+				// 1 = On.
+				// 0 = Off.
+				//
+				#define FXAA_EARLY_EXIT 1
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_DISCARD
+				//
+				// Only valid for PC OpenGL currently.
+				// Probably will not work when FXAA_GREEN_AS_LUMA = 1.
+				//
+				// 1 = Use discard on pixels which don\'t need AA.
+				//		 For APIs which enable concurrent TEX+ROP from same surface.
+				// 0 = Return unchanged color on pixels which don\'t need AA.
+				//
+				#define FXAA_DISCARD 0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_FAST_PIXEL_OFFSET
+				//
+				// Used for GLSL 120 only.
+				//
+				// 1 = GL API supports fast pixel offsets
+				// 0 = do not use fast pixel offsets
+				//
+				#ifdef GL_EXT_gpu_shader4
+						#define FXAA_FAST_PIXEL_OFFSET 1
+				#endif
+				#ifdef GL_NV_gpu_shader5
+						#define FXAA_FAST_PIXEL_OFFSET 1
+				#endif
+				#ifdef GL_ARB_gpu_shader5
+						#define FXAA_FAST_PIXEL_OFFSET 1
+				#endif
+				#ifndef FXAA_FAST_PIXEL_OFFSET
+						#define FXAA_FAST_PIXEL_OFFSET 0
+				#endif
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#ifndef FXAA_GATHER4_ALPHA
+				//
+				// 1 = API supports gather4 on alpha channel.
+				// 0 = API does not support gather4 on alpha channel.
+				//
+				#if (FXAA_HLSL_5 == 1)
+						#define FXAA_GATHER4_ALPHA 1
+				#endif
+				#ifdef GL_ARB_gpu_shader5
+						#define FXAA_GATHER4_ALPHA 1
+				#endif
+				#ifdef GL_NV_gpu_shader5
+						#define FXAA_GATHER4_ALPHA 1
+				#endif
+				#ifndef FXAA_GATHER4_ALPHA
+						#define FXAA_GATHER4_ALPHA 0
+				#endif
+		#endif
+
+
+		/*============================================================================
+														FXAA QUALITY - TUNING KNOBS
+		------------------------------------------------------------------------------
+		NOTE the other tuning knobs are now in the shader function inputs!
+		============================================================================*/
+		#ifndef FXAA_QUALITY_PRESET
+				//
+				// Choose the quality preset.
+				// This needs to be compiled into the shader as it effects code.
+				// Best option to include multiple presets is to
+				// in each shader define the preset, then include this file.
+				//
+				// OPTIONS
+				// -----------------------------------------------------------------------
+				// 10 to 15 - default medium dither (10=fastest, 15=highest quality)
+				// 20 to 29 - less dither, more expensive (20=fastest, 29=highest quality)
+				// 39			 - no dither, very expensive
+				//
+				// NOTES
+				// -----------------------------------------------------------------------
+				// 12 = slightly faster then FXAA 3.9 and higher edge quality (default)
+				// 13 = about same speed as FXAA 3.9 and better than 12
+				// 23 = closest to FXAA 3.9 visually and performance wise
+				//	_ = the lowest digit is directly related to performance
+				// _	= the highest digit is directly related to style
+				//
+				#define FXAA_QUALITY_PRESET 12
+		#endif
+
+
+		/*============================================================================
+
+															 FXAA QUALITY - PRESETS
+
+		============================================================================*/
+
+		/*============================================================================
+												 FXAA QUALITY - MEDIUM DITHER PRESETS
+		============================================================================*/
+		#if (FXAA_QUALITY_PRESET == 10)
+				#define FXAA_QUALITY_PS 3
+				#define FXAA_QUALITY_P0 1.5
+				#define FXAA_QUALITY_P1 3.0
+				#define FXAA_QUALITY_P2 12.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 11)
+				#define FXAA_QUALITY_PS 4
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 3.0
+				#define FXAA_QUALITY_P3 12.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 12)
+				#define FXAA_QUALITY_PS 5
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 4.0
+				#define FXAA_QUALITY_P4 12.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 13)
+				#define FXAA_QUALITY_PS 6
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 4.0
+				#define FXAA_QUALITY_P5 12.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 14)
+				#define FXAA_QUALITY_PS 7
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 4.0
+				#define FXAA_QUALITY_P6 12.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 15)
+				#define FXAA_QUALITY_PS 8
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 2.0
+				#define FXAA_QUALITY_P6 4.0
+				#define FXAA_QUALITY_P7 12.0
+		#endif
+
+		/*============================================================================
+												 FXAA QUALITY - LOW DITHER PRESETS
+		============================================================================*/
+		#if (FXAA_QUALITY_PRESET == 20)
+				#define FXAA_QUALITY_PS 3
+				#define FXAA_QUALITY_P0 1.5
+				#define FXAA_QUALITY_P1 2.0
+				#define FXAA_QUALITY_P2 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 21)
+				#define FXAA_QUALITY_PS 4
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 22)
+				#define FXAA_QUALITY_PS 5
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 23)
+				#define FXAA_QUALITY_PS 6
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 24)
+				#define FXAA_QUALITY_PS 7
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 3.0
+				#define FXAA_QUALITY_P6 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 25)
+				#define FXAA_QUALITY_PS 8
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 2.0
+				#define FXAA_QUALITY_P6 4.0
+				#define FXAA_QUALITY_P7 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 26)
+				#define FXAA_QUALITY_PS 9
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 2.0
+				#define FXAA_QUALITY_P6 2.0
+				#define FXAA_QUALITY_P7 4.0
+				#define FXAA_QUALITY_P8 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 27)
+				#define FXAA_QUALITY_PS 10
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 2.0
+				#define FXAA_QUALITY_P6 2.0
+				#define FXAA_QUALITY_P7 2.0
+				#define FXAA_QUALITY_P8 4.0
+				#define FXAA_QUALITY_P9 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 28)
+				#define FXAA_QUALITY_PS 11
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 2.0
+				#define FXAA_QUALITY_P6 2.0
+				#define FXAA_QUALITY_P7 2.0
+				#define FXAA_QUALITY_P8 2.0
+				#define FXAA_QUALITY_P9 4.0
+				#define FXAA_QUALITY_P10 8.0
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_QUALITY_PRESET == 29)
+				#define FXAA_QUALITY_PS 12
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.5
+				#define FXAA_QUALITY_P2 2.0
+				#define FXAA_QUALITY_P3 2.0
+				#define FXAA_QUALITY_P4 2.0
+				#define FXAA_QUALITY_P5 2.0
+				#define FXAA_QUALITY_P6 2.0
+				#define FXAA_QUALITY_P7 2.0
+				#define FXAA_QUALITY_P8 2.0
+				#define FXAA_QUALITY_P9 2.0
+				#define FXAA_QUALITY_P10 4.0
+				#define FXAA_QUALITY_P11 8.0
+		#endif
+
+		/*============================================================================
+												 FXAA QUALITY - EXTREME QUALITY
+		============================================================================*/
+		#if (FXAA_QUALITY_PRESET == 39)
+				#define FXAA_QUALITY_PS 12
+				#define FXAA_QUALITY_P0 1.0
+				#define FXAA_QUALITY_P1 1.0
+				#define FXAA_QUALITY_P2 1.0
+				#define FXAA_QUALITY_P3 1.0
+				#define FXAA_QUALITY_P4 1.0
+				#define FXAA_QUALITY_P5 1.5
+				#define FXAA_QUALITY_P6 2.0
+				#define FXAA_QUALITY_P7 2.0
+				#define FXAA_QUALITY_P8 2.0
+				#define FXAA_QUALITY_P9 2.0
+				#define FXAA_QUALITY_P10 4.0
+				#define FXAA_QUALITY_P11 8.0
+		#endif
+
+
+
+		/*============================================================================
+
+																		API PORTING
+
+		============================================================================*/
+		#if (FXAA_GLSL_100 == 1) || (FXAA_GLSL_120 == 1) || (FXAA_GLSL_130 == 1)
+				#define FxaaBool bool
+				#define FxaaDiscard discard
+				#define FxaaFloat float
+				#define FxaaFloat2 vec2
+				#define FxaaFloat3 vec3
+				#define FxaaFloat4 vec4
+				#define FxaaHalf float
+				#define FxaaHalf2 vec2
+				#define FxaaHalf3 vec3
+				#define FxaaHalf4 vec4
+				#define FxaaInt2 ivec2
+				#define FxaaSat(x) clamp(x, 0.0, 1.0)
+				#define FxaaTex sampler2D
+		#else
+				#define FxaaBool bool
+				#define FxaaDiscard clip(-1)
+				#define FxaaFloat float
+				#define FxaaFloat2 float2
+				#define FxaaFloat3 float3
+				#define FxaaFloat4 float4
+				#define FxaaHalf half
+				#define FxaaHalf2 half2
+				#define FxaaHalf3 half3
+				#define FxaaHalf4 half4
+				#define FxaaSat(x) saturate(x)
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_GLSL_100 == 1)
+			#define FxaaTexTop(t, p) texture2D(t, p, 0.0)
+			#define FxaaTexOff(t, p, o, r) texture2D(t, p + (o * r), 0.0)
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_GLSL_120 == 1)
+				// Requires,
+				//	#version 120
+				// And at least,
+				//	#extension GL_EXT_gpu_shader4 : enable
+				//	(or set FXAA_FAST_PIXEL_OFFSET 1 to work like DX9)
+				#define FxaaTexTop(t, p) texture2DLod(t, p, 0.0)
+				#if (FXAA_FAST_PIXEL_OFFSET == 1)
+						#define FxaaTexOff(t, p, o, r) texture2DLodOffset(t, p, 0.0, o)
+				#else
+						#define FxaaTexOff(t, p, o, r) texture2DLod(t, p + (o * r), 0.0)
+				#endif
+				#if (FXAA_GATHER4_ALPHA == 1)
+						// use #extension GL_ARB_gpu_shader5 : enable
+						#define FxaaTexAlpha4(t, p) textureGather(t, p, 3)
+						#define FxaaTexOffAlpha4(t, p, o) textureGatherOffset(t, p, o, 3)
+						#define FxaaTexGreen4(t, p) textureGather(t, p, 1)
+						#define FxaaTexOffGreen4(t, p, o) textureGatherOffset(t, p, o, 1)
+				#endif
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_GLSL_130 == 1)
+				// Requires "#version 130" or better
+				#define FxaaTexTop(t, p) textureLod(t, p, 0.0)
+				#define FxaaTexOff(t, p, o, r) textureLodOffset(t, p, 0.0, o)
+				#if (FXAA_GATHER4_ALPHA == 1)
+						// use #extension GL_ARB_gpu_shader5 : enable
+						#define FxaaTexAlpha4(t, p) textureGather(t, p, 3)
+						#define FxaaTexOffAlpha4(t, p, o) textureGatherOffset(t, p, o, 3)
+						#define FxaaTexGreen4(t, p) textureGather(t, p, 1)
+						#define FxaaTexOffGreen4(t, p, o) textureGatherOffset(t, p, o, 1)
+				#endif
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_HLSL_3 == 1)
+				#define FxaaInt2 float2
+				#define FxaaTex sampler2D
+				#define FxaaTexTop(t, p) tex2Dlod(t, float4(p, 0.0, 0.0))
+				#define FxaaTexOff(t, p, o, r) tex2Dlod(t, float4(p + (o * r), 0, 0))
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_HLSL_4 == 1)
+				#define FxaaInt2 int2
+				struct FxaaTex { SamplerState smpl; Texture2D tex; };
+				#define FxaaTexTop(t, p) t.tex.SampleLevel(t.smpl, p, 0.0)
+				#define FxaaTexOff(t, p, o, r) t.tex.SampleLevel(t.smpl, p, 0.0, o)
+		#endif
+		/*--------------------------------------------------------------------------*/
+		#if (FXAA_HLSL_5 == 1)
+				#define FxaaInt2 int2
+				struct FxaaTex { SamplerState smpl; Texture2D tex; };
+				#define FxaaTexTop(t, p) t.tex.SampleLevel(t.smpl, p, 0.0)
+				#define FxaaTexOff(t, p, o, r) t.tex.SampleLevel(t.smpl, p, 0.0, o)
+				#define FxaaTexAlpha4(t, p) t.tex.GatherAlpha(t.smpl, p)
+				#define FxaaTexOffAlpha4(t, p, o) t.tex.GatherAlpha(t.smpl, p, o)
+				#define FxaaTexGreen4(t, p) t.tex.GatherGreen(t.smpl, p)
+				#define FxaaTexOffGreen4(t, p, o) t.tex.GatherGreen(t.smpl, p, o)
+		#endif
+
+
+		/*============================================================================
+											 GREEN AS LUMA OPTION SUPPORT FUNCTION
+		============================================================================*/
+		#if (FXAA_GREEN_AS_LUMA == 0)
+				FxaaFloat FxaaLuma(FxaaFloat4 rgba) { return rgba.w; }
+		#else
+				FxaaFloat FxaaLuma(FxaaFloat4 rgba) { return rgba.y; }
+		#endif
+
+
+
+
+		/*============================================================================
+
+																 FXAA3 QUALITY - PC
+
+		============================================================================*/
+		#if (FXAA_PC == 1)
+		/*--------------------------------------------------------------------------*/
+		FxaaFloat4 FxaaPixelShader(
+				//
+				// Use noperspective interpolation here (turn off perspective interpolation).
+				// {xy} = center of pixel
+				FxaaFloat2 pos,
+				//
+				// Used only for FXAA Console, and not used on the 360 version.
+				// Use noperspective interpolation here (turn off perspective interpolation).
+				// {xy_} = upper left of pixel
+				// {_zw} = lower right of pixel
+				FxaaFloat4 fxaaConsolePosPos,
+				//
+				// Input color texture.
+				// {rgb_} = color in linear or perceptual color space
+				// if (FXAA_GREEN_AS_LUMA == 0)
+				//		 {__a} = luma in perceptual color space (not linear)
+				FxaaTex tex,
+				//
+				// Only used on the optimized 360 version of FXAA Console.
+				// For everything but 360, just use the same input here as for "tex".
+				// For 360, same texture, just alias with a 2nd sampler.
+				// This sampler needs to have an exponent bias of -1.
+				FxaaTex fxaaConsole360TexExpBiasNegOne,
+				//
+				// Only used on the optimized 360 version of FXAA Console.
+				// For everything but 360, just use the same input here as for "tex".
+				// For 360, same texture, just alias with a 3nd sampler.
+				// This sampler needs to have an exponent bias of -2.
+				FxaaTex fxaaConsole360TexExpBiasNegTwo,
+				//
+				// Only used on FXAA Quality.
+				// This must be from a constant/uniform.
+				// {x_} = 1.0/screenWidthInPixels
+				// {_y} = 1.0/screenHeightInPixels
+				FxaaFloat2 fxaaQualityRcpFrame,
+				//
+				// Only used on FXAA Console.
+				// This must be from a constant/uniform.
+				// This effects sub-pixel AA quality and inversely sharpness.
+				//	 Where N ranges between,
+				//		 N = 0.50 (default)
+				//		 N = 0.33 (sharper)
+				// {x__} = -N/screenWidthInPixels
+				// {_y_} = -N/screenHeightInPixels
+				// {_z_} =	N/screenWidthInPixels
+				// {__w} =	N/screenHeightInPixels
+				FxaaFloat4 fxaaConsoleRcpFrameOpt,
+				//
+				// Only used on FXAA Console.
+				// Not used on 360, but used on PS3 and PC.
+				// This must be from a constant/uniform.
+				// {x__} = -2.0/screenWidthInPixels
+				// {_y_} = -2.0/screenHeightInPixels
+				// {_z_} =	2.0/screenWidthInPixels
+				// {__w} =	2.0/screenHeightInPixels
+				FxaaFloat4 fxaaConsoleRcpFrameOpt2,
+				//
+				// Only used on FXAA Console.
+				// Only used on 360 in place of fxaaConsoleRcpFrameOpt2.
+				// This must be from a constant/uniform.
+				// {x__} =	8.0/screenWidthInPixels
+				// {_y_} =	8.0/screenHeightInPixels
+				// {_z_} = -4.0/screenWidthInPixels
+				// {__w} = -4.0/screenHeightInPixels
+				FxaaFloat4 fxaaConsole360RcpFrameOpt2,
+				//
+				// Only used on FXAA Quality.
+				// This used to be the FXAA_QUALITY_SUBPIX define.
+				// It is here now to allow easier tuning.
+				// Choose the amount of sub-pixel aliasing removal.
+				// This can effect sharpness.
+				//	 1.00 - upper limit (softer)
+				//	 0.75 - default amount of filtering
+				//	 0.50 - lower limit (sharper, less sub-pixel aliasing removal)
+				//	 0.25 - almost off
+				//	 0.00 - completely off
+				FxaaFloat fxaaQualitySubpix,
+				//
+				// Only used on FXAA Quality.
+				// This used to be the FXAA_QUALITY_EDGE_THRESHOLD define.
+				// It is here now to allow easier tuning.
+				// The minimum amount of local contrast required to apply algorithm.
+				//	 0.333 - too little (faster)
+				//	 0.250 - low quality
+				//	 0.166 - default
+				//	 0.125 - high quality
+				//	 0.063 - overkill (slower)
+				FxaaFloat fxaaQualityEdgeThreshold,
+				//
+				// Only used on FXAA Quality.
+				// This used to be the FXAA_QUALITY_EDGE_THRESHOLD_MIN define.
+				// It is here now to allow easier tuning.
+				// Trims the algorithm from processing darks.
+				//	 0.0833 - upper limit (default, the start of visible unfiltered edges)
+				//	 0.0625 - high quality (faster)
+				//	 0.0312 - visible limit (slower)
+				// Special notes when using FXAA_GREEN_AS_LUMA,
+				//	 Likely want to set this to zero.
+				//	 As colors that are mostly not-green
+				//	 will appear very dark in the green channel!
+				//	 Tune by looking at mostly non-green content,
+				//	 then start at zero and increase until aliasing is a problem.
+				FxaaFloat fxaaQualityEdgeThresholdMin,
+				//
+				// Only used on FXAA Console.
+				// This used to be the FXAA_CONSOLE_EDGE_SHARPNESS define.
+				// It is here now to allow easier tuning.
+				// This does not effect PS3, as this needs to be compiled in.
+				//	 Use FXAA_CONSOLE_PS3_EDGE_SHARPNESS for PS3.
+				//	 Due to the PS3 being ALU bound,
+				//	 there are only three safe values here: 2 and 4 and 8.
+				//	 These options use the shaders ability to a free *|/ by 2|4|8.
+				// For all other platforms can be a non-power of two.
+				//	 8.0 is sharper (default!!!)
+				//	 4.0 is softer
+				//	 2.0 is really soft (good only for vector graphics inputs)
+				FxaaFloat fxaaConsoleEdgeSharpness,
+				//
+				// Only used on FXAA Console.
+				// This used to be the FXAA_CONSOLE_EDGE_THRESHOLD define.
+				// It is here now to allow easier tuning.
+				// This does not effect PS3, as this needs to be compiled in.
+				//	 Use FXAA_CONSOLE_PS3_EDGE_THRESHOLD for PS3.
+				//	 Due to the PS3 being ALU bound,
+				//	 there are only two safe values here: 1/4 and 1/8.
+				//	 These options use the shaders ability to a free *|/ by 2|4|8.
+				// The console setting has a different mapping than the quality setting.
+				// Other platforms can use other values.
+				//	 0.125 leaves less aliasing, but is softer (default!!!)
+				//	 0.25 leaves more aliasing, and is sharper
+				FxaaFloat fxaaConsoleEdgeThreshold,
+				//
+				// Only used on FXAA Console.
+				// This used to be the FXAA_CONSOLE_EDGE_THRESHOLD_MIN define.
+				// It is here now to allow easier tuning.
+				// Trims the algorithm from processing darks.
+				// The console setting has a different mapping than the quality setting.
+				// This only applies when FXAA_EARLY_EXIT is 1.
+				// This does not apply to PS3,
+				// PS3 was simplified to avoid more shader instructions.
+				//	 0.06 - faster but more aliasing in darks
+				//	 0.05 - default
+				//	 0.04 - slower and less aliasing in darks
+				// Special notes when using FXAA_GREEN_AS_LUMA,
+				//	 Likely want to set this to zero.
+				//	 As colors that are mostly not-green
+				//	 will appear very dark in the green channel!
+				//	 Tune by looking at mostly non-green content,
+				//	 then start at zero and increase until aliasing is a problem.
+				FxaaFloat fxaaConsoleEdgeThresholdMin,
+				//
+				// Extra constants for 360 FXAA Console only.
+				// Use zeros or anything else for other platforms.
+				// These must be in physical constant registers and NOT immediates.
+				// Immediates will result in compiler un-optimizing.
+				// {xyzw} = float4(1.0, -1.0, 0.25, -0.25)
+				FxaaFloat4 fxaaConsole360ConstDir
+		) {
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat2 posM;
+				posM.x = pos.x;
+				posM.y = pos.y;
+				#if (FXAA_GATHER4_ALPHA == 1)
+						#if (FXAA_DISCARD == 0)
+								FxaaFloat4 rgbyM = FxaaTexTop(tex, posM);
+								#if (FXAA_GREEN_AS_LUMA == 0)
+										#define lumaM rgbyM.w
+								#else
+										#define lumaM rgbyM.y
+								#endif
+						#endif
+						#if (FXAA_GREEN_AS_LUMA == 0)
+								FxaaFloat4 luma4A = FxaaTexAlpha4(tex, posM);
+								FxaaFloat4 luma4B = FxaaTexOffAlpha4(tex, posM, FxaaInt2(-1, -1));
+						#else
+								FxaaFloat4 luma4A = FxaaTexGreen4(tex, posM);
+								FxaaFloat4 luma4B = FxaaTexOffGreen4(tex, posM, FxaaInt2(-1, -1));
+						#endif
+						#if (FXAA_DISCARD == 1)
+								#define lumaM luma4A.w
+						#endif
+						#define lumaE luma4A.z
+						#define lumaS luma4A.x
+						#define lumaSE luma4A.y
+						#define lumaNW luma4B.w
+						#define lumaN luma4B.z
+						#define lumaW luma4B.x
+				#else
+						FxaaFloat4 rgbyM = FxaaTexTop(tex, posM);
+						#if (FXAA_GREEN_AS_LUMA == 0)
+								#define lumaM rgbyM.w
+						#else
+								#define lumaM rgbyM.y
+						#endif
+						#if (FXAA_GLSL_100 == 1)
+							FxaaFloat lumaS = FxaaLuma(FxaaTexOff(tex, posM, FxaaFloat2( 0.0, 1.0), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaE = FxaaLuma(FxaaTexOff(tex, posM, FxaaFloat2( 1.0, 0.0), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaN = FxaaLuma(FxaaTexOff(tex, posM, FxaaFloat2( 0.0,-1.0), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaW = FxaaLuma(FxaaTexOff(tex, posM, FxaaFloat2(-1.0, 0.0), fxaaQualityRcpFrame.xy));
+						#else
+							FxaaFloat lumaS = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2( 0, 1), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaE = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2( 1, 0), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaN = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2( 0,-1), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaW = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2(-1, 0), fxaaQualityRcpFrame.xy));
+						#endif
+				#endif
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat maxSM = max(lumaS, lumaM);
+				FxaaFloat minSM = min(lumaS, lumaM);
+				FxaaFloat maxESM = max(lumaE, maxSM);
+				FxaaFloat minESM = min(lumaE, minSM);
+				FxaaFloat maxWN = max(lumaN, lumaW);
+				FxaaFloat minWN = min(lumaN, lumaW);
+				FxaaFloat rangeMax = max(maxWN, maxESM);
+				FxaaFloat rangeMin = min(minWN, minESM);
+				FxaaFloat rangeMaxScaled = rangeMax * fxaaQualityEdgeThreshold;
+				FxaaFloat range = rangeMax - rangeMin;
+				FxaaFloat rangeMaxClamped = max(fxaaQualityEdgeThresholdMin, rangeMaxScaled);
+				FxaaBool earlyExit = range < rangeMaxClamped;
+		/*--------------------------------------------------------------------------*/
+				if(earlyExit)
+						#if (FXAA_DISCARD == 1)
+								FxaaDiscard;
+						#else
+								return rgbyM;
+						#endif
+		/*--------------------------------------------------------------------------*/
+				#if (FXAA_GATHER4_ALPHA == 0)
+						#if (FXAA_GLSL_100 == 1)
+							FxaaFloat lumaNW = FxaaLuma(FxaaTexOff(tex, posM, FxaaFloat2(-1.0,-1.0), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaSE = FxaaLuma(FxaaTexOff(tex, posM, FxaaFloat2( 1.0, 1.0), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaNE = FxaaLuma(FxaaTexOff(tex, posM, FxaaFloat2( 1.0,-1.0), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaSW = FxaaLuma(FxaaTexOff(tex, posM, FxaaFloat2(-1.0, 1.0), fxaaQualityRcpFrame.xy));
+						#else
+							FxaaFloat lumaNW = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2(-1,-1), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaSE = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2( 1, 1), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaNE = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2( 1,-1), fxaaQualityRcpFrame.xy));
+							FxaaFloat lumaSW = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2(-1, 1), fxaaQualityRcpFrame.xy));
+						#endif
+				#else
+						FxaaFloat lumaNE = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2(1, -1), fxaaQualityRcpFrame.xy));
+						FxaaFloat lumaSW = FxaaLuma(FxaaTexOff(tex, posM, FxaaInt2(-1, 1), fxaaQualityRcpFrame.xy));
+				#endif
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat lumaNS = lumaN + lumaS;
+				FxaaFloat lumaWE = lumaW + lumaE;
+				FxaaFloat subpixRcpRange = 1.0/range;
+				FxaaFloat subpixNSWE = lumaNS + lumaWE;
+				FxaaFloat edgeHorz1 = (-2.0 * lumaM) + lumaNS;
+				FxaaFloat edgeVert1 = (-2.0 * lumaM) + lumaWE;
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat lumaNESE = lumaNE + lumaSE;
+				FxaaFloat lumaNWNE = lumaNW + lumaNE;
+				FxaaFloat edgeHorz2 = (-2.0 * lumaE) + lumaNESE;
+				FxaaFloat edgeVert2 = (-2.0 * lumaN) + lumaNWNE;
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat lumaNWSW = lumaNW + lumaSW;
+				FxaaFloat lumaSWSE = lumaSW + lumaSE;
+				FxaaFloat edgeHorz4 = (abs(edgeHorz1) * 2.0) + abs(edgeHorz2);
+				FxaaFloat edgeVert4 = (abs(edgeVert1) * 2.0) + abs(edgeVert2);
+				FxaaFloat edgeHorz3 = (-2.0 * lumaW) + lumaNWSW;
+				FxaaFloat edgeVert3 = (-2.0 * lumaS) + lumaSWSE;
+				FxaaFloat edgeHorz = abs(edgeHorz3) + edgeHorz4;
+				FxaaFloat edgeVert = abs(edgeVert3) + edgeVert4;
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat subpixNWSWNESE = lumaNWSW + lumaNESE;
+				FxaaFloat lengthSign = fxaaQualityRcpFrame.x;
+				FxaaBool horzSpan = edgeHorz >= edgeVert;
+				FxaaFloat subpixA = subpixNSWE * 2.0 + subpixNWSWNESE;
+		/*--------------------------------------------------------------------------*/
+				if(!horzSpan) lumaN = lumaW;
+				if(!horzSpan) lumaS = lumaE;
+				if(horzSpan) lengthSign = fxaaQualityRcpFrame.y;
+				FxaaFloat subpixB = (subpixA * (1.0/12.0)) - lumaM;
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat gradientN = lumaN - lumaM;
+				FxaaFloat gradientS = lumaS - lumaM;
+				FxaaFloat lumaNN = lumaN + lumaM;
+				FxaaFloat lumaSS = lumaS + lumaM;
+				FxaaBool pairN = abs(gradientN) >= abs(gradientS);
+				FxaaFloat gradient = max(abs(gradientN), abs(gradientS));
+				if(pairN) lengthSign = -lengthSign;
+				FxaaFloat subpixC = FxaaSat(abs(subpixB) * subpixRcpRange);
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat2 posB;
+				posB.x = posM.x;
+				posB.y = posM.y;
+				FxaaFloat2 offNP;
+				offNP.x = (!horzSpan) ? 0.0 : fxaaQualityRcpFrame.x;
+				offNP.y = ( horzSpan) ? 0.0 : fxaaQualityRcpFrame.y;
+				if(!horzSpan) posB.x += lengthSign * 0.5;
+				if( horzSpan) posB.y += lengthSign * 0.5;
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat2 posN;
+				posN.x = posB.x - offNP.x * FXAA_QUALITY_P0;
+				posN.y = posB.y - offNP.y * FXAA_QUALITY_P0;
+				FxaaFloat2 posP;
+				posP.x = posB.x + offNP.x * FXAA_QUALITY_P0;
+				posP.y = posB.y + offNP.y * FXAA_QUALITY_P0;
+				FxaaFloat subpixD = ((-2.0)*subpixC) + 3.0;
+				FxaaFloat lumaEndN = FxaaLuma(FxaaTexTop(tex, posN));
+				FxaaFloat subpixE = subpixC * subpixC;
+				FxaaFloat lumaEndP = FxaaLuma(FxaaTexTop(tex, posP));
+		/*--------------------------------------------------------------------------*/
+				if(!pairN) lumaNN = lumaSS;
+				FxaaFloat gradientScaled = gradient * 1.0/4.0;
+				FxaaFloat lumaMM = lumaM - lumaNN * 0.5;
+				FxaaFloat subpixF = subpixD * subpixE;
+				FxaaBool lumaMLTZero = lumaMM < 0.0;
+		/*--------------------------------------------------------------------------*/
+				lumaEndN -= lumaNN * 0.5;
+				lumaEndP -= lumaNN * 0.5;
+				FxaaBool doneN = abs(lumaEndN) >= gradientScaled;
+				FxaaBool doneP = abs(lumaEndP) >= gradientScaled;
+				if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P1;
+				if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P1;
+				FxaaBool doneNP = (!doneN) || (!doneP);
+				if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P1;
+				if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P1;
+		/*--------------------------------------------------------------------------*/
+				if(doneNP) {
+						if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+						if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+						if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+						if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+						doneN = abs(lumaEndN) >= gradientScaled;
+						doneP = abs(lumaEndP) >= gradientScaled;
+						if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P2;
+						if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P2;
+						doneNP = (!doneN) || (!doneP);
+						if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P2;
+						if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P2;
+		/*--------------------------------------------------------------------------*/
+						#if (FXAA_QUALITY_PS > 3)
+						if(doneNP) {
+								if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+								if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+								if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+								if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+								doneN = abs(lumaEndN) >= gradientScaled;
+								doneP = abs(lumaEndP) >= gradientScaled;
+								if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P3;
+								if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P3;
+								doneNP = (!doneN) || (!doneP);
+								if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P3;
+								if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P3;
+		/*--------------------------------------------------------------------------*/
+								#if (FXAA_QUALITY_PS > 4)
+								if(doneNP) {
+										if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+										if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+										if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+										if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+										doneN = abs(lumaEndN) >= gradientScaled;
+										doneP = abs(lumaEndP) >= gradientScaled;
+										if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P4;
+										if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P4;
+										doneNP = (!doneN) || (!doneP);
+										if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P4;
+										if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P4;
+		/*--------------------------------------------------------------------------*/
+										#if (FXAA_QUALITY_PS > 5)
+										if(doneNP) {
+												if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+												if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+												if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+												if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+												doneN = abs(lumaEndN) >= gradientScaled;
+												doneP = abs(lumaEndP) >= gradientScaled;
+												if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P5;
+												if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P5;
+												doneNP = (!doneN) || (!doneP);
+												if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P5;
+												if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P5;
+		/*--------------------------------------------------------------------------*/
+												#if (FXAA_QUALITY_PS > 6)
+												if(doneNP) {
+														if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+														if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+														if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+														if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+														doneN = abs(lumaEndN) >= gradientScaled;
+														doneP = abs(lumaEndP) >= gradientScaled;
+														if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P6;
+														if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P6;
+														doneNP = (!doneN) || (!doneP);
+														if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P6;
+														if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P6;
+		/*--------------------------------------------------------------------------*/
+														#if (FXAA_QUALITY_PS > 7)
+														if(doneNP) {
+																if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+																if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+																if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+																if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+																doneN = abs(lumaEndN) >= gradientScaled;
+																doneP = abs(lumaEndP) >= gradientScaled;
+																if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P7;
+																if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P7;
+																doneNP = (!doneN) || (!doneP);
+																if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P7;
+																if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P7;
+		/*--------------------------------------------------------------------------*/
+				#if (FXAA_QUALITY_PS > 8)
+				if(doneNP) {
+						if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+						if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+						if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+						if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+						doneN = abs(lumaEndN) >= gradientScaled;
+						doneP = abs(lumaEndP) >= gradientScaled;
+						if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P8;
+						if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P8;
+						doneNP = (!doneN) || (!doneP);
+						if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P8;
+						if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P8;
+		/*--------------------------------------------------------------------------*/
+						#if (FXAA_QUALITY_PS > 9)
+						if(doneNP) {
+								if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+								if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+								if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+								if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+								doneN = abs(lumaEndN) >= gradientScaled;
+								doneP = abs(lumaEndP) >= gradientScaled;
+								if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P9;
+								if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P9;
+								doneNP = (!doneN) || (!doneP);
+								if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P9;
+								if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P9;
+		/*--------------------------------------------------------------------------*/
+								#if (FXAA_QUALITY_PS > 10)
+								if(doneNP) {
+										if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+										if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+										if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+										if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+										doneN = abs(lumaEndN) >= gradientScaled;
+										doneP = abs(lumaEndP) >= gradientScaled;
+										if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P10;
+										if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P10;
+										doneNP = (!doneN) || (!doneP);
+										if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P10;
+										if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P10;
+		/*--------------------------------------------------------------------------*/
+										#if (FXAA_QUALITY_PS > 11)
+										if(doneNP) {
+												if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+												if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+												if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+												if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+												doneN = abs(lumaEndN) >= gradientScaled;
+												doneP = abs(lumaEndP) >= gradientScaled;
+												if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P11;
+												if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P11;
+												doneNP = (!doneN) || (!doneP);
+												if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P11;
+												if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P11;
+		/*--------------------------------------------------------------------------*/
+												#if (FXAA_QUALITY_PS > 12)
+												if(doneNP) {
+														if(!doneN) lumaEndN = FxaaLuma(FxaaTexTop(tex, posN.xy));
+														if(!doneP) lumaEndP = FxaaLuma(FxaaTexTop(tex, posP.xy));
+														if(!doneN) lumaEndN = lumaEndN - lumaNN * 0.5;
+														if(!doneP) lumaEndP = lumaEndP - lumaNN * 0.5;
+														doneN = abs(lumaEndN) >= gradientScaled;
+														doneP = abs(lumaEndP) >= gradientScaled;
+														if(!doneN) posN.x -= offNP.x * FXAA_QUALITY_P12;
+														if(!doneN) posN.y -= offNP.y * FXAA_QUALITY_P12;
+														doneNP = (!doneN) || (!doneP);
+														if(!doneP) posP.x += offNP.x * FXAA_QUALITY_P12;
+														if(!doneP) posP.y += offNP.y * FXAA_QUALITY_P12;
+		/*--------------------------------------------------------------------------*/
+												}
+												#endif
+		/*--------------------------------------------------------------------------*/
+										}
+										#endif
+		/*--------------------------------------------------------------------------*/
+								}
+								#endif
+		/*--------------------------------------------------------------------------*/
+						}
+						#endif
+		/*--------------------------------------------------------------------------*/
+				}
+				#endif
+		/*--------------------------------------------------------------------------*/
+														}
+														#endif
+		/*--------------------------------------------------------------------------*/
+												}
+												#endif
+		/*--------------------------------------------------------------------------*/
+										}
+										#endif
+		/*--------------------------------------------------------------------------*/
+								}
+								#endif
+		/*--------------------------------------------------------------------------*/
+						}
+						#endif
+		/*--------------------------------------------------------------------------*/
+				}
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat dstN = posM.x - posN.x;
+				FxaaFloat dstP = posP.x - posM.x;
+				if(!horzSpan) dstN = posM.y - posN.y;
+				if(!horzSpan) dstP = posP.y - posM.y;
+		/*--------------------------------------------------------------------------*/
+				FxaaBool goodSpanN = (lumaEndN < 0.0) != lumaMLTZero;
+				FxaaFloat spanLength = (dstP + dstN);
+				FxaaBool goodSpanP = (lumaEndP < 0.0) != lumaMLTZero;
+				FxaaFloat spanLengthRcp = 1.0/spanLength;
+		/*--------------------------------------------------------------------------*/
+				FxaaBool directionN = dstN < dstP;
+				FxaaFloat dst = min(dstN, dstP);
+				FxaaBool goodSpan = directionN ? goodSpanN : goodSpanP;
+				FxaaFloat subpixG = subpixF * subpixF;
+				FxaaFloat pixelOffset = (dst * (-spanLengthRcp)) + 0.5;
+				FxaaFloat subpixH = subpixG * fxaaQualitySubpix;
+		/*--------------------------------------------------------------------------*/
+				FxaaFloat pixelOffsetGood = goodSpan ? pixelOffset : 0.0;
+				FxaaFloat pixelOffsetSubpix = max(pixelOffsetGood, subpixH);
+				if(!horzSpan) posM.x += pixelOffsetSubpix * lengthSign;
+				if( horzSpan) posM.y += pixelOffsetSubpix * lengthSign;
+				#if (FXAA_DISCARD == 1)
+						return FxaaTexTop(tex, posM);
+				#else
+						return FxaaFloat4(FxaaTexTop(tex, posM).xyz, lumaM);
+				#endif
+		}
+		/*==========================================================================*/
+		#endif
+
+		void main() {
+			gl_FragColor = FxaaPixelShader(
+				vUv,
+				vec4(0.0),
+				tDiffuse,
+				tDiffuse,
+				tDiffuse,
+				resolution,
+				vec4(0.0),
+				vec4(0.0),
+				vec4(0.0),
+				0.75,
+				0.166,
+				0.0833,
+				0.0,
+				0.0,
+				0.0,
+				vec4(0.0)
+			);
+
+			// TODO avoid querying texture twice for same texel
+			gl_FragColor.a = texture2D(tDiffuse, vUv).a;
+		}`
+	};
+
+	THREE.FXAAShader = FXAAShader;
+
+} )();
+
+    // --- shaders/SSAOShader.js
+( function () {
+
+	/**
+ * References:
+ * http://john-chapman-graphics.blogspot.com/2013/01/ssao-tutorial.html
+ * https://learnopengl.com/Advanced-Lighting/SSAO
+ * https://github.com/McNopper/OpenGL/blob/master/Example28/shader/ssao.frag.glsl
+ */
+
+	const SSAOShader = {
+		defines: {
+			'PERSPECTIVE_CAMERA': 1,
+			'KERNEL_SIZE': 32
+		},
+		uniforms: {
+			'tDiffuse': {
+				value: null
+			},
+			'tNormal': {
+				value: null
+			},
+			'tDepth': {
+				value: null
+			},
+			'tNoise': {
+				value: null
+			},
+			'kernel': {
+				value: null
+			},
+			'cameraNear': {
+				value: null
+			},
+			'cameraFar': {
+				value: null
+			},
+			'resolution': {
+				value: new THREE.Vector2()
+			},
+			'cameraProjectionMatrix': {
+				value: new THREE.Matrix4()
+			},
+			'cameraInverseProjectionMatrix': {
+				value: new THREE.Matrix4()
+			},
+			'kernelRadius': {
+				value: 8
+			},
+			'minDistance': {
+				value: 0.005
+			},
+			'maxDistance': {
+				value: 0.05
+			}
+		},
+		vertexShader:
+  /* glsl */
+  `
+
+		varying vec2 vUv;
+
+		void main() {
+
+			vUv = uv;
+
+			gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+
+		}`,
+		fragmentShader:
+  /* glsl */
+  `
+
+		uniform sampler2D tDiffuse;
+		uniform sampler2D tNormal;
+		uniform sampler2D tDepth;
+		uniform sampler2D tNoise;
+
+		uniform vec3 kernel[ KERNEL_SIZE ];
+
+		uniform vec2 resolution;
+
+		uniform float cameraNear;
+		uniform float cameraFar;
+		uniform mat4 cameraProjectionMatrix;
+		uniform mat4 cameraInverseProjectionMatrix;
+
+		uniform float kernelRadius;
+		uniform float minDistance; // avoid artifacts caused by neighbour fragments with minimal depth difference
+		uniform float maxDistance; // avoid the influence of fragments which are too far away
+
+		varying vec2 vUv;
+
+		#include <packing>
+
+		float getDepth( const in vec2 screenPosition ) {
+
+			return texture2D( tDepth, screenPosition ).x;
+
+		}
+
+		float getLinearDepth( const in vec2 screenPosition ) {
+
+			#if PERSPECTIVE_CAMERA == 1
+
+				float fragCoordZ = texture2D( tDepth, screenPosition ).x;
+				float viewZ = perspectiveDepthToViewZ( fragCoordZ, cameraNear, cameraFar );
+				return viewZToOrthographicDepth( viewZ, cameraNear, cameraFar );
+
+			#else
+
+				return texture2D( tDepth, screenPosition ).x;
+
+			#endif
+
+		}
+
+		float getViewZ( const in float depth ) {
+
+			#if PERSPECTIVE_CAMERA == 1
+
+				return perspectiveDepthToViewZ( depth, cameraNear, cameraFar );
+
+			#else
+
+				return orthographicDepthToViewZ( depth, cameraNear, cameraFar );
+
+			#endif
+
+		}
+
+		vec3 getViewPosition( const in vec2 screenPosition, const in float depth, const in float viewZ ) {
+
+			float clipW = cameraProjectionMatrix[2][3] * viewZ + cameraProjectionMatrix[3][3];
+
+			vec4 clipPosition = vec4( ( vec3( screenPosition, depth ) - 0.5 ) * 2.0, 1.0 );
+
+			clipPosition *= clipW; // unprojection.
+
+			return ( cameraInverseProjectionMatrix * clipPosition ).xyz;
+
+		}
+
+		vec3 getViewNormal( const in vec2 screenPosition ) {
+
+			return unpackRGBToNormal( texture2D( tNormal, screenPosition ).xyz );
+
+		}
+
+		void main() {
+
+			float depth = getDepth( vUv );
+			float viewZ = getViewZ( depth );
+
+			vec3 viewPosition = getViewPosition( vUv, depth, viewZ );
+			vec3 viewNormal = getViewNormal( vUv );
+
+			vec2 noiseScale = vec2( resolution.x / 4.0, resolution.y / 4.0 );
+			vec3 random = texture2D( tNoise, vUv * noiseScale ).xyz;
+
+			// compute matrix used to reorient a kernel vector
+
+			vec3 tangent = normalize( random - viewNormal * dot( random, viewNormal ) );
+			vec3 bitangent = cross( viewNormal, tangent );
+			mat3 kernelMatrix = mat3( tangent, bitangent, viewNormal );
+
+		 float occlusion = 0.0;
+
+		 for ( int i = 0; i < KERNEL_SIZE; i ++ ) {
+
+				vec3 sampleVector = kernelMatrix * kernel[ i ]; // reorient sample vector in view space
+				vec3 samplePoint = viewPosition + ( sampleVector * kernelRadius ); // calculate sample point
+
+				vec4 samplePointNDC = cameraProjectionMatrix * vec4( samplePoint, 1.0 ); // project point and calculate NDC
+				samplePointNDC /= samplePointNDC.w;
+
+				vec2 samplePointUv = samplePointNDC.xy * 0.5 + 0.5; // compute uv coordinates
+
+				float realDepth = getLinearDepth( samplePointUv ); // get linear depth from depth texture
+				float sampleDepth = viewZToOrthographicDepth( samplePoint.z, cameraNear, cameraFar ); // compute linear depth of the sample view Z value
+				float delta = sampleDepth - realDepth;
+
+				if ( delta > minDistance && delta < maxDistance ) { // if fragment is before sample point, increase occlusion
+
+					occlusion += 1.0;
+
+				}
+
+			}
+
+			occlusion = clamp( occlusion / float( KERNEL_SIZE ), 0.0, 1.0 );
+
+			gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );
+
+		}`
+	};
+	const SSAODepthShader = {
+		defines: {
+			'PERSPECTIVE_CAMERA': 1
+		},
+		uniforms: {
+			'tDepth': {
+				value: null
+			},
+			'cameraNear': {
+				value: null
+			},
+			'cameraFar': {
+				value: null
+			}
+		},
+		vertexShader: `varying vec2 vUv;
+
+		void main() {
+
+			vUv = uv;
+			gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+
+		}`,
+		fragmentShader: `uniform sampler2D tDepth;
+
+		uniform float cameraNear;
+		uniform float cameraFar;
+
+		varying vec2 vUv;
+
+		#include <packing>
+
+		float getLinearDepth( const in vec2 screenPosition ) {
+
+			#if PERSPECTIVE_CAMERA == 1
+
+				float fragCoordZ = texture2D( tDepth, screenPosition ).x;
+				float viewZ = perspectiveDepthToViewZ( fragCoordZ, cameraNear, cameraFar );
+				return viewZToOrthographicDepth( viewZ, cameraNear, cameraFar );
+
+			#else
+
+				return texture2D( tDepth, screenPosition ).x;
+
+			#endif
+
+		}
+
+		void main() {
+
+			float depth = getLinearDepth( vUv );
+			gl_FragColor = vec4( vec3( 1.0 - depth ), 1.0 );
+
+		}`
+	};
+	const SSAOBlurShader = {
+		uniforms: {
+			'tDiffuse': {
+				value: null
+			},
+			'resolution': {
+				value: new THREE.Vector2()
+			}
+		},
+		vertexShader: `varying vec2 vUv;
+
+		void main() {
+
+			vUv = uv;
+			gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+
+		}`,
+		fragmentShader: `uniform sampler2D tDiffuse;
+
+		uniform vec2 resolution;
+
+		varying vec2 vUv;
+
+		void main() {
+
+			vec2 texelSize = ( 1.0 / resolution );
+			float result = 0.0;
+
+			for ( int i = - 2; i <= 2; i ++ ) {
+
+				for ( int j = - 2; j <= 2; j ++ ) {
+
+					vec2 offset = ( vec2( float( i ), float( j ) ) ) * texelSize;
+					result += texture2D( tDiffuse, vUv + offset ).r;
+
+				}
+
+			}
+
+			gl_FragColor = vec4( vec3( result / ( 5.0 * 5.0 ) ), 1.0 );
+
+		}`
+	};
+
+	THREE.SSAOBlurShader = SSAOBlurShader;
+	THREE.SSAODepthShader = SSAODepthShader;
+	THREE.SSAOShader = SSAOShader;
+
+} )();
+
+    // --- postprocessing/EffectComposer.js
+( function () {
+
+	class EffectComposer {
+
+		constructor( renderer, renderTarget ) {
+
+			this.renderer = renderer;
+
+			if ( renderTarget === undefined ) {
+
+				const parameters = {
+					minFilter: THREE.LinearFilter,
+					magFilter: THREE.LinearFilter,
+					format: THREE.RGBAFormat
+				};
+				const size = renderer.getSize( new THREE.Vector2() );
+				this._pixelRatio = renderer.getPixelRatio();
+				this._width = size.width;
+				this._height = size.height;
+				renderTarget = new THREE.WebGLRenderTarget( this._width * this._pixelRatio, this._height * this._pixelRatio, parameters );
+				renderTarget.texture.name = 'EffectComposer.rt1';
+
+			} else {
+
+				this._pixelRatio = 1;
+				this._width = renderTarget.width;
+				this._height = renderTarget.height;
+
+			}
+
+			this.renderTarget1 = renderTarget;
+			this.renderTarget2 = renderTarget.clone();
+			this.renderTarget2.texture.name = 'EffectComposer.rt2';
+			this.writeBuffer = this.renderTarget1;
+			this.readBuffer = this.renderTarget2;
+			this.renderToScreen = true;
+			this.passes = []; // dependencies
+
+			if ( THREE.CopyShader === undefined ) {
+
+				console.error( 'THREE.EffectComposer relies on THREE.CopyShader' );
+
+			}
+
+			if ( THREE.ShaderPass === undefined ) {
+
+				console.error( 'THREE.EffectComposer relies on THREE.ShaderPass' );
+
+			}
+
+			this.copyPass = new THREE.ShaderPass( THREE.CopyShader );
+			this.clock = new THREE.Clock();
+
+		}
+
+		swapBuffers() {
+
+			const tmp = this.readBuffer;
+			this.readBuffer = this.writeBuffer;
+			this.writeBuffer = tmp;
+
+		}
+
+		addPass( pass ) {
+
+			this.passes.push( pass );
+			pass.setSize( this._width * this._pixelRatio, this._height * this._pixelRatio );
+
+		}
+
+		insertPass( pass, index ) {
+
+			this.passes.splice( index, 0, pass );
+			pass.setSize( this._width * this._pixelRatio, this._height * this._pixelRatio );
+
+		}
+
+		removePass( pass ) {
+
+			const index = this.passes.indexOf( pass );
+
+			if ( index !== - 1 ) {
+
+				this.passes.splice( index, 1 );
+
+			}
+
+		}
+
+		isLastEnabledPass( passIndex ) {
+
+			for ( let i = passIndex + 1; i < this.passes.length; i ++ ) {
+
+				if ( this.passes[ i ].enabled ) {
+
+					return false;
+
+				}
+
+			}
+
+			return true;
+
+		}
+
+		render( deltaTime ) {
+
+			// deltaTime value is in seconds
+			if ( deltaTime === undefined ) {
+
+				deltaTime = this.clock.getDelta();
+
+			}
+
+			const currentRenderTarget = this.renderer.getRenderTarget();
+			let maskActive = false;
+
+			for ( let i = 0, il = this.passes.length; i < il; i ++ ) {
+
+				const pass = this.passes[ i ];
+				if ( pass.enabled === false ) continue;
+				pass.renderToScreen = this.renderToScreen && this.isLastEnabledPass( i );
+				pass.render( this.renderer, this.writeBuffer, this.readBuffer, deltaTime, maskActive );
+
+				if ( pass.needsSwap ) {
+
+					if ( maskActive ) {
+
+						const context = this.renderer.getContext();
+						const stencil = this.renderer.state.buffers.stencil; //context.stencilFunc( context.NOTEQUAL, 1, 0xffffffff );
+
+						stencil.setFunc( context.NOTEQUAL, 1, 0xffffffff );
+						this.copyPass.render( this.renderer, this.writeBuffer, this.readBuffer, deltaTime ); //context.stencilFunc( context.EQUAL, 1, 0xffffffff );
+
+						stencil.setFunc( context.EQUAL, 1, 0xffffffff );
+
+					}
+
+					this.swapBuffers();
+
+				}
+
+				if ( THREE.MaskPass !== undefined ) {
+
+					if ( pass instanceof THREE.MaskPass ) {
+
+						maskActive = true;
+
+					} else if ( pass instanceof THREE.ClearMaskPass ) {
+
+						maskActive = false;
+
+					}
+
+				}
+
+			}
+
+			this.renderer.setRenderTarget( currentRenderTarget );
+
+		}
+
+		reset( renderTarget ) {
+
+			if ( renderTarget === undefined ) {
+
+				const size = this.renderer.getSize( new THREE.Vector2() );
+				this._pixelRatio = this.renderer.getPixelRatio();
+				this._width = size.width;
+				this._height = size.height;
+				renderTarget = this.renderTarget1.clone();
+				renderTarget.setSize( this._width * this._pixelRatio, this._height * this._pixelRatio );
+
+			}
+
+			this.renderTarget1.dispose();
+			this.renderTarget2.dispose();
+			this.renderTarget1 = renderTarget;
+			this.renderTarget2 = renderTarget.clone();
+			this.writeBuffer = this.renderTarget1;
+			this.readBuffer = this.renderTarget2;
+
+		}
+
+		setSize( width, height ) {
+
+			this._width = width;
+			this._height = height;
+			const effectiveWidth = this._width * this._pixelRatio;
+			const effectiveHeight = this._height * this._pixelRatio;
+			this.renderTarget1.setSize( effectiveWidth, effectiveHeight );
+			this.renderTarget2.setSize( effectiveWidth, effectiveHeight );
+
+			for ( let i = 0; i < this.passes.length; i ++ ) {
+
+				this.passes[ i ].setSize( effectiveWidth, effectiveHeight );
+
+			}
+
+		}
+
+		setPixelRatio( pixelRatio ) {
+
+			this._pixelRatio = pixelRatio;
+			this.setSize( this._width, this._height );
+
+		}
+
+	}
+
+	class Pass {
+
+		constructor() {
+
+			// if set to true, the pass is processed by the composer
+			this.enabled = true; // if set to true, the pass indicates to swap read and write buffer after rendering
+
+			this.needsSwap = true; // if set to true, the pass clears its buffer before rendering
+
+			this.clear = false; // if set to true, the result of the pass is rendered to screen. This is set automatically by EffectComposer.
+
+			this.renderToScreen = false;
+
+		}
+
+		setSize( ) {}
+
+		render( ) {
+
+			console.error( 'THREE.Pass: .render() must be implemented in derived pass.' );
+
+		}
+
+	} // Helper for passes that need to fill the viewport with a single quad.
+
+
+	const _camera = new THREE.OrthographicCamera( - 1, 1, 1, - 1, 0, 1 ); // https://github.com/mrdoob/three.js/pull/21358
+
+
+	const _geometry = new THREE.BufferGeometry();
+
+	_geometry.setAttribute( 'position', new THREE.Float32BufferAttribute( [ - 1, 3, 0, - 1, - 1, 0, 3, - 1, 0 ], 3 ) );
+
+	_geometry.setAttribute( 'uv', new THREE.Float32BufferAttribute( [ 0, 2, 0, 0, 2, 0 ], 2 ) );
+
+	class FullScreenQuad {
+
+		constructor( material ) {
+
+			this._mesh = new THREE.Mesh( _geometry, material );
+
+		}
+
+		dispose() {
+
+			this._mesh.geometry.dispose();
+
+		}
+
+		render( renderer ) {
+
+			renderer.render( this._mesh, _camera );
+
+		}
+
+		get material() {
+
+			return this._mesh.material;
+
+		}
+
+		set material( value ) {
+
+			this._mesh.material = value;
+
+		}
+
+	}
+
+	THREE.EffectComposer = EffectComposer;
+	THREE.FullScreenQuad = FullScreenQuad;
+	THREE.Pass = Pass;
+
+} )();
+
+    // --- postprocessing/RenderPass.js
+( function () {
+
+	class RenderPass extends THREE.Pass {
+
+		constructor( scene, camera, overrideMaterial, clearColor, clearAlpha ) {
+
+			super();
+			this.scene = scene;
+			this.camera = camera;
+			this.overrideMaterial = overrideMaterial;
+			this.clearColor = clearColor;
+			this.clearAlpha = clearAlpha !== undefined ? clearAlpha : 0;
+			this.clear = true;
+			this.clearDepth = false;
+			this.needsSwap = false;
+			this._oldClearColor = new THREE.Color();
+
+		}
+
+		render( renderer, writeBuffer, readBuffer
+			/*, deltaTime, maskActive */
+		) {
+
+			const oldAutoClear = renderer.autoClear;
+			renderer.autoClear = false;
+			let oldClearAlpha, oldOverrideMaterial;
+
+			if ( this.overrideMaterial !== undefined ) {
+
+				oldOverrideMaterial = this.scene.overrideMaterial;
+				this.scene.overrideMaterial = this.overrideMaterial;
+
+			}
+
+			if ( this.clearColor ) {
+
+				renderer.getClearColor( this._oldClearColor );
+				oldClearAlpha = renderer.getClearAlpha();
+				renderer.setClearColor( this.clearColor, this.clearAlpha );
+
+			}
+
+			if ( this.clearDepth ) {
+
+				renderer.clearDepth();
+
+			}
+
+			renderer.setRenderTarget( this.renderToScreen ? null : readBuffer ); // TODO: Avoid using autoClear properties, see https://github.com/mrdoob/three.js/pull/15571#issuecomment-465669600
+
+			if ( this.clear ) renderer.clear( renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil );
+			renderer.render( this.scene, this.camera );
+
+			if ( this.clearColor ) {
+
+				renderer.setClearColor( this._oldClearColor, oldClearAlpha );
+
+			}
+
+			if ( this.overrideMaterial !== undefined ) {
+
+				this.scene.overrideMaterial = oldOverrideMaterial;
+
+			}
+
+			renderer.autoClear = oldAutoClear;
+
+		}
+
+	}
+
+	THREE.RenderPass = RenderPass;
+
+} )();
+
+    // --- postprocessing/ShaderPass.js
+( function () {
+
+	class ShaderPass extends THREE.Pass {
+
+		constructor( shader, textureID ) {
+
+			super();
+			this.textureID = textureID !== undefined ? textureID : 'tDiffuse';
+
+			if ( shader instanceof THREE.ShaderMaterial ) {
+
+				this.uniforms = shader.uniforms;
+				this.material = shader;
+
+			} else if ( shader ) {
+
+				this.uniforms = THREE.UniformsUtils.clone( shader.uniforms );
+				this.material = new THREE.ShaderMaterial( {
+					defines: Object.assign( {}, shader.defines ),
+					uniforms: this.uniforms,
+					vertexShader: shader.vertexShader,
+					fragmentShader: shader.fragmentShader
+				} );
+
+			}
+
+			this.fsQuad = new THREE.FullScreenQuad( this.material );
+
+		}
+
+		render( renderer, writeBuffer, readBuffer
+			/*, deltaTime, maskActive */
+		) {
+
+			if ( this.uniforms[ this.textureID ] ) {
+
+				this.uniforms[ this.textureID ].value = readBuffer.texture;
+
+			}
+
+			this.fsQuad.material = this.material;
+
+			if ( this.renderToScreen ) {
+
+				renderer.setRenderTarget( null );
+				this.fsQuad.render( renderer );
+
+			} else {
+
+				renderer.setRenderTarget( writeBuffer ); // TODO: Avoid using autoClear properties, see https://github.com/mrdoob/three.js/pull/15571#issuecomment-465669600
+
+				if ( this.clear ) renderer.clear( renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil );
+				this.fsQuad.render( renderer );
+
+			}
+
+		}
+
+	}
+
+	THREE.ShaderPass = ShaderPass;
+
+} )();
+
+    // --- postprocessing/SSAOPass.js
+( function () {
+
+	class SSAOPass extends THREE.Pass {
+
+		constructor( scene, camera, width, height ) {
+
+			super();
+			this.width = width !== undefined ? width : 512;
+			this.height = height !== undefined ? height : 512;
+			this.clear = true;
+			this.camera = camera;
+			this.scene = scene;
+			this.kernelRadius = 8;
+			this.kernelSize = 32;
+			this.kernel = [];
+			this.noiseTexture = null;
+			this.output = 0;
+			this.minDistance = 0.005;
+			this.maxDistance = 0.1;
+			this._visibilityCache = new Map(); //
+
+			this.generateSampleKernel();
+			this.generateRandomKernelRotations(); // beauty render target
+
+			const depthTexture = new THREE.DepthTexture();
+			depthTexture.type = THREE.UnsignedShortType;
+			this.beautyRenderTarget = new THREE.WebGLRenderTarget( this.width, this.height, {
+				minFilter: THREE.LinearFilter,
+				magFilter: THREE.LinearFilter,
+				format: THREE.RGBAFormat
+			} ); // normal render target with depth buffer
+
+			this.normalRenderTarget = new THREE.WebGLRenderTarget( this.width, this.height, {
+				minFilter: THREE.NearestFilter,
+				magFilter: THREE.NearestFilter,
+				format: THREE.RGBAFormat,
+				depthTexture: depthTexture
+			} ); // ssao render target
+
+			this.ssaoRenderTarget = new THREE.WebGLRenderTarget( this.width, this.height, {
+				minFilter: THREE.LinearFilter,
+				magFilter: THREE.LinearFilter,
+				format: THREE.RGBAFormat
+			} );
+			this.blurRenderTarget = this.ssaoRenderTarget.clone(); // ssao material
+
+			if ( THREE.SSAOShader === undefined ) {
+
+				console.error( 'THREE.SSAOPass: The pass relies on THREE.SSAOShader.' );
+
+			}
+
+			this.ssaoMaterial = new THREE.ShaderMaterial( {
+				defines: Object.assign( {}, THREE.SSAOShader.defines ),
+				uniforms: THREE.UniformsUtils.clone( THREE.SSAOShader.uniforms ),
+				vertexShader: THREE.SSAOShader.vertexShader,
+				fragmentShader: THREE.SSAOShader.fragmentShader,
+				blending: THREE.NoBlending
+			} );
+			this.ssaoMaterial.uniforms[ 'tDiffuse' ].value = this.beautyRenderTarget.texture;
+			this.ssaoMaterial.uniforms[ 'tNormal' ].value = this.normalRenderTarget.texture;
+			this.ssaoMaterial.uniforms[ 'tDepth' ].value = this.normalRenderTarget.depthTexture;
+			this.ssaoMaterial.uniforms[ 'tNoise' ].value = this.noiseTexture;
+			this.ssaoMaterial.uniforms[ 'kernel' ].value = this.kernel;
+			this.ssaoMaterial.uniforms[ 'cameraNear' ].value = this.camera.near;
+			this.ssaoMaterial.uniforms[ 'cameraFar' ].value = this.camera.far;
+			this.ssaoMaterial.uniforms[ 'resolution' ].value.set( this.width, this.height );
+			this.ssaoMaterial.uniforms[ 'cameraProjectionMatrix' ].value.copy( this.camera.projectionMatrix );
+			this.ssaoMaterial.uniforms[ 'cameraInverseProjectionMatrix' ].value.copy( this.camera.projectionMatrixInverse ); // normal material
+
+			this.normalMaterial = new THREE.MeshNormalMaterial();
+			this.normalMaterial.blending = THREE.NoBlending; // blur material
+
+			this.blurMaterial = new THREE.ShaderMaterial( {
+				defines: Object.assign( {}, THREE.SSAOBlurShader.defines ),
+				uniforms: THREE.UniformsUtils.clone( THREE.SSAOBlurShader.uniforms ),
+				vertexShader: THREE.SSAOBlurShader.vertexShader,
+				fragmentShader: THREE.SSAOBlurShader.fragmentShader
+			} );
+			this.blurMaterial.uniforms[ 'tDiffuse' ].value = this.ssaoRenderTarget.texture;
+			this.blurMaterial.uniforms[ 'resolution' ].value.set( this.width, this.height ); // material for rendering the depth
+
+			this.depthRenderMaterial = new THREE.ShaderMaterial( {
+				defines: Object.assign( {}, THREE.SSAODepthShader.defines ),
+				uniforms: THREE.UniformsUtils.clone( THREE.SSAODepthShader.uniforms ),
+				vertexShader: THREE.SSAODepthShader.vertexShader,
+				fragmentShader: THREE.SSAODepthShader.fragmentShader,
+				blending: THREE.NoBlending
+			} );
+			this.depthRenderMaterial.uniforms[ 'tDepth' ].value = this.normalRenderTarget.depthTexture;
+			this.depthRenderMaterial.uniforms[ 'cameraNear' ].value = this.camera.near;
+			this.depthRenderMaterial.uniforms[ 'cameraFar' ].value = this.camera.far; // material for rendering the content of a render target
+
+			this.copyMaterial = new THREE.ShaderMaterial( {
+				uniforms: THREE.UniformsUtils.clone( THREE.CopyShader.uniforms ),
+				vertexShader: THREE.CopyShader.vertexShader,
+				fragmentShader: THREE.CopyShader.fragmentShader,
+				transparent: true,
+				depthTest: false,
+				depthWrite: false,
+				blendSrc: THREE.DstColorFactor,
+				blendDst: THREE.ZeroFactor,
+				blendEquation: THREE.AddEquation,
+				blendSrcAlpha: THREE.DstAlphaFactor,
+				blendDstAlpha: THREE.ZeroFactor,
+				blendEquationAlpha: THREE.AddEquation
+			} );
+			this.fsQuad = new THREE.FullScreenQuad( null );
+			this.originalClearColor = new THREE.Color();
+
+		}
+
+		dispose() {
+
+			// dispose render targets
+			this.beautyRenderTarget.dispose();
+			this.normalRenderTarget.dispose();
+			this.ssaoRenderTarget.dispose();
+			this.blurRenderTarget.dispose(); // dispose materials
+
+			this.normalMaterial.dispose();
+			this.blurMaterial.dispose();
+			this.copyMaterial.dispose();
+			this.depthRenderMaterial.dispose(); // dipsose full screen quad
+
+			this.fsQuad.dispose();
+
+		}
+
+		render( renderer, writeBuffer
+			/*, readBuffer, deltaTime, maskActive */
+		) {
+
+			// render beauty
+			renderer.setRenderTarget( this.beautyRenderTarget );
+			renderer.clear();
+			renderer.render( this.scene, this.camera ); // render normals and depth (honor only meshes, points and lines do not contribute to SSAO)
+
+			this.overrideVisibility();
+			this.renderOverride( renderer, this.normalMaterial, this.normalRenderTarget, 0x7777ff, 1.0 );
+			this.restoreVisibility(); // render SSAO
+
+			this.ssaoMaterial.uniforms[ 'kernelRadius' ].value = this.kernelRadius;
+			this.ssaoMaterial.uniforms[ 'minDistance' ].value = this.minDistance;
+			this.ssaoMaterial.uniforms[ 'maxDistance' ].value = this.maxDistance;
+			this.renderPass( renderer, this.ssaoMaterial, this.ssaoRenderTarget ); // render blur
+
+			this.renderPass( renderer, this.blurMaterial, this.blurRenderTarget ); // output result to screen
+
+			switch ( this.output ) {
+
+				case SSAOPass.OUTPUT.SSAO:
+					this.copyMaterial.uniforms[ 'tDiffuse' ].value = this.ssaoRenderTarget.texture;
+					this.copyMaterial.blending = THREE.NoBlending;
+					this.renderPass( renderer, this.copyMaterial, this.renderToScreen ? null : writeBuffer );
+					break;
+
+				case SSAOPass.OUTPUT.Blur:
+					this.copyMaterial.uniforms[ 'tDiffuse' ].value = this.blurRenderTarget.texture;
+					this.copyMaterial.blending = THREE.NoBlending;
+					this.renderPass( renderer, this.copyMaterial, this.renderToScreen ? null : writeBuffer );
+					break;
+
+				case SSAOPass.OUTPUT.Beauty:
+					this.copyMaterial.uniforms[ 'tDiffuse' ].value = this.beautyRenderTarget.texture;
+					this.copyMaterial.blending = THREE.NoBlending;
+					this.renderPass( renderer, this.copyMaterial, this.renderToScreen ? null : writeBuffer );
+					break;
+
+				case SSAOPass.OUTPUT.Depth:
+					this.renderPass( renderer, this.depthRenderMaterial, this.renderToScreen ? null : writeBuffer );
+					break;
+
+				case SSAOPass.OUTPUT.Normal:
+					this.copyMaterial.uniforms[ 'tDiffuse' ].value = this.normalRenderTarget.texture;
+					this.copyMaterial.blending = THREE.NoBlending;
+					this.renderPass( renderer, this.copyMaterial, this.renderToScreen ? null : writeBuffer );
+					break;
+
+				case SSAOPass.OUTPUT.Default:
+					this.copyMaterial.uniforms[ 'tDiffuse' ].value = this.beautyRenderTarget.texture;
+					this.copyMaterial.blending = THREE.NoBlending;
+					this.renderPass( renderer, this.copyMaterial, this.renderToScreen ? null : writeBuffer );
+					this.copyMaterial.uniforms[ 'tDiffuse' ].value = this.blurRenderTarget.texture;
+					this.copyMaterial.blending = THREE.CustomBlending;
+					this.renderPass( renderer, this.copyMaterial, this.renderToScreen ? null : writeBuffer );
+					break;
+
+				default:
+					console.warn( 'THREE.SSAOPass: Unknown output type.' );
+
+			}
+
+		}
+
+		renderPass( renderer, passMaterial, renderTarget, clearColor, clearAlpha ) {
+
+			// save original state
+			renderer.getClearColor( this.originalClearColor );
+			const originalClearAlpha = renderer.getClearAlpha();
+			const originalAutoClear = renderer.autoClear;
+			renderer.setRenderTarget( renderTarget ); // setup pass state
+
+			renderer.autoClear = false;
+
+			if ( clearColor !== undefined && clearColor !== null ) {
+
+				renderer.setClearColor( clearColor );
+				renderer.setClearAlpha( clearAlpha || 0.0 );
+				renderer.clear();
+
+			}
+
+			this.fsQuad.material = passMaterial;
+			this.fsQuad.render( renderer ); // restore original state
+
+			renderer.autoClear = originalAutoClear;
+			renderer.setClearColor( this.originalClearColor );
+			renderer.setClearAlpha( originalClearAlpha );
+
+		}
+
+		renderOverride( renderer, overrideMaterial, renderTarget, clearColor, clearAlpha ) {
+
+			renderer.getClearColor( this.originalClearColor );
+			const originalClearAlpha = renderer.getClearAlpha();
+			const originalAutoClear = renderer.autoClear;
+			renderer.setRenderTarget( renderTarget );
+			renderer.autoClear = false;
+			clearColor = overrideMaterial.clearColor || clearColor;
+			clearAlpha = overrideMaterial.clearAlpha || clearAlpha;
+
+			if ( clearColor !== undefined && clearColor !== null ) {
+
+				renderer.setClearColor( clearColor );
+				renderer.setClearAlpha( clearAlpha || 0.0 );
+				renderer.clear();
+
+			}
+
+			this.scene.overrideMaterial = overrideMaterial;
+			renderer.render( this.scene, this.camera );
+			this.scene.overrideMaterial = null; // restore original state
+
+			renderer.autoClear = originalAutoClear;
+			renderer.setClearColor( this.originalClearColor );
+			renderer.setClearAlpha( originalClearAlpha );
+
+		}
+
+		setSize( width, height ) {
+
+			this.width = width;
+			this.height = height;
+			this.beautyRenderTarget.setSize( width, height );
+			this.ssaoRenderTarget.setSize( width, height );
+			this.normalRenderTarget.setSize( width, height );
+			this.blurRenderTarget.setSize( width, height );
+			this.ssaoMaterial.uniforms[ 'resolution' ].value.set( width, height );
+			this.ssaoMaterial.uniforms[ 'cameraProjectionMatrix' ].value.copy( this.camera.projectionMatrix );
+			this.ssaoMaterial.uniforms[ 'cameraInverseProjectionMatrix' ].value.copy( this.camera.projectionMatrixInverse );
+			this.blurMaterial.uniforms[ 'resolution' ].value.set( width, height );
+
+		}
+
+		generateSampleKernel() {
+
+			const kernelSize = this.kernelSize;
+			const kernel = this.kernel;
+
+			for ( let i = 0; i < kernelSize; i ++ ) {
+
+				const sample = new THREE.Vector3();
+				sample.x = Math.random() * 2 - 1;
+				sample.y = Math.random() * 2 - 1;
+				sample.z = Math.random();
+				sample.normalize();
+				let scale = i / kernelSize;
+				scale = THREE.MathUtils.lerp( 0.1, 1, scale * scale );
+				sample.multiplyScalar( scale );
+				kernel.push( sample );
+
+			}
+
+		}
+
+		generateRandomKernelRotations() {
+
+			const width = 4,
+				height = 4;
+
+			if ( THREE.SimplexNoise === undefined ) {
+
+				console.error( 'THREE.SSAOPass: The pass relies on THREE.SimplexNoise.' );
+
+			}
+
+			const simplex = new THREE.SimplexNoise();
+			const size = width * height;
+			const data = new Float32Array( size * 4 );
+
+			for ( let i = 0; i < size; i ++ ) {
+
+				const stride = i * 4;
+				const x = Math.random() * 2 - 1;
+				const y = Math.random() * 2 - 1;
+				const z = 0;
+				const noise = simplex.noise3d( x, y, z );
+				data[ stride ] = noise;
+				data[ stride + 1 ] = noise;
+				data[ stride + 2 ] = noise;
+				data[ stride + 3 ] = 1;
+
+			}
+
+			this.noiseTexture = new THREE.DataTexture( data, width, height, THREE.RGBAFormat, THREE.FloatType );
+			this.noiseTexture.wrapS = THREE.RepeatWrapping;
+			this.noiseTexture.wrapT = THREE.RepeatWrapping;
+
+		}
+
+		overrideVisibility() {
+
+			const scene = this.scene;
+			const cache = this._visibilityCache;
+			scene.traverse( function ( object ) {
+
+				cache.set( object, object.visible );
+				if ( object.isPoints || object.isLine ) object.visible = false;
+
+			} );
+
+		}
+
+		restoreVisibility() {
+
+			const scene = this.scene;
+			const cache = this._visibilityCache;
+			scene.traverse( function ( object ) {
+
+				const visible = cache.get( object );
+				object.visible = visible;
+
+			} );
+			cache.clear();
+
+		}
+
+	}
+
+	SSAOPass.OUTPUT = {
+		'Default': 0,
+		'SSAO': 1,
+		'Blur': 2,
+		'Beauty': 3,
+		'Depth': 4,
+		'Normal': 5
+	};
+
+	THREE.SSAOPass = SSAOPass;
+
+} )();
+
+    // --- postprocessing/UnrealBloomPass.js
+( function () {
+
+	/**
+ * UnrealBloomPass is inspired by the bloom pass of Unreal Engine. It creates a
+ * mip map chain of bloom textures and blurs them with different radii. Because
+ * of the weighted combination of mips, and because larger blurs are done on
+ * higher mips, this effect provides good quality and performance.
+ *
+ * Reference:
+ * - https://docs.unrealengine.com/latest/INT/Engine/Rendering/PostProcessEffects/Bloom/
+ */
+
+	class UnrealBloomPass extends THREE.Pass {
+
+		constructor( resolution, strength, radius, threshold ) {
+
+			super();
+			this.strength = strength !== undefined ? strength : 1;
+			this.radius = radius;
+			this.threshold = threshold;
+			this.resolution = resolution !== undefined ? new THREE.Vector2( resolution.x, resolution.y ) : new THREE.Vector2( 256, 256 ); // create color only once here, reuse it later inside the render function
+
+			this.clearColor = new THREE.Color( 0, 0, 0 ); // render targets
+
+			const pars = {
+				minFilter: THREE.LinearFilter,
+				magFilter: THREE.LinearFilter,
+				format: THREE.RGBAFormat
+			};
+			this.renderTargetsHorizontal = [];
+			this.renderTargetsVertical = [];
+			this.nMips = 5;
+			let resx = Math.round( this.resolution.x / 2 );
+			let resy = Math.round( this.resolution.y / 2 );
+			this.renderTargetBright = new THREE.WebGLRenderTarget( resx, resy, pars );
+			this.renderTargetBright.texture.name = 'UnrealBloomPass.bright';
+			this.renderTargetBright.texture.generateMipmaps = false;
+
+			for ( let i = 0; i < this.nMips; i ++ ) {
+
+				const renderTargetHorizonal = new THREE.WebGLRenderTarget( resx, resy, pars );
+				renderTargetHorizonal.texture.name = 'UnrealBloomPass.h' + i;
+				renderTargetHorizonal.texture.generateMipmaps = false;
+				this.renderTargetsHorizontal.push( renderTargetHorizonal );
+				const renderTargetVertical = new THREE.WebGLRenderTarget( resx, resy, pars );
+				renderTargetVertical.texture.name = 'UnrealBloomPass.v' + i;
+				renderTargetVertical.texture.generateMipmaps = false;
+				this.renderTargetsVertical.push( renderTargetVertical );
+				resx = Math.round( resx / 2 );
+				resy = Math.round( resy / 2 );
+
+			} // luminosity high pass material
+
+
+			if ( THREE.LuminosityHighPassShader === undefined ) console.error( 'THREE.UnrealBloomPass relies on THREE.LuminosityHighPassShader' );
+			const highPassShader = THREE.LuminosityHighPassShader;
+			this.highPassUniforms = THREE.UniformsUtils.clone( highPassShader.uniforms );
+			this.highPassUniforms[ 'luminosityThreshold' ].value = threshold;
+			this.highPassUniforms[ 'smoothWidth' ].value = 0.01;
+			this.materialHighPassFilter = new THREE.ShaderMaterial( {
+				uniforms: this.highPassUniforms,
+				vertexShader: highPassShader.vertexShader,
+				fragmentShader: highPassShader.fragmentShader,
+				defines: {}
+			} ); // Gaussian Blur Materials
+
+			this.separableBlurMaterials = [];
+			const kernelSizeArray = [ 3, 5, 7, 9, 11 ];
+			resx = Math.round( this.resolution.x / 2 );
+			resy = Math.round( this.resolution.y / 2 );
+
+			for ( let i = 0; i < this.nMips; i ++ ) {
+
+				this.separableBlurMaterials.push( this.getSeperableBlurMaterial( kernelSizeArray[ i ] ) );
+				this.separableBlurMaterials[ i ].uniforms[ 'texSize' ].value = new THREE.Vector2( resx, resy );
+				resx = Math.round( resx / 2 );
+				resy = Math.round( resy / 2 );
+
+			} // Composite material
+
+
+			this.compositeMaterial = this.getCompositeMaterial( this.nMips );
+			this.compositeMaterial.uniforms[ 'blurTexture1' ].value = this.renderTargetsVertical[ 0 ].texture;
+			this.compositeMaterial.uniforms[ 'blurTexture2' ].value = this.renderTargetsVertical[ 1 ].texture;
+			this.compositeMaterial.uniforms[ 'blurTexture3' ].value = this.renderTargetsVertical[ 2 ].texture;
+			this.compositeMaterial.uniforms[ 'blurTexture4' ].value = this.renderTargetsVertical[ 3 ].texture;
+			this.compositeMaterial.uniforms[ 'blurTexture5' ].value = this.renderTargetsVertical[ 4 ].texture;
+			this.compositeMaterial.uniforms[ 'bloomStrength' ].value = strength;
+			this.compositeMaterial.uniforms[ 'bloomRadius' ].value = 0.1;
+			this.compositeMaterial.needsUpdate = true;
+			const bloomFactors = [ 1.0, 0.8, 0.6, 0.4, 0.2 ];
+			this.compositeMaterial.uniforms[ 'bloomFactors' ].value = bloomFactors;
+			this.bloomTintColors = [ new THREE.Vector3( 1, 1, 1 ), new THREE.Vector3( 1, 1, 1 ), new THREE.Vector3( 1, 1, 1 ), new THREE.Vector3( 1, 1, 1 ), new THREE.Vector3( 1, 1, 1 ) ];
+			this.compositeMaterial.uniforms[ 'bloomTintColors' ].value = this.bloomTintColors; // copy material
+
+			if ( THREE.CopyShader === undefined ) {
+
+				console.error( 'THREE.UnrealBloomPass relies on THREE.CopyShader' );
+
+			}
+
+			const copyShader = THREE.CopyShader;
+			this.copyUniforms = THREE.UniformsUtils.clone( copyShader.uniforms );
+			this.copyUniforms[ 'opacity' ].value = 1.0;
+			this.materialCopy = new THREE.ShaderMaterial( {
+				uniforms: this.copyUniforms,
+				vertexShader: copyShader.vertexShader,
+				fragmentShader: copyShader.fragmentShader,
+				blending: THREE.AdditiveBlending,
+				depthTest: false,
+				depthWrite: false,
+				transparent: true
+			} );
+			this.enabled = true;
+			this.needsSwap = false;
+			this._oldClearColor = new THREE.Color();
+			this.oldClearAlpha = 1;
+			this.basic = new THREE.MeshBasicMaterial();
+			this.fsQuad = new THREE.FullScreenQuad( null );
+
+		}
+
+		dispose() {
+
+			for ( let i = 0; i < this.renderTargetsHorizontal.length; i ++ ) {
+
+				this.renderTargetsHorizontal[ i ].dispose();
+
+			}
+
+			for ( let i = 0; i < this.renderTargetsVertical.length; i ++ ) {
+
+				this.renderTargetsVertical[ i ].dispose();
+
+			}
+
+			this.renderTargetBright.dispose();
+
+		}
+
+		setSize( width, height ) {
+
+			let resx = Math.round( width / 2 );
+			let resy = Math.round( height / 2 );
+			this.renderTargetBright.setSize( resx, resy );
+
+			for ( let i = 0; i < this.nMips; i ++ ) {
+
+				this.renderTargetsHorizontal[ i ].setSize( resx, resy );
+				this.renderTargetsVertical[ i ].setSize( resx, resy );
+				this.separableBlurMaterials[ i ].uniforms[ 'texSize' ].value = new THREE.Vector2( resx, resy );
+				resx = Math.round( resx / 2 );
+				resy = Math.round( resy / 2 );
+
+			}
+
+		}
+
+		render( renderer, writeBuffer, readBuffer, deltaTime, maskActive ) {
+
+			renderer.getClearColor( this._oldClearColor );
+			this.oldClearAlpha = renderer.getClearAlpha();
+			const oldAutoClear = renderer.autoClear;
+			renderer.autoClear = false;
+			renderer.setClearColor( this.clearColor, 0 );
+			if ( maskActive ) renderer.state.buffers.stencil.setTest( false ); // Render input to screen
+
+			if ( this.renderToScreen ) {
+
+				this.fsQuad.material = this.basic;
+				this.basic.map = readBuffer.texture;
+				renderer.setRenderTarget( null );
+				renderer.clear();
+				this.fsQuad.render( renderer );
+
+			} // 1. Extract Bright Areas
+
+
+			this.highPassUniforms[ 'tDiffuse' ].value = readBuffer.texture;
+			this.highPassUniforms[ 'luminosityThreshold' ].value = this.threshold;
+			this.fsQuad.material = this.materialHighPassFilter;
+			renderer.setRenderTarget( this.renderTargetBright );
+			renderer.clear();
+			this.fsQuad.render( renderer ); // 2. Blur All the mips progressively
+
+			let inputRenderTarget = this.renderTargetBright;
+
+			for ( let i = 0; i < this.nMips; i ++ ) {
+
+				this.fsQuad.material = this.separableBlurMaterials[ i ];
+				this.separableBlurMaterials[ i ].uniforms[ 'colorTexture' ].value = inputRenderTarget.texture;
+				this.separableBlurMaterials[ i ].uniforms[ 'direction' ].value = UnrealBloomPass.BlurDirectionX;
+				renderer.setRenderTarget( this.renderTargetsHorizontal[ i ] );
+				renderer.clear();
+				this.fsQuad.render( renderer );
+				this.separableBlurMaterials[ i ].uniforms[ 'colorTexture' ].value = this.renderTargetsHorizontal[ i ].texture;
+				this.separableBlurMaterials[ i ].uniforms[ 'direction' ].value = UnrealBloomPass.BlurDirectionY;
+				renderer.setRenderTarget( this.renderTargetsVertical[ i ] );
+				renderer.clear();
+				this.fsQuad.render( renderer );
+				inputRenderTarget = this.renderTargetsVertical[ i ];
+
+			} // Composite All the mips
+
+
+			this.fsQuad.material = this.compositeMaterial;
+			this.compositeMaterial.uniforms[ 'bloomStrength' ].value = this.strength;
+			this.compositeMaterial.uniforms[ 'bloomRadius' ].value = this.radius;
+			this.compositeMaterial.uniforms[ 'bloomTintColors' ].value = this.bloomTintColors;
+			renderer.setRenderTarget( this.renderTargetsHorizontal[ 0 ] );
+			renderer.clear();
+			this.fsQuad.render( renderer ); // Blend it additively over the input texture
+
+			this.fsQuad.material = this.materialCopy;
+			this.copyUniforms[ 'tDiffuse' ].value = this.renderTargetsHorizontal[ 0 ].texture;
+			if ( maskActive ) renderer.state.buffers.stencil.setTest( true );
+
+			if ( this.renderToScreen ) {
+
+				renderer.setRenderTarget( null );
+				this.fsQuad.render( renderer );
+
+			} else {
+
+				renderer.setRenderTarget( readBuffer );
+				this.fsQuad.render( renderer );
+
+			} // Restore renderer settings
+
+
+			renderer.setClearColor( this._oldClearColor, this.oldClearAlpha );
+			renderer.autoClear = oldAutoClear;
+
+		}
+
+		getSeperableBlurMaterial( kernelRadius ) {
+
+			return new THREE.ShaderMaterial( {
+				defines: {
+					'KERNEL_RADIUS': kernelRadius,
+					'SIGMA': kernelRadius
+				},
+				uniforms: {
+					'colorTexture': {
+						value: null
+					},
+					'texSize': {
+						value: new THREE.Vector2( 0.5, 0.5 )
+					},
+					'direction': {
+						value: new THREE.Vector2( 0.5, 0.5 )
+					}
+				},
+				vertexShader: `varying vec2 vUv;
+				void main() {
+					vUv = uv;
+					gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+				}`,
+				fragmentShader: `#include <common>
+				varying vec2 vUv;
+				uniform sampler2D colorTexture;
+				uniform vec2 texSize;
+				uniform vec2 direction;
+
+				float gaussianPdf(in float x, in float sigma) {
+					return 0.39894 * exp( -0.5 * x * x/( sigma * sigma))/sigma;
+				}
+				void main() {
+					vec2 invSize = 1.0 / texSize;
+					float fSigma = float(SIGMA);
+					float weightSum = gaussianPdf(0.0, fSigma);
+					vec3 diffuseSum = texture2D( colorTexture, vUv).rgb * weightSum;
+					for( int i = 1; i < KERNEL_RADIUS; i ++ ) {
+						float x = float(i);
+						float w = gaussianPdf(x, fSigma);
+						vec2 uvOffset = direction * invSize * x;
+						vec3 sample1 = texture2D( colorTexture, vUv + uvOffset).rgb;
+						vec3 sample2 = texture2D( colorTexture, vUv - uvOffset).rgb;
+						diffuseSum += (sample1 + sample2) * w;
+						weightSum += 2.0 * w;
+					}
+					gl_FragColor = vec4(diffuseSum/weightSum, 1.0);
+				}`
+			} );
+
+		}
+
+		getCompositeMaterial( nMips ) {
+
+			return new THREE.ShaderMaterial( {
+				defines: {
+					'NUM_MIPS': nMips
+				},
+				uniforms: {
+					'blurTexture1': {
+						value: null
+					},
+					'blurTexture2': {
+						value: null
+					},
+					'blurTexture3': {
+						value: null
+					},
+					'blurTexture4': {
+						value: null
+					},
+					'blurTexture5': {
+						value: null
+					},
+					'dirtTexture': {
+						value: null
+					},
+					'bloomStrength': {
+						value: 1.0
+					},
+					'bloomFactors': {
+						value: null
+					},
+					'bloomTintColors': {
+						value: null
+					},
+					'bloomRadius': {
+						value: 0.0
+					}
+				},
+				vertexShader: `varying vec2 vUv;
+				void main() {
+					vUv = uv;
+					gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+				}`,
+				fragmentShader: `varying vec2 vUv;
+				uniform sampler2D blurTexture1;
+				uniform sampler2D blurTexture2;
+				uniform sampler2D blurTexture3;
+				uniform sampler2D blurTexture4;
+				uniform sampler2D blurTexture5;
+				uniform sampler2D dirtTexture;
+				uniform float bloomStrength;
+				uniform float bloomRadius;
+				uniform float bloomFactors[NUM_MIPS];
+				uniform vec3 bloomTintColors[NUM_MIPS];
+
+				float lerpBloomFactor(const in float factor) {
+					float mirrorFactor = 1.2 - factor;
+					return mix(factor, mirrorFactor, bloomRadius);
+				}
+
+				void main() {
+					gl_FragColor = bloomStrength * ( lerpBloomFactor(bloomFactors[0]) * vec4(bloomTintColors[0], 1.0) * texture2D(blurTexture1, vUv) +
+						lerpBloomFactor(bloomFactors[1]) * vec4(bloomTintColors[1], 1.0) * texture2D(blurTexture2, vUv) +
+						lerpBloomFactor(bloomFactors[2]) * vec4(bloomTintColors[2], 1.0) * texture2D(blurTexture3, vUv) +
+						lerpBloomFactor(bloomFactors[3]) * vec4(bloomTintColors[3], 1.0) * texture2D(blurTexture4, vUv) +
+						lerpBloomFactor(bloomFactors[4]) * vec4(bloomTintColors[4], 1.0) * texture2D(blurTexture5, vUv) );
+				}`
+			} );
+
+		}
+
+	}
+
+	UnrealBloomPass.BlurDirectionX = new THREE.Vector2( 1.0, 0.0 );
+	UnrealBloomPass.BlurDirectionY = new THREE.Vector2( 0.0, 1.0 );
+
+	THREE.UnrealBloomPass = UnrealBloomPass;
+
+} )();
+
+    // ===================== 46 · Render: cielo, reflejos y postproceso =====================
+    // · Cielo de verdad: degradé del horizonte al cenit, sol con halo, nubes que se mueven,
+    //   y de noche estrellas y luna. Sigue el clima (despejado, niebla, tormenta, noche).
+    // · Reflejos: el cielo se usa como mapa de entorno, así el acero, la pintura y el mar
+    //   reflejan el cielo y tienen luz ambiente con color, en vez de un gris parejo.
+    // · Postproceso según la calidad elegida en ☰ → Gráficos:
+    //   Ultra = oclusión ambiental (rincones y uniones oscurecidos) + brillo + color + antialias.
+    //   Alta  = brillo en luces, fogonazos y explosiones + color + antialias.
+    //   Básica (celular) = sólo cielo y reflejos, sin pasadas extra.
+    //   Si la PC no llega, baja sola de Ultra a Alta y de Alta a Básica.
+    const RPRO_SKIP = (() => { try { return new URLSearchParams(location.search).get('rpro') || ''; } catch { return ''; } })();
+    const RPRO = { quality: 'alta', want: null, composer: null, passes: {}, busy: false, envKey: '', env: null, low: 0, dome: null, ready: false, frames: 0 };
+    const RPRO_SUN = new THREE.Vector3(55, 95, 45).normalize();
+
+    // ---------- Cielo ----------
+    const skyUniforms = {
+      uZenith: { value: new THREE.Color(0x3c76b4) }, uHorizon: { value: new THREE.Color(0x9aadb9) },
+      uSunDir: { value: RPRO_SUN.clone() }, uSun: { value: 1 }, uCloud: { value: 0.42 }, uCloudCol: { value: new THREE.Color(0xf4f6f8) },
+      uCloudDark: { value: new THREE.Color(0x8794a1) }, uTime: { value: 0 }, uNight: { value: 0 }
+    };
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      vertexShader: `varying vec3 vDir;
+        void main() { vec4 w = modelMatrix * vec4(position, 1.0); vDir = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = gl_Position.w; }`,
+      fragmentShader: `uniform vec3 uZenith, uHorizon, uSunDir, uCloudCol, uCloudDark; uniform float uSun, uCloud, uTime, uNight; varying vec3 vDir;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+        float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }
+        void main() {
+          vec3 d = normalize(vDir);
+          float h = d.y;
+          vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.5));
+          col = mix(col, uHorizon * 0.92, smoothstep(0.0, -0.08, h));
+          float s = max(dot(d, normalize(uSunDir)), 0.0);
+          col += uSun * (vec3(1.0, 0.92, 0.75) * smoothstep(0.9993, 0.9997, s) * 3.0 + vec3(1.0, 0.82, 0.58) * pow(s, 18.0) * 0.32 + vec3(1.0, 0.9, 0.75) * pow(s, 4.0) * 0.08);
+          if (h > 0.0) {
+            vec2 p = d.xz / (h + 0.12) * 1.6 + vec2(uTime * 0.012, uTime * 0.004);
+            float n = fbm(p);
+            float c = smoothstep(1.0 - uCloud, 1.0 - uCloud + 0.32, n) * smoothstep(0.0, 0.18, h);
+            float lit = clamp(fbm(p + normalize(uSunDir).xz * 0.08) - n + 0.55, 0.0, 1.0);
+            vec3 cc = mix(uCloudDark, uCloudCol, lit) + uSun * vec3(1.0, 0.85, 0.65) * pow(s, 8.0) * 0.25;
+            col = mix(col, cc, c * 0.9);
+            // Estrellas y luna de noche.
+            vec2 g = floor(d.xz / (h + 0.05) * 140.0);
+            float st = step(0.9965, hash(g)) * (0.4 + 0.6 * hash(g + 3.0)) * (1.0 - c);
+            float moon = smoothstep(0.9985, 0.9991, max(dot(d, normalize(vec3(-0.4, 0.55, -0.6))), 0.0));
+            col += uNight * (vec3(st) * smoothstep(0.02, 0.2, h) + vec3(0.85, 0.88, 0.95) * moon);
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(540, 48, 24), skyMat);
+    skyDome.frustumCulled = false;
+    skyDome.renderOrder = -1000;
+    skyDome.name = 'Cielo';
+    if (!RPRO_SKIP.includes('sky')) scene.add(skyDome);
+    RPRO.dome = skyDome;
+    // Colores del cielo según el clima.
+    function skyFor(kind) {
+      const fog = scene.fog.color.clone();
+      if (kind === 'night') return { zenith: new THREE.Color(0x01030a), horizon: fog, sun: 0, cloud: 0.25, cloudCol: new THREE.Color(0x1a2230), cloudDark: new THREE.Color(0x06090f), night: 1 };
+      if (kind === 'storm') return { zenith: new THREE.Color(0x111b24), horizon: fog, sun: 0, cloud: 0.92, cloudCol: new THREE.Color(0x3a4652), cloudDark: new THREE.Color(0x141c24), night: 0 };
+      if (kind === 'fog') return { zenith: fog.clone().multiplyScalar(0.94), horizon: fog, sun: 0.25, cloud: 0.6, cloudCol: new THREE.Color(0xd6dde2), cloudDark: new THREE.Color(0xa9b4bc), night: 0 };
+      return { zenith: new THREE.Color(0x3c76b4), horizon: fog, sun: 1, cloud: 0.42, cloudCol: new THREE.Color(0xf5f7f9), cloudDark: new THREE.Color(0x8794a1), night: 0 };
+    }
+    function weatherKind() {
+      if (typeof NIGHT !== 'undefined' && NIGHT.on) return 'night';
+      return (typeof AMB !== 'undefined' && AMB.weather) || (state.stormMode ? 'storm' : 'clear');
+    }
+    function applySky(kind) {
+      const s = skyFor(kind);
+      skyUniforms.uZenith.value.copy(s.zenith); skyUniforms.uHorizon.value.copy(s.horizon);
+      skyUniforms.uSun.value = s.sun; skyUniforms.uCloud.value = s.cloud; skyUniforms.uNight.value = s.night;
+      skyUniforms.uCloudCol.value.copy(s.cloudCol); skyUniforms.uCloudDark.value.copy(s.cloudDark);
+    }
+
+    // ---------- Reflejos: el cielo como mapa de entorno ----------
+    // Se arma una imagen del cielo (equirectangular) en la CPU y three.js la convierte al formato
+    // de reflejos. Es más robusto que renderizar el shader del cielo a un cubo.
+    let pmrem = null;
+    function skyEquirect(kind) {
+      const W = 128, H = 64, data = new Uint8Array(W * H * 4);
+      const s = skyFor(kind), sun = RPRO_SUN, d = new THREE.Vector3();
+      const seaCol = typeof seaMat !== 'undefined' ? seaMat.color.clone().multiplyScalar(0.7) : new THREE.Color(0x1d4258);
+      const c = new THREE.Color();
+      for (let y = 0; y < H; y++) {
+        const lat = (0.5 - (y + 0.5) / H) * Math.PI;
+        for (let x = 0; x < W; x++) {
+          const lon = ((x + 0.5) / W) * Math.PI * 2 - Math.PI;
+          d.set(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+          const h = d.y;
+          if (h >= 0) {
+            c.copy(s.horizon).lerp(s.zenith, Math.pow(h, 0.5));
+            // Nubes como un velo parejo según la cobertura.
+            c.lerp(s.cloudCol, s.cloud * 0.35 * Math.min(1, h * 6));
+            const k = Math.max(0, d.dot(sun));
+            c.r += s.sun * (Math.pow(k, 18) * 0.32 + Math.pow(k, 4) * 0.08);
+            c.g += s.sun * (Math.pow(k, 18) * 0.26 + Math.pow(k, 4) * 0.07);
+            c.b += s.sun * (Math.pow(k, 18) * 0.19 + Math.pow(k, 4) * 0.06);
+          } else c.copy(s.horizon).lerp(seaCol, Math.min(1, -h * 6));
+          const o = (y * W + x) * 4;
+          data[o] = Math.min(255, c.r * 255); data[o + 1] = Math.min(255, c.g * 255); data[o + 2] = Math.min(255, c.b * 255); data[o + 3] = 255;
+        }
+      }
+      const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+      return tex;
+    }
+    function buildEnv(kind) {
+      if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer);
+      const tex = skyEquirect(kind);
+      const saved = renderer.render;
+      renderer.render = renderPro;
+      let rt;
+      try { rt = pmrem.fromEquirectangular(tex); } finally { renderer.render = saved; }
+      tex.dispose();
+      if (RPRO.env) RPRO.env.dispose();
+      RPRO.env = rt;
+      scene.environment = rt.texture;
+    }
+    // Intensidad del reflejo por tipo de material (el agua y el metal reflejan más).
+    function tuneEnv() {
+      const seen = new Set();
+      scene.traverse(o => {
+        if (!o.isMesh || o === skyDome) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (!m || seen.has(m) || !m.isMeshStandardMaterial || m.userData.envTuned) continue;
+          seen.add(m);
+          m.userData.envTuned = true;
+          m.envMapIntensity = m === (typeof seaMat !== 'undefined' ? seaMat : null) ? 1.3 : 0.35 + 0.55 * (m.metalness || 0);
+        }
+      });
+    }
+
+    // ---------- Postproceso ----------
+    const gradeShader = {
+      uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uSat: { value: 1.1 }, uContrast: { value: 1.04 }, uVignette: { value: 0.26 }, uWarm: { value: 0.012 }, uLift: { value: 0.0 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uExposure, uSat, uContrast, uVignette, uWarm, uLift; varying vec2 vUv;
+        void main() {
+          vec3 c = texture2D(tDiffuse, vUv).rgb;
+          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          c = mix(vec3(l), c, uSat);
+          c = (c - 0.5) * uContrast + 0.5 + uLift;
+          c += vec3(uWarm, uWarm * 0.4, -uWarm);
+          vec2 q = vUv - 0.5;
+          c *= 1.0 - uVignette * smoothstep(0.25, 0.85, dot(q, q) * 2.2);
+          gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+        }`
+    };
+    function postSize() {
+      const pr = renderer.getPixelRatio();
+      return { w: Math.max(1, Math.floor(window.innerWidth)), h: Math.max(1, Math.floor(window.innerHeight)), pr };
+    }
+    function buildPost(quality) {
+      disposePost();
+      if (quality === 'basica') return;
+      const { w, h, pr } = postSize();
+      const isGL2 = renderer.capabilities.isWebGL2;
+      const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: isGL2 ? THREE.HalfFloatType : THREE.UnsignedByteType };
+      const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, opts);
+      const composer = new THREE.EffectComposer(renderer, rt);
+      composer.setPixelRatio(pr);
+      composer.setSize(w, h);
+      const P = {};
+      // El SSAO de pantalla dejaba halos y bordes fantasma alrededor de barandas y del arma:
+      // en ultra se lo reemplaza por más resolución (nitidez) y sombras más finas.
+      P.render = new THREE.RenderPass(scene, camera);
+      composer.addPass(P.render);
+      P.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w * pr, h * pr), 0.22, 0.2, 0.985);
+      composer.addPass(P.bloom);
+      P.grade = new THREE.ShaderPass(gradeShader);
+      composer.addPass(P.grade);
+      {
+        P.fxaa = new THREE.ShaderPass(THREE.FXAAShader);
+        P.fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr));
+        composer.addPass(P.fxaa);
+      }
+      RPRO.composer = composer;
+      RPRO.passes = P;
+    }
+    function disposePost() {
+      const c = RPRO.composer;
+      if (!c) return;
+      for (const p of c.passes) { p.dispose?.(); }
+      c.renderTarget1?.dispose(); c.renderTarget2?.dispose();
+      RPRO.composer = null; RPRO.passes = {};
+    }
+    function resizePost() {
+      if (!RPRO.composer) return;
+      const { w, h, pr } = postSize();
+      RPRO.composer.setPixelRatio(pr);
+      RPRO.composer.setSize(w, h);
+      RPRO.passes.ssao?.setSize(w * pr, h * pr);
+      RPRO.passes.fxaa?.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr));
+    }
+    const setSizePro = renderer.setSize.bind(renderer);
+    renderer.setSize = function (...a) { setSizePro(...a); resizePost(); };
+    const setPRPro = renderer.setPixelRatio;
+    renderer.setPixelRatio = function (r) { setPRPro.call(renderer, r); resizePost(); };
+
+    // El dibujo principal pasa por la cadena de postproceso.
+    const renderPro = renderer.render;
+    renderer.render = function (s, c) {
+      if (!RPRO.composer || RPRO.busy || s !== scene || c !== camera) return renderPro.call(this, s, c);
+      RPRO.busy = true;
+      // Las capturas (imagen congelada del flash y foto de la mejor baja) se toman con la imagen terminada.
+      const wantGhost = typeof FLASH !== 'undefined' && FLASH.capture;
+      if (wantGhost) FLASH.capture = false;
+      const shot = typeof pendingShot !== 'undefined' ? pendingShot : null;
+      if (shot) pendingShot = null;
+      try { RPRO.composer.render(); } finally { RPRO.busy = false; }
+      try {
+        if (wantGhost) ghost.src = renderer.domElement.toDataURL('image/jpeg', 0.55);
+        if (shot) bestShot = { ...shot, url: renderer.domElement.toDataURL('image/jpeg', 0.6) };
+      } catch {}
+    };
+
+    // La oclusión guarda y "restaura" la visibilidad de todo; con las luces virtuales del
+    // grupo de rendimiento (que siempre dicen invisible) las dejaba apagadas para siempre.
+    THREE.SSAOPass.prototype.restoreVisibility = function () {
+      const cache = this._visibilityCache;
+      this.scene.traverse(o => { if (!o.userData?.perfVirt && cache.has(o)) o.visible = cache.get(o); });
+      cache.clear();
+    };
+
+    // ---------- Calidad: elegir, guardar y bajar sola ----------
+    function defaultQuality() {
+      const mobile = (typeof MOVIL !== 'undefined' && MOVIL.on) || matchMedia('(pointer: coarse)').matches;
+      return mobile ? 'basica' : 'ultra';
+    }
+    function setQuality(q, save = true, quiet = false) {
+      if (!['ultra', 'alta', 'basica'].includes(q)) q = 'alta';
+      RPRO.quality = q;
+      if (RPRO.ready) buildPost(q);
+      if (save) try { localStorage.setItem('obt-calidad', q); } catch {}
+      drawQualityRow();
+      if (!quiet) showToast('🎨 Calidad de imagen: ' + ({ ultra: 'Ultra', alta: 'Alta', basica: 'Básica' })[q]);
+    }
+    try { RPRO.quality = localStorage.getItem('obt-calidad') || defaultQuality(); } catch { RPRO.quality = defaultQuality(); }
+    // Fila en el panel de Gráficos.
+    const qualitySet = document.createElement('fieldset');
+    qualitySet.innerHTML = '<legend>Calidad de imagen</legend><div class="choices"><button type="button" data-calidad="ultra">Ultra</button><button type="button" data-calidad="alta">Alta</button><button type="button" data-calidad="basica">Básica</button></div><p class="hint">Ultra suma sombras más finas; Básica es para celulares.</p>';
+    document.getElementById('graphicsPanel')?.querySelector('fieldset')?.after(qualitySet);
+    qualitySet.addEventListener('click', e => { const b = e.target.closest('[data-calidad]'); if (b) setQuality(b.dataset.calidad); });
+    function drawQualityRow() { for (const b of qualitySet.querySelectorAll('[data-calidad]')) b.classList.toggle('on', b.dataset.calidad === RPRO.quality); }
+    drawQualityRow();
+
+    frameHooks.push(dt => {
+      // Arranca cuando el buque está armado (para no compilar dos veces).
+      if (!RPRO.ready) {
+        if (!(cadActive && cadBuilt && typeof MAP !== 'undefined' && MAP.railed)) return;
+        RPRO.ready = true;
+        applySky(weatherKind());
+        if (!RPRO_SKIP.includes('env')) buildEnv(weatherKind());
+        RPRO.envKey = weatherKind();
+        if (!RPRO_SKIP.includes('tune')) tuneEnv();
+        if (!RPRO_SKIP.includes('post')) buildPost(RPRO.quality);
+      }
+      if (renderer.getPixelRatio() !== RPRO.lastPR) { RPRO.lastPR = renderer.getPixelRatio(); resizePost(); }
+      skyDome.position.copy(camera.getWorldPosition(new THREE.Vector3()));
+      skyUniforms.uTime.value += dt;
+      skyUniforms.uHorizon.value.copy(scene.fog.color);
+      const kind = weatherKind();
+      if (kind !== RPRO.envKey) { RPRO.envKey = kind; applySky(kind); if (!RPRO_SKIP.includes('env')) buildEnv(kind); }
+      if ((RPRO.frames++ % 120) === 0 && !RPRO_SKIP.includes('tune')) tuneEnv();
+      // Si no llega a 38 cuadros por segundo un buen rato, baja un escalón (no se guarda).
+      if (!window.__virtual && typeof PERF !== 'undefined' && PERF.fps) {
+        if (PERF.fps < 38 && PERF.dyn <= 0.7 && RPRO.quality !== 'basica') RPRO.low += dt; else RPRO.low = Math.max(0, RPRO.low - dt);
+        if (RPRO.low > 4) {
+          RPRO.low = 0;
+          const next = RPRO.quality === 'ultra' ? 'alta' : 'basica';
+          setQuality(next, false, true);
+          showToast('🎨 Bajé la calidad a ' + (next === 'alta' ? 'Alta' : 'Básica') + ' para que vaya fluido (☰ → Gráficos).');
+        }
+      }
+    });
+
+    function renderProDebugState() {
+      return { ready: RPRO.ready, quality: RPRO.quality, passes: RPRO.composer ? RPRO.composer.passes.map(p => p.constructor.name) : [], env: Boolean(scene.environment), sky: skyDome.visible, envKey: RPRO.envKey };
+    }
+    // ===================== 47 · Ajustes de juego y voz por cercanía =====================
+    // · Granadas: la misma explosión escandalosa, pero con menos daño.
+    // · Bots un 22 % más lentos en el shooter.
+    // · Bombas de achique sólo automáticas: no hay estaciones para prenderlas ni botones.
+    // · Sin menú de gestos (saludo, baile, gg) ni sus teclas.
+    // · Voz por cercanía a la vista: botón 🎙️ en el HUD y en el celular, tecla N; las
+    //   voces se oyen en 3D, se apagan con la distancia (35 m) y suenan tapadas detrás de paredes.
+
+    // ---------- Granadas: menos daño ----------
+    NADE_TYPES.frag.dmg = 120;
+    NADE_TYPES.semtex.dmg = 140;
+    // Una semtex pegada encima sigue siendo letal para casi todos, pero no instantánea para los tanques.
+    const damageNpcByNade = damageNpcBy;
+    damageNpcBy = function (npc, dmg, dir) { damageNpcByNade(npc, dmg >= 999 ? 165 : dmg, dir); };
+
+    // ---------- Bots más lentos ----------
+    const stepNpcTowardSlow = stepNpcToward;
+    stepNpcToward = function (npc, tx, tz, speed, dt) {
+      return stepNpcTowardSlow(npc, tx, tz, krMoveOn() ? speed * 0.78 : speed, dt);
+    };
+
+    // ---------- Bombas: sólo automáticas ----------
+    SINK.auto = true;
+    function dropPumpStations() {
+      for (let i = onboardStations.length - 1; i >= 0; i--) {
+        const s = onboardStations[i];
+        if (s.extraPump || /^Bomba de achique/.test(s.label || '')) onboardStations.splice(i, 1);
+      }
+    }
+    dropPumpStations();
+    let pumpStationsGone = false;
+    frameHooks.push(() => {
+      // Las bombas extra se arman en el primer cuadro con el CAD: se sacan sus estaciones después.
+      if (!pumpStationsGone && typeof extraPumps !== 'undefined' && extraPumps.length) { pumpStationsGone = true; dropPumpStations(); }
+    });
+    // En el panel de averías la bomba se muestra como automática, sin botón.
+    const drawDamagePanelAuto = drawDamagePanel;
+    drawDamagePanel = function () {
+      drawDamagePanelAuto();
+      for (const b of document.querySelectorAll('#damageRows button')) {
+        if (!/bomba|Bombear/i.test(b.textContent)) continue;
+        const tag = document.createElement('span');
+        tag.className = 'pump-auto';
+        tag.textContent = b.textContent.includes('Detener') ? '💧 Achicando (auto)' : 'Auto';
+        b.replaceWith(tag);
+      }
+    };
+
+    // ---------- Sin gestos ----------
+    document.addEventListener('keydown', e => {
+      if (!['KeyY', 'KeyH', 'KeyJ'].includes(e.code) || state.chatting) return;
+      e.stopImmediatePropagation();
+    }, true);
+    for (const b of document.querySelectorAll('#touchUI .tmore button[data-key=KeyY], #touchUI .tmore button[data-key=KeyH], #touchUI .tmore button[data-key=KeyJ]')) b.remove();
+    if (typeof emote !== 'undefined') emote.id = 0;
+
+    // ---------- Voz por cercanía ----------
+    const VOZ = { range: 35, muffled: new Map() };
+    // Botón en el HUD (el de la barra queda escondido en el modo shooter) y en el celular.
+    const hudVoice = document.createElement('button');
+    hudVoice.type = 'button';
+    hudVoice.id = 'hudVoice';
+    hudVoice.hidden = true;
+    hudVoice.title = 'Voz por cercanía (N)';
+    document.body.append(hudVoice);
+    const touchVoice = document.createElement('button');
+    touchVoice.className = 'tb tb-voice';
+    touchVoice.setAttribute('aria-label', 'Voz por cercanía');
+    touchVoice.hidden = true;
+    touchUI.append(touchVoice);
+    const toggleVoice = () => (VOICE.on ? voiceOff() : voiceOn());
+    hudVoice.addEventListener('click', e => { e.stopPropagation(); toggleVoice(); });
+    touchVoice.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggleVoice(); });
+    document.addEventListener('keydown', e => {
+      if (e.code !== 'KeyN' || e.repeat || state.chatting || state.isModalOpen) return;
+      if (!(typeof mp !== 'undefined' && mp.active)) return;
+      e.stopImmediatePropagation();
+      toggleVoice();
+    }, true);
+    // Cada voz pasa por un filtro: detrás de una pared suena tapada y más baja.
+    const attachVoiceProx = attachVoice;
+    attachVoice = function (netId, stream) {
+      attachVoiceProx(netId, stream);
+      const v = VOICE.remotes.get(netId);
+      if (!v || v.lowpass || !SoundFX.ctx) return;
+      const ctx = SoundFX.ctx;
+      v.lowpass = ctx.createBiquadFilter();
+      v.lowpass.type = 'lowpass';
+      v.lowpass.frequency.value = 16000;
+      try { v.panner.disconnect(); } catch {}
+      v.panner.connect(v.lowpass).connect(v.gain);
+      v.panner.distanceModel = 'linear';
+      v.panner.refDistance = 2.5;
+      v.panner.maxDistance = VOZ.range;
+      v.panner.rolloffFactor = 1;
+    };
+    frameHooks.push(() => {
+      const online = typeof mp !== 'undefined' && mp.active;
+      const on = online && VOICE.on;
+      const talking = on && VOICE.level > 0.04;
+      const label = on ? (talking ? '🎙️ Hablando' : '🎙️ Voz') : '🔇 Voz';
+      if (hudVoice.hidden === online) hudVoice.hidden = !online;
+      if (hudVoice.textContent !== label) hudVoice.textContent = label;
+      hudVoice.classList.toggle('on', on);
+      hudVoice.classList.toggle('talking', talking);
+      const tl = on ? '🎙️' : '🔇';
+      if (touchVoice.hidden === online) touchVoice.hidden = !online;
+      if (touchVoice.textContent !== tl) touchVoice.textContent = tl;
+      touchVoice.classList.toggle('on', on);
+      if (!on) return;
+      // Paredes entre vos y quien habla: filtro y volumen más bajo.
+      const me = state.pos;
+      for (const [netId, v] of VOICE.remotes) {
+        const remote = mp.players.get(netId);
+        if (!remote || !v.lowpass) continue;
+        const head = remote.mesh.position.clone().add(new THREE.Vector3(0, 1.6, 0));
+        const dir = head.clone().sub(me);
+        const d = dir.length();
+        let blocked = false;
+        if (d > 0.5 && d < VOZ.range) { const hit = getFirstWallHitDistance(me, dir.normalize(), d); blocked = Boolean(hit.point && hit.dist < d - 0.4); }
+        const want = blocked ? 900 : 16000;
+        v.lowpass.frequency.value += (want - v.lowpass.frequency.value) * 0.15;
+        v.gain.gain.value = d >= VOZ.range ? 0 : (remote.alive ? 1.4 : 0.6) * (blocked ? 0.55 : 1);
+      }
+    });
+
+    function voiceDebugState() {
+      return { hud: !hudVoice.hidden, touch: !touchVoice.hidden, on: VOICE.on, range: VOZ.range, emoteButtons: document.querySelectorAll('#touchUI .tmore button[data-key=KeyY]').length, pumpStations: onboardStations.filter(s => /^Bomba de achique/.test(s.label || '')).length, frag: NADE_TYPES.frag.dmg };
+    }
+    // ===================== 48 · Giroscopio =====================
+    // Antes se tomaban dos ejes fijos del teléfono: si lo tenías un poco inclinado hacia atrás
+    // (como se agarra para jugar), girar el cuerpo se mezclaba con el otro eje y la mira se
+    // iba en diagonal. Ahora:
+    // · El giro horizontal es alrededor de la vertical REAL (la da la gravedad), así que da
+    //   igual cómo inclines el teléfono.
+    // · El cabeceo es alrededor del eje horizontal de la pantalla, con la pantalla vertical,
+    //   horizontal a izquierda o a derecha.
+    // · Modos: apagado, siempre, o sólo al apuntar (🎯). Sensibilidad de 0,5× a 3×.
+    //   Invertir horizontal y vertical por separado. Zona muerta para que no derive quieto.
+    const GYRO = { mode: 'off', sens: 1.4, invX: false, invY: false, up: new THREE.Vector3(0, 0, 1), hasGravity: false, last: 0, angleOverride: null, applied: 0 };
+    try { Object.assign(GYRO, JSON.parse(localStorage.getItem('obt-giro') || '{}')); } catch {}
+    if (AIM.gyro) { GYRO.mode = 'always'; GYRO.invX = AIM.gyro === 2; }
+    AIM.gyro = 0; // el manejo viejo queda apagado
+    const saveGyro = () => { try { localStorage.setItem('obt-giro', JSON.stringify({ mode: GYRO.mode, sens: GYRO.sens, invX: GYRO.invX, invY: GYRO.invY })); } catch {} };
+
+    function gyroScreenAngle() {
+      if (GYRO.angleOverride !== null) return GYRO.angleOverride;
+      const a = screen.orientation?.angle ?? window.orientation ?? 0;
+      return ((a % 360) + 360) % 360;
+    }
+    const gyroW = new THREE.Vector3(), gyroG = new THREE.Vector3(), gyroRight = new THREE.Vector3();
+    // Aplica un paso de giro. rot: grados/s {alpha, beta, gamma}; grav: m/s² con gravedad {x, y, z}.
+    function gyroStep(rot, grav, dt) {
+      if (GYRO.mode === 'off' || !rot) return false;
+      if (GYRO.mode === 'aim' && !(kr.aiming || kr.ads > 0.5)) return false;
+      // Velocidad angular en el marco del teléfono (x = derecha del teléfono parado, y = arriba, z = hacia vos).
+      gyroW.set(rot.beta || 0, rot.gamma || 0, rot.alpha || 0).multiplyScalar(Math.PI / 180);
+      // La vertical real sale de la gravedad (filtrada para que no tiemble con los movimientos).
+      if (grav && Number.isFinite(grav.x) && (grav.x || grav.y || grav.z)) {
+        // iOS informa la gravedad con el signo opuesto a Android.
+        const iosFlip = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? -1 : 1;
+        gyroG.set(grav.x, grav.y, grav.z).multiplyScalar(GYRO.flipGravity ?? iosFlip);
+        if (gyroG.lengthSq() > 1) {
+          gyroG.normalize();
+          // Si el teléfono cambió mucho de posición (por ejemplo, lo diste vuelta), se toma la nueva vertical de una.
+          const snap = !GYRO.hasGravity || GYRO.up.dot(gyroG) < 0.5;
+          GYRO.up.lerp(gyroG, snap ? 1 : 0.15).normalize();
+          GYRO.hasGravity = true;
+        }
+      }
+      const a = gyroScreenAngle() * Math.PI / 180;
+      gyroRight.set(Math.cos(a), -Math.sin(a), 0);
+      let yawRate, pitchRate;
+      if (GYRO.hasGravity) {
+        yawRate = gyroW.dot(GYRO.up);
+        // El eje derecho de la pantalla, sin la parte vertical (para no mezclar con el giro).
+        const r = gyroRight.clone().addScaledVector(GYRO.up, -gyroRight.dot(GYRO.up));
+        pitchRate = r.lengthSq() > 1e-4 ? gyroW.dot(r.normalize()) : 0;
+      } else {
+        // Sin gravedad (algunos equipos): con el teléfono acostado, el eje vertical es el "arriba" de la pantalla.
+        const upScreen = new THREE.Vector3(Math.sin(a), Math.cos(a), 0);
+        yawRate = gyroW.dot(upScreen);
+        pitchRate = gyroW.dot(gyroRight);
+      }
+      const dead = 0.025; // rad/s
+      const shape = v => Math.abs(v) < dead ? 0 : v - Math.sign(v) * dead;
+      const k = GYRO.sens * (kr.ads > 0.5 ? 0.65 : 1) * Math.min(dt, 0.1);
+      const dy = shape(yawRate) * k * (GYRO.invX ? -1 : 1);
+      const dp = shape(pitchRate) * k * (GYRO.invY ? -1 : 1);
+      state.yaw += dy;
+      state.pitch = THREE.MathUtils.clamp(state.pitch + dp, -1.42, 1.42);
+      GYRO.applied += Math.abs(dy) + Math.abs(dp);
+      return true;
+    }
+    window.addEventListener('devicemotion', e => {
+      if (!MOVIL.on || !krMoveOn() || state.isModalOpen || !e.rotationRate) return;
+      const now = performance.now();
+      const dt = e.interval ? (e.interval > 1 ? e.interval / 1000 : e.interval) : (GYRO.last ? (now - GYRO.last) / 1000 : 0.016);
+      GYRO.last = now;
+      gyroStep(e.rotationRate, e.accelerationIncludingGravity, dt);
+    });
+    async function gyroPermission() {
+      const D = window.DeviceMotionEvent;
+      if (D && typeof D.requestPermission === 'function') {
+        try { if ((await D.requestPermission()) !== 'granted') throw new Error('denied'); }
+        catch { GYRO.mode = 'off'; saveGyro(); drawGyroRow(); showToast('El teléfono no dio permiso para el giroscopio.'); }
+      }
+    }
+
+    // ---------- Opciones en ⋯ → Mira ----------
+    aimRow.querySelector('[data-o=gyro]')?.remove();
+    aimRow.style.gridTemplateColumns = 'repeat(2, 1fr)';
+    drawAimRow = function () {
+      aimRow.querySelector('[data-o=auto]').innerHTML = '🤖<small>Disparo auto: ' + (AIM.auto ? 'sí' : 'no') + '</small>';
+      aimRow.querySelector('[data-o=assist]').innerHTML = '🧲<small>Ayuda de mira: ' + (AIM.assist ? 'sí' : 'no') + '</small>';
+    };
+    const gyroRow = document.createElement('div');
+    gyroRow.className = 'taim tgyro';
+    gyroRow.innerHTML = '<button data-g="mode"></button><button data-g="sens"></button><button data-g="invX"></button><button data-g="invY"></button>';
+    aimRow.after(gyroRow);
+    const SENS = [0.5, 0.75, 1, 1.4, 2, 3];
+    function drawGyroRow() {
+      gyroRow.querySelector('[data-g=mode]').innerHTML = '📐<small>Giroscopio: ' + ({ off: 'no', always: 'siempre', aim: 'al apuntar' })[GYRO.mode] + '</small>';
+      gyroRow.querySelector('[data-g=sens]').innerHTML = '🎚️<small>Sensibilidad ' + String(GYRO.sens).replace('.', ',') + '×</small>';
+      gyroRow.querySelector('[data-g=invX]').innerHTML = '↔️<small>Invertir horizontal: ' + (GYRO.invX ? 'sí' : 'no') + '</small>';
+      gyroRow.querySelector('[data-g=invY]').innerHTML = '↕️<small>Invertir vertical: ' + (GYRO.invY ? 'sí' : 'no') + '</small>';
+      gyroRow.classList.toggle('off', GYRO.mode === 'off');
+    }
+    drawGyroRow();
+    gyroRow.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const g = b.dataset.g;
+      if (g === 'mode') {
+        GYRO.mode = ({ off: 'always', always: 'aim', aim: 'off' })[GYRO.mode];
+        if (GYRO.mode !== 'off') gyroPermission();
+        showToast(GYRO.mode === 'off' ? '📐 Giroscopio apagado' : GYRO.mode === 'always' ? '📐 Giroscopio: moviendo el teléfono apuntás' : '📐 Giroscopio sólo mientras apuntás con 🎯');
+      } else if (g === 'sens') GYRO.sens = SENS[(SENS.indexOf(GYRO.sens) + 1) % SENS.length] ?? 1.4;
+      else GYRO[g] = !GYRO[g];
+      saveGyro();
+      drawGyroRow();
+    });
+    // El menú ⋯ no se cierra al tocar estas opciones.
+    gyroRow.addEventListener('pointerdown', e => e.stopPropagation());
+
+    function gyroDebugState() { return { mode: GYRO.mode, sens: GYRO.sens, invX: GYRO.invX, invY: GYRO.invY, gravity: GYRO.hasGravity, up: GYRO.up.toArray().map(v => +v.toFixed(2)), applied: +GYRO.applied.toFixed(3) }; }
+    // ===================== 49 · Más luz y pantalla limpia =====================
+    // · Más luz en general: más luz ambiente del cielo (lo que ilumina los interiores y
+    //   las caras a la sombra), un poco más de sol, más exposición y más reflejo del cielo.
+    //   De noche se respeta la oscuridad (la noche guarda y repone sus propios valores).
+    // · En el shooter no hay textos en pantalla salvo la acción disponible ("E · …"):
+    //   sin avisos, sin el nombre del lugar, sin el cartel de protección al aparecer, sin
+    //   las ayudas de teclas del arma y sin los globos de texto de los bots.
+    const LUZ = { hemi: 1.18, sun: 1.5, exposure: 1.14, envBase: 0.55, applied: false };
+    function applyLight() {
+      if (typeof NIGHT !== 'undefined' && NIGHT.on) return;
+      hemiLight.intensity = LUZ.hemi;
+      sunLight.intensity = LUZ.sun;
+      renderer.toneMappingExposure = LUZ.exposure;
+      hemiLight.groundColor.setHex(0x4a5668); // el rebote del piso, menos negro
+      LUZ.applied = true;
+    }
+    applyLight();
+    // Los reflejos del cielo también suman luz ambiente.
+    const tuneEnvLight = tuneEnv;
+    tuneEnv = function () {
+      tuneEnvLight();
+      const seen = new Set();
+      scene.traverse(o => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (!m || seen.has(m) || !m.isMeshStandardMaterial || m.userData.envLight) continue;
+          seen.add(m);
+          m.userData.envLight = true;
+          if (m !== (typeof seaMat !== 'undefined' ? seaMat : null)) m.envMapIntensity = LUZ.envBase + 0.45 * (m.metalness || 0);
+        }
+      });
+    };
+    // Al volver de la noche (o al cambiar el clima), la luz vuelve a estos valores.
+    let luzNight = false;
+    frameHooks.push(() => {
+      const night = typeof NIGHT !== 'undefined' && NIGHT.on;
+      if (luzNight && !night) applyLight();
+      luzNight = night;
+    });
+
+    // ---------- Pantalla limpia en el shooter ----------
+    const placeChip = document.getElementById('locationLabel')?.closest('.glass');
+    if (placeChip) placeChip.dataset.krHide = '1';
+    document.getElementById('swordStatus')?.setAttribute('data-kr-hide', '1');
+    const showToastClean = showToast;
+    showToast = function (msg) {
+      if (krMoveOn() && !state.isModalOpen) return;
+      showToastClean(msg);
+    };
+    const shoutClean = shout;
+    shout = function (npc, kind) { if (krMoveOn()) return; shoutClean(npc, kind); };
+    frameHooks.push(() => {
+      const on = krMoveOn();
+      if ((document.body.dataset.krClean === 'on') !== on) document.body.dataset.krClean = on ? 'on' : 'off';
+    });
+
+    function lightDebugState() {
+      return { hemi: hemiLight.intensity, sun: sunLight.intensity, exposure: renderer.toneMappingExposure, clean: document.body.dataset.krClean, chipHidden: placeChip ? getComputedStyle(placeChip).display === 'none' : null };
+    }
+
+    // ---------- Escalas desde el agua ----------
+    // En una bodega con agua se nada y nunca se "pisa" el piso, así que la escala no te
+    // agarraba y quedabas atrapado. Ahora, nadando, te agarrás a la altura en la que estés.
+    const grabCadLadderSwim = grabCadLadder;
+    grabCadLadder = function (ladder, fromTop) {
+      if (fromTop || state.onGround || !state.swimming) return grabCadLadderSwim(ladder, fromTop);
+      const feet = state.pos.y - SHIP.eyeHeight;
+      const hx = state.pos.x - ladder.center.x, hz = state.pos.z - ladder.center.z;
+      if (Math.hypot(hx, hz) > 1.8 || feet < ladder.low.y - 0.8 || feet > ladder.high.y) return;
+      // Se arma la trepada desde el descanso de abajo y se arranca a la altura actual.
+      const saved = state.pos.clone();
+      state.pos.set(ladder.low.x, ladder.low.y + SHIP.eyeHeight, ladder.low.z);
+      state.onGround = true;
+      grabCadLadderSwim(ladder, false);
+      if (!climbing) { state.pos.copy(saved); state.onGround = false; return; }
+      const rise = THREE.MathUtils.clamp(feet - ladder.low.y, 0, climbing.rungEnd - climbing.rungStart);
+      climbing.distance = climbing.rungStart + rise;
+      climbing.auto = 1;
+      climbing.fromWater = true;
+      state.swimming = false;
+    };
+    // ===================== 50 · Bodegas como zona de juego =====================
+    // En las dos bodegas: montículos de grano (se suben caminando, como en el prototipo, y
+    // el corazón frena las balas), montacargas y pallets con bolsas para cubrirse, luces de
+    // bodega y lugares de aparición. Se deja libre el pie de cada escala.
+    const HOLD = { piles: [], built: false, props: 0, lights: 0, spots: 0 };
+    const holdMats = {
+      grain: new THREE.MeshStandardMaterial({ color: 0xcfae6e, map: TEX.grainBulk, roughness: 0.93, metalness: 0.02 }),
+      yellow: new THREE.MeshStandardMaterial({ color: 0xe3a51b, roughness: 0.55, metalness: 0.25 }),
+      dark: new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.7, metalness: 0.4 }),
+      steel: new THREE.MeshStandardMaterial({ color: 0x8a9199, roughness: 0.4, metalness: 0.85 }),
+      tyre: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.95 }),
+      wood: new THREE.MeshStandardMaterial({ color: 0x9a6b3c, roughness: 0.85 }),
+      bag: new THREE.MeshStandardMaterial({ color: 0xd8ccb0, roughness: 0.95 }),
+      bag2: new THREE.MeshStandardMaterial({ color: 0xc2b28e, roughness: 0.95 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0x9fc3d6, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.35 })
+    };
+    function holdBox(w, h, d, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; }
+    function holdWall(minX, maxX, minY, maxY, minZ, maxZ, label) {
+      const c = { minX, maxX, minY, maxY, minZ, maxZ, label };
+      cad.walls.push(c);
+      return c;
+    }
+
+    // ---------- Montículo de grano ----------
+    function grainMound(cx, cz, baseY, r, h) {
+      const geo = new THREE.ConeGeometry(r, h, 36, 6);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        if (Math.hypot(vx, vz) > 0.3 && vy < h * 0.4) pos.setY(i, vy + Math.sin(vx * 1.3 + vz * 0.9) * 0.08 + Math.cos(vz * 1.6) * 0.06);
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, holdMats.grain);
+      mesh.position.set(cx, baseY + h / 2, cz);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.userData.inspect = { title: 'Pilón de grano', spec: 'Carga a granel · se puede subir', layer: 'CARGA' };
+      cadGroup.add(mesh);
+      const pile = { cx, cz, baseY, radius: r, height: h };
+      HOLD.piles.push(pile);
+      // Corazón del montículo: frena balas sin trabar a quien camina por encima.
+      const a = r * 0.22, top = baseY + h * (1 - a * Math.SQRT2 / r) - 0.1;
+      holdWall(cx - a, cx + a, baseY, top, cz - a, cz + a, 'Pilón de grano');
+    }
+
+    // ---------- Montacargas ----------
+    function forklift(x, z, baseY, yaw) {
+      const g = new THREE.Group();
+      g.add(holdBox(1.15, 0.75, 2.1, holdMats.yellow, 0, 0.62, 0));            // chasis
+      g.add(holdBox(1.18, 0.6, 0.55, holdMats.dark, 0, 0.75, 0.82));          // contrapeso
+      for (const [sx, sz] of [[-0.62, -0.62], [0.62, -0.62], [-0.62, 0.68], [0.62, 0.68]]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.22, 16).rotateZ(Math.PI / 2), holdMats.tyre);
+        w.position.set(sx, 0.27, sz); w.castShadow = true; g.add(w);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.24, 10).rotateZ(Math.PI / 2), holdMats.steel); hub.position.set(sx, 0.27, sz); g.add(hub);
+      }
+      // Jaula de protección y techo.
+      for (const [sx, sz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.55], [0.5, 0.55]]) g.add(holdBox(0.06, 1.25, 0.06, holdMats.dark, sx, 1.62, sz));
+      g.add(holdBox(1.1, 0.06, 0.95, holdMats.dark, 0, 2.26, 0.12));
+      g.add(holdBox(0.5, 0.12, 0.45, holdMats.dark, 0, 1.08, 0.3));             // asiento
+      g.add(holdBox(0.45, 0.45, 0.08, holdMats.dark, 0, 1.3, 0.52));
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 6, 16), holdMats.dark); wheel.position.set(0, 1.35, -0.2); wheel.rotation.x = -1.1; g.add(wheel);
+      // Mástil, carro y uñas.
+      for (const sx of [-0.32, 0.32]) g.add(holdBox(0.09, 2.3, 0.12, holdMats.steel, sx, 1.4, -1.12));
+      g.add(holdBox(0.75, 0.08, 0.1, holdMats.steel, 0, 2.5, -1.12));
+      g.add(holdBox(0.8, 0.45, 0.06, holdMats.dark, 0, 0.55, -1.2));
+      for (const sx of [-0.25, 0.25]) g.add(holdBox(0.1, 0.05, 1.05, holdMats.steel, sx, 0.33, -1.72));
+      // Un pallet con bolsas sobre las uñas.
+      g.add(holdBox(1.0, 0.12, 1.0, holdMats.wood, 0, 0.42, -1.72));
+      for (let i = 0; i < 6; i++) g.add(holdBox(0.46, 0.2, 0.3, i % 2 ? holdMats.bag : holdMats.bag2, (i % 2 ? 0.24 : -0.24), 0.58 + Math.floor(i / 2) * 0.2, -1.72 + (i % 3 - 1) * 0.02));
+      g.add(holdBox(0.06, 0.06, 0.06, new THREE.MeshBasicMaterial({ color: 0xffa500 }), 0, 2.33, 0.55)); // baliza
+      g.position.set(x, baseY, z);
+      g.rotation.y = yaw;
+      g.name = 'Montacargas';
+      cadGroup.add(g);
+      // Choque: cuerpo + uñas con la carga (cubre como una pared baja).
+      // (rectángulo del vehículo con la carga, girado con el montacargas)
+      const cs = Math.cos(yaw), sn = Math.sin(yaw);
+      const xs = [], zs = [];
+      for (const [lx, lz] of [[-0.6, -2.2], [0.6, -2.2], [0.6, 1.05], [-0.6, 1.05]]) { xs.push(x + lx * cs + lz * sn); zs.push(z - lx * sn + lz * cs); }
+      holdWall(Math.min(...xs), Math.max(...xs), baseY, baseY + 1.35, Math.min(...zs), Math.max(...zs), 'Montacargas');
+      HOLD.props++;
+    }
+
+    // ---------- Pallets con bolsas ----------
+    function bagStack(x, z, baseY, rows) {
+      const g = new THREE.Group();
+      g.add(holdBox(1.25, 0.14, 1.05, holdMats.wood, 0, 0.07, 0));
+      for (let r = 0; r < rows; r++) for (let i = 0; i < 4; i++) {
+        const bag = holdBox(0.58, 0.22, 0.48, (i + r) % 2 ? holdMats.bag : holdMats.bag2, (i % 2 ? 0.3 : -0.3), 0.25 + r * 0.22, (i < 2 ? -0.25 : 0.25));
+        bag.rotation.y = (Math.random() - 0.5) * 0.15;
+        bag.scale.set(1, 1, 1);
+        g.add(bag);
+      }
+      g.position.set(x, baseY, z);
+      g.rotation.y = Math.random() * 0.4 - 0.2;
+      cadGroup.add(g);
+      holdWall(x - 0.62, x + 0.62, baseY, baseY + 0.14 + rows * 0.22, z - 0.52, z + 0.52, 'Bolsas de grano');
+      HOLD.props++;
+    }
+
+    function holdLamp(x, y, z) {
+      const lamp = new THREE.PointLight(0xffe6b0, 0.75, 22, 1.4);
+      lamp.position.set(x, y, z);
+      cadGroup.add(lamp);
+      const fixture = holdBox(0.5, 0.12, 0.5, new THREE.MeshBasicMaterial({ color: 0xfff3c4 }), x, y + 0.15, z);
+      fixture.castShadow = false;
+      cadGroup.add(fixture);
+      HOLD.lights++;
+    }
+
+    function buildHolds() {
+      const floorY = SHIP.holdFloor;
+      const lows = cadLadders.map(l => l.low).filter(p => p.y < floorY + 1);
+      const clear = (x, z, r) => lows.every(p => Math.hypot(p.x - x, p.z - z) > r + 2.2);
+      const inBeam = (x, z, r) => Math.abs(z) + r < (typeof cadHalfBeam === 'function' ? cadHalfBeam(x, floorY + 1.2) : 8) - 0.6;
+      for (const id of ['bodega2', 'bodega1']) {
+        const c = compById(id);
+        if (!c) continue;
+        const len = c.x1 - c.x0;
+        // Montículos: dos o tres según el largo, alternando de banda.
+        const n = len > 45 ? 3 : 2;
+        for (let i = 0; i < n; i++) {
+          const x = c.x0 + len * (i + 0.5) / n, z = (i % 2 ? -1 : 1) * 2.2;
+          for (const r of [5.2, 4.4, 3.6]) {
+            if (clear(x, z, r) && inBeam(x, z, r * 0.6)) { grainMound(x, z, floorY, r, r * 0.46); break; }
+          }
+        }
+        // Montacargas y pallets entre los montículos.
+        const spots = [[0.15, 5.0, 0.4], [0.5, -5.2, Math.PI - 0.3], [0.85, 4.8, -0.5]];
+        for (const [t, z, yaw] of spots) { const x = c.x0 + len * t; if (clear(x, z, 1.6) && inBeam(x, z, 1.4)) forklift(x, z, floorY, yaw); }
+        for (const [t, z, rows] of [[0.3, -5.6, 5], [0.35, -4.2, 3], [0.62, 5.6, 6], [0.7, 3.9, 3], [0.08, -1.5, 4], [0.95, 1.2, 4]]) {
+          const x = c.x0 + len * t;
+          if (clear(x, z, 0.8) && inBeam(x, z, 0.8)) bagStack(x, z, floorY, rows);
+        }
+        for (const t of [0.2, 0.5, 0.8]) holdLamp(c.x0 + len * t, floorY + 8.2, 0);
+        // Lugares de aparición en la bodega (lejos de las escalas y fuera de los montículos).
+        for (const [t, z] of [[0.25, 0], [0.75, -1]]) {
+          const x = c.x0 + len * t;
+          if (HOLD.piles.some(p => Math.hypot(p.cx - x, p.cz - z) < p.radius + 0.8)) continue;
+          KR_SPOTS.push([x, floorY, z]);
+          HOLD.spots++;
+        }
+      }
+    }
+    // Los montículos se suman a los apoyos caminables del CAD (al volver al prototipo la lista se cambia).
+    frameHooks.push(() => {
+      if (!HOLD.built) {
+        if (!(cadActive && cadBuilt && typeof MAP !== 'undefined' && MAP.railed)) return;
+        HOLD.built = true;
+        buildHolds();
+      }
+      if (cadActive && HOLD.piles.length && !grainPiles.includes(HOLD.piles[0])) grainPiles.push(...HOLD.piles);
+    });
+
+    function holdDebugState() {
+      return { built: HOLD.built, piles: HOLD.piles.length, props: HOLD.props, lights: HOLD.lights, spots: HOLD.spots, walkable: cadActive && HOLD.piles.length ? grainPiles.includes(HOLD.piles[0]) : false };
+    }
+    // ===================== 51 · Cambio rápido de clase al morir =====================
+    // Al morir: cuenta regresiva de 4 s y, ahí mismo, una tira con todas las clases.
+    // Tocás (o cliqueás) una y reaparecés con esa; Q/E o ←/→ las recorren desde el teclado.
+    // La ronda sigue mientras tanto. Si no elegís nada, volvés con la misma.
+    const RESPAWN = { open: false, picks: 0 };
+    const strip = document.createElement('div');
+    strip.className = 'rs-classes';
+    respawn.querySelector('.rs-count').after(strip);
+    const hint = document.createElement('p');
+    hint.className = 'rs-hint';
+    hint.textContent = 'Elegí clase para la próxima vida · Q/E para recorrer';
+    strip.after(hint);
+    function drawStrip() {
+      strip.replaceChildren(...KR_CLASSES.map(cls => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'rs-class' + (cls.id === kr.classId ? ' on' : '');
+        b.dataset.id = cls.id;
+        b.innerHTML = '<b></b><small></small>';
+        b.firstChild.textContent = cls.name;
+        b.lastChild.textContent = cls.weapons.map(krWeaponName).join(' + ');
+        return b;
+      }));
+      strip.querySelector('.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    }
+    function pickClass(id) {
+      if (!KR_CLASSES.some(c => c.id === id)) return;
+      kr.classId = id;
+      try { localStorage.setItem('obt-krunker-clase', id); } catch {}
+      RESPAWN.picks++;
+      drawStrip();
+      respawn.querySelector('.rs-count').textContent = respawn.querySelector('.rs-count').textContent.replace(/·.*$/, '· ' + krClass().name);
+    }
+    strip.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.rs-class');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      pickClass(b.dataset.id);
+    });
+    document.addEventListener('keydown', e => {
+      if (respawn.hidden) return;
+      const dir = e.code === 'KeyE' || e.code === 'ArrowRight' ? 1 : e.code === 'KeyQ' || e.code === 'ArrowLeft' ? -1 : 0;
+      if (!dir) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const i = KR_CLASSES.findIndex(c => c.id === kr.classId);
+      pickClass(KR_CLASSES[(i + dir + KR_CLASSES.length) % KR_CLASSES.length].id);
+    }, true);
+    const openPickerRespawn = openClassPicker;
+    openClassPicker = function (options) {
+      if (options.title !== 'Caíste') return openPickerRespawn(options);
+      // Un segundo más de cuenta para poder elegir.
+      const play = options.onPlay;
+      openPickerRespawn({ ...options, onPlay: cls => { RESPAWN.open = false; play?.(krClass()); if (!MOVIL.on) requestCanvasPointerLock?.(); } });
+      RESPAWN.open = true;
+      drawStrip();
+      // El mouse queda libre para tocar una clase.
+      if (document.pointerLockElement) document.exitPointerLock();
+    };
+
+    function respawnDebugState() { return { open: !respawn.hidden, classes: strip.children.length, picked: kr.classId, picks: RESPAWN.picks }; }
+    // ===================== 52 · Muerto no se juega · mar con reflejos =====================
+    // · Mientras dura la killcam y la cuenta para reaparecer, el jugador queda quieto: no
+    //   camina, no dispara, no tira granadas, no usa nada y no se ve su arma.
+    // · El mar deja de ser facetado y refleja el cielo (con el mapa de entorno del módulo 46).
+    function playerDead() {
+      return (kr.active && kr.dead) || (typeof mp !== 'undefined' && mp.active && mp.dead);
+    }
+    const updatePlayerMovementDead = updatePlayerMovement;
+    updatePlayerMovement = function (frameTime) {
+      if (playerDead()) {
+        state.vel.x = 0; state.vel.z = 0;
+        if (state.vel.y > 0) state.vel.y = 0;
+        // Sin entrada, pero con gravedad (para no quedar flotando si moriste en el aire).
+        const saved = { ...keys };
+        for (const k of Object.keys(keys)) keys[k] = false;
+        try { updatePlayerMovementDead(frameTime); } finally { Object.assign(keys, saved); }
+        state.vel.x = 0; state.vel.z = 0;
+        return;
+      }
+      updatePlayerMovementDead(frameTime);
+    };
+    const krFireDead = krFire;
+    krFire = function () { if (playerDead()) { kr.trigger = false; return; } krFireDead(); };
+    const executeMeleeOrShotDead = executeMeleeOrShot;
+    executeMeleeOrShot = function (...a) { if (playerDead()) return; return executeMeleeOrShotDead(...a); };
+    const throwFlashDead = throwFlash;
+    throwFlash = function () { if (playerDead()) return; throwFlashDead(); };
+    // Nada de usar estaciones (E) ni ver el arma.
+    document.addEventListener('keydown', e => {
+      if (!playerDead()) return;
+      if (['KeyE', 'KeyF', 'KeyG', 'KeyV', 'KeyR', 'Space', 'KeyC', 'ControlLeft'].includes(e.code)) e.stopImmediatePropagation();
+    }, true);
+    frameHooks.push(() => {
+      const dead = playerDead();
+      if (dead) { kr.trigger = false; state.tommyFiring = false; state.isBlocking = false; kr.aiming = false; }
+      if ((document.body.dataset.dead === 'on') !== dead) document.body.dataset.dead = dead ? 'on' : 'off';
+    });
+
+    // El arma se dibuja sólo si estás vivo (el cuadro la vuelve a prender según la vista).
+    {
+      let vis = weaponRig.visible;
+      Object.defineProperty(weaponRig, 'visible', { get() { return vis && !playerDead(); }, set(v) { vis = v; }, configurable: true });
+    }
+
+    // ---------- Mar con reflejos ----------
+    if (typeof seaMat !== 'undefined') {
+      seaMat.flatShading = false;
+      seaMat.metalness = 0.0;
+      seaMat.needsUpdate = true;
+      seaMat.userData.envTuned = seaMat.userData.envLight = true;
+    }
+    // Las normales del mar se recalculan con las olas (antes eran facetas planas).
+    let seaNormalsT = 0;
+    frameHooks.push(dt => {
+      if (typeof seaGeo === 'undefined') return;
+      seaNormalsT -= dt;
+      if (seaNormalsT > 0) return;
+      seaNormalsT = 0.1;
+      seaGeo.computeVertexNormals();
+    });
+
+    function deadDebugState() { return { dead: playerDead(), gun: weaponRig.visible, sea: typeof seaMat !== 'undefined' ? [seaMat.flatShading, seaMat.roughness] : null }; }
+    // ===================== 53 · Bots más reales e independientes =====================
+    // Cada marinero tiene su manera: velocidad, ritmo de paso, cuánto se acerca y cada cuánto
+    // cambia de lado. Ya no saben siempre dónde estás: patrullan su zona hasta que te ven
+    // (de frente, con la línea libre) o te oyen disparar cerca; cuando te pierden de vista
+    // van a donde te vieron por última vez y después vuelven a patrullar hacia tu zona.
+    // Giran de a poco (no de golpe), las piernas sólo se mueven si caminan y al ritmo de la
+    // velocidad, y el cuerpo se inclina un poco al correr y al cambiar de lado.
+    const BOTS = { aware: 0, patrol: 0 };
+    const botTmp = new THREE.Vector3();
+    function persona(npc) {
+      if (npc.persona) return npc.persona;
+      const r = (a, b) => a + Math.random() * (b - a);
+      npc.persona = {
+        speed: r(0.84, 1.12), step: r(9, 12.5), stepAmp: r(0.5, 0.75), lean: r(0.06, 0.14),
+        turn: r(6, 11), sight: r(38, 58), hear: r(22, 34), react: r(0.25, 0.8), memory: r(5, 9),
+        fov: r(0.15, 0.4), // coseno del medio ángulo de visión (≈ 120°–160°)
+        aware: false, lastSeen: null, seenAgo: 99, reactT: 0, patrolTo: null, patrolT: 0,
+        prevPos: npc.mesh.position.clone(), prevYaw: npc.mesh.rotation.y, moved: 0
+      };
+      if (!npc.personaSpeedSet && npc.baseSpeed) { npc.baseSpeed *= npc.persona.speed; npc.personaSpeedSet = true; }
+      return npc.persona;
+    }
+    function botSeesPlayer(npc, P) {
+      const eye = botTmp.copy(npc.mesh.position); eye.y += 1.55;
+      const to = state.pos.clone().sub(eye);
+      const d = to.length();
+      if (d > P.sight) return false;
+      to.normalize();
+      const fwd = new THREE.Vector3(Math.sin(npc.mesh.rotation.y), 0, Math.cos(npc.mesh.rotation.y));
+      if (d > 5 && fwd.dot(new THREE.Vector3(to.x, 0, to.z).normalize()) < -P.fov) return false;
+      const hit = getFirstWallHitDistance(eye, to, d);
+      return !(hit.point && hit.dist < d - 0.3);
+    }
+    function patrolPoint(npc) {
+      // Un punto al mismo nivel, a 6–22 m, con cierta tendencia hacia donde anda el jugador.
+      const p = npc.mesh.position;
+      const toward = state.pos.clone().sub(p).setY(0);
+      const bias = toward.lengthSq() > 1 ? toward.normalize() : new THREE.Vector3();
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 16;
+        const x = p.x + Math.cos(a) * d + bias.x * 6, z = p.z + Math.sin(a) * d + bias.z * 6;
+        const s = findCadSpot(x, p.y, z, 3);
+        if (s && Math.abs(s.y - p.y) < 0.6) return new THREE.Vector3(s.x, s.y, s.z);
+      }
+      return null;
+    }
+    function lerpAngle(a, b, t) {
+      let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      return a + d * t;
+    }
+
+    const updateCrewAiAlive = updateCrewAi;
+    updateCrewAi = function (dt, elapsed) {
+      const live = kr.active && !kr.dead;
+      const shotNear = performance.now() / 1000 - lastPlayerAction < 0.6;
+      const unaware = [];
+      if (live) {
+        BOTS.aware = BOTS.patrol = 0;
+        for (const npc of crewMembers) {
+          if (!npc.alive || npc.remote || npc.ally || npc.brain?.mode) continue;
+          const P = persona(npc);
+          const dist = npc.mesh.position.distanceTo(state.pos);
+          const sees = botSeesPlayer(npc, P);
+          const hears = shotNear && dist < P.hear;
+          const hurt = npc.hp < (P.lastHp ?? npc.hp) - 0.5;
+          P.lastHp = npc.hp;
+          // Te vio de reojo: se da vuelta a mirar y, pasado su tiempo de reacción, te toma como blanco.
+          if (sees || hears || hurt || dist < 4) P.noticeT = 1.6;
+          if (sees || hears || hurt || dist < 4) {
+            if (sees) { P.lastSeen = state.pos.clone(); P.seenAgo = 0; }
+            else if (hears || hurt) { P.lastSeen = state.pos.clone(); P.seenAgo = Math.min(P.seenAgo, 1); }
+          }
+          if (!P.aware && P.noticeT > 0) {
+            P.noticeT -= dt; P.reactT += dt;
+            if (P.reactT >= P.react || hurt || dist < 4) { P.aware = true; P.reactT = 0; P.seenAgo = Math.min(P.seenAgo, 0.3); }
+          } else if (!P.aware) P.reactT = 0;
+          P.seenAgo += dt;
+          if (P.aware && P.seenAgo > P.memory) { P.aware = false; P.patrolTo = null; }
+          if (P.aware && P.seenAgo < 0.6) { BOTS.aware++; continue; }
+          // Sin verte: va a donde te vio o patrulla. Se lo saca del ataque del cuadro.
+          unaware.push(npc);
+          npc.hitStun = Math.max(npc.hitStun || 0, 0.04);
+        }
+      }
+      updateCrewAiAlive(dt, elapsed);
+      if (!live) return;
+      for (const npc of unaware) {
+        const P = npc.persona;
+        BOTS.patrol++;
+        let goal = null, speed = (npc.baseSpeed || 4.6) * 0.45;
+        if (P.aware && P.lastSeen) { goal = P.lastSeen; speed = (npc.baseSpeed || 4.6) * 0.9; }
+        else {
+          P.patrolT -= dt;
+          if (!P.patrolTo || P.patrolT <= 0) { P.patrolTo = patrolPoint(npc); P.patrolT = 5 + Math.random() * 6; }
+          goal = P.patrolTo;
+        }
+        if (!P.aware && P.noticeT > 0 && P.lastSeen) {
+          npc.mesh.rotation.y = Math.atan2(P.lastSeen.x - npc.mesh.position.x, P.lastSeen.z - npc.mesh.position.z);
+          npc.mesh.rotation.z = 0;
+          continue;
+        }
+        npc.mesh.rotation.z = 0;
+        if (!goal) continue;
+        const d = stepNpcToward(npc, goal.x, goal.z, speed, dt);
+        if (d < 0.9) { if (P.aware) P.lastSeen = null; else P.patrolTo = null; }
+      }
+      // Animación propia: giro suave, paso según velocidad, inclinación.
+      for (const npc of crewMembers) {
+        if (!npc.alive || npc.remote || !npc.persona) continue;
+        const P = npc.persona;
+        const moved = npc.mesh.position.distanceTo(P.prevPos) / Math.max(dt, 1e-3);
+        P.moved = THREE.MathUtils.lerp(P.moved, moved, Math.min(1, dt * 8));
+        P.prevPos.copy(npc.mesh.position);
+        const want = npc.mesh.rotation.y;
+        npc.mesh.rotation.y = lerpAngle(P.prevYaw, want, 1 - Math.exp(-dt * P.turn));
+        P.prevYaw = npc.mesh.rotation.y;
+        const k = THREE.MathUtils.clamp(P.moved / 4, 0, 1.3);
+        P.phase = (P.phase || Math.random() * 6) + dt * P.step * (0.4 + 0.6 * k);
+        const stride = Math.sin(P.phase) * P.stepAmp * Math.min(1, k * 1.4);
+        if (npc.leftLeg && !npc.severed?.leftLeg) npc.leftLeg.rotation.x = stride;
+        if (npc.rightLeg && !npc.severed?.rightLeg) npc.rightLeg.rotation.x = -stride;
+        npc.mesh.rotation.x = THREE.MathUtils.lerp(npc.mesh.rotation.x, -P.lean * Math.min(1, k), Math.min(1, dt * 6));
+      }
+    };
+
+    function botsDebugState() {
+      return { aware: BOTS.aware, patrol: BOTS.patrol, personas: crewMembers.filter(n => n.persona).map(n => +n.persona.speed.toFixed(2)) };
+    }
+    // ===================== 54 · Más detalle de render =====================
+    // · Las superficies lisas (mamparos, grúas, barandas, contenedores…) dejan de ser un color
+    //   plano: una variación suave en coordenadas del mundo les da manchas de uso, pintura
+    //   desigual y brillo que cambia (más mate donde está gastado), y se oscurecen un poco
+    //   cerca del piso, donde se junta la mugre.
+    // · El mar es más profundo y menos lechoso; la bruma del horizonte toma el color del cielo.
+    const DETALLE = { done: new WeakSet(), count: 0, on: true };
+    const DT_GLSL = `
+      varying vec3 vDtW;
+      float dtHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float dtNoise(vec3 x) {
+        vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(dtHash(i), dtHash(i + vec3(1,0,0)), f.x), mix(dtHash(i + vec3(0,1,0)), dtHash(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(dtHash(i + vec3(0,0,1)), dtHash(i + vec3(1,0,1)), f.x), mix(dtHash(i + vec3(0,1,1)), dtHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+      }`;
+    function detalleMaterial(m) {
+      if (DETALLE.done.has(m)) return;
+      DETALLE.done.add(m);
+      if (!m.isMeshStandardMaterial || m.map || m.transparent || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return;
+      if (m.emissive && m.emissiveIntensity > 0.2 && m.emissive.getHex() !== 0) return;
+      m.onBeforeCompile = shader => {
+        shader.vertexShader = 'varying vec3 vDtW;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nvDtW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        shader.fragmentShader = DT_GLSL + '\n' + shader.fragmentShader
+          .replace('#include <color_fragment>', `#include <color_fragment>
+            float dtN = dtNoise(vDtW * 1.9) * 0.55 + dtNoise(vDtW * 0.33 + 7.1) * 0.45;
+            float dtFine = dtNoise(vDtW * 9.0);
+            diffuseColor.rgb *= 0.9 + 0.15 * dtN + 0.05 * (dtFine - 0.5);
+            float dtFloor = fract(vDtW.y / 2.8);
+            diffuseColor.rgb *= mix(0.86, 1.0, smoothstep(0.0, 0.16, dtFloor));`)
+          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+            roughnessFactor = clamp(roughnessFactor + (dtN - 0.5) * 0.22 + (dtFine - 0.5) * 0.06, 0.05, 1.0);`);
+      };
+      m.customProgramCacheKey = () => 'obt-detalle';
+      m.needsUpdate = true;
+      DETALLE.count++;
+    }
+    function detalleScan() {
+      if (!DETALLE.on) return;
+      // Sólo el buque y su carga: los efectos de explosiones, chispas y restos no se tocan
+      // (cambiarles el shader en pleno combate haría recompilar y dar un tirón).
+      const roots = [shipGroup];
+      if (typeof cadGroup !== 'undefined' && cadGroup) roots.push(cadGroup);
+      for (const r of roots) r.traverse(o => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) if (m) detalleMaterial(m);
+      });
+    }
+    let detalleT = 1;
+    // Se aplica al cargar y al arrancar cada partida (antes del primer cuadro); en pleno
+    // combate no se tocan materiales para no recompilar shaders.
+    frameHooks.push(dt => {
+      detalleT -= dt;
+      if (detalleT > 0) return;
+      detalleT = 2.5;
+      if (kr.active) return;
+      detalleScan();
+    });
+    const krStartDetalle = krStart;
+    krStart = function (...a) { const r = krStartDetalle(...a); detalleScan(); return r; };
+
+    // ---------- Mar y bruma ----------
+    seaMat.color.setHex(0x1d4c66);
+    seaMat.roughness = 0.24;
+    seaMat.envMapIntensity = 0.85;
+    const fogClear = new THREE.Color(0xa8c0d2);
+    frameHooks.push(() => {
+      if (typeof weatherKind !== 'function' || state.nightMode) return;
+      if (weatherKind() === 'clear' && !state.stormMode) {
+        if (scene.fog.color.getHex() !== fogClear.getHex()) scene.fog.color.copy(fogClear);
+        if (scene.fog.density > 0.0021 && scene.fog.density < 0.003) scene.fog.density = 0.0021;
+      }
+    });
+
+    // ---------- Ultra: sombras más finas ----------
+    function ultraShadows() {
+      const want = RPRO.quality === 'ultra' && !(typeof MOVIL !== 'undefined' && MOVIL.on) ? 4096 : RENDER.size;
+      if (sunLight.shadow.mapSize.x === want) return;
+      sunLight.shadow.mapSize.set(want, want);
+      sunLight.shadow.map?.dispose(); sunLight.shadow.map = null;
+    }
+    const setQualityDetalle = setQuality;
+    setQuality = function (...a) { setQualityDetalle(...a); ultraShadows(); };
+    frameHooks.push(() => { if (RENDER.done) ultraShadows(); });
+
+    function detalleDebugState() { return { count: DETALLE.count, fog: scene.fog.density, sea: seaMat.color.getHexString(), shadow: sunLight.shadow.mapSize.x }; }
     function teleportToSector(index, announce = true) {
       const sec = activeSectors()[index];
       if (!sec) return;
