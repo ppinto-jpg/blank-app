@@ -19,17 +19,58 @@ misma clase.
 
 Controles en PC: clic izquierdo dispara, clic derecho apunta, R
 recarga, 1/2 o la rueda cambian de arma, G tira una granada cegadora,
-E usa lo que tengas cerca (escalas, puertas de contenedor, bombas,
-tablones), Y saluda. La recarga también es automática y la Tommy ya
-no se traba.
-Granadas cegadoras: dos por vida. Explotan al segundo y medio; si las
-mirás de cerca te dejan la pantalla blanca y un pitido en los oídos
-durante varios segundos. De espaldas o detrás de una pared pegan mucho
-menos. A los bots también los ciega.
+V tira la granada letal de tu clase (o los rayos, si sos Lord Sith),
+E usa lo que tengas cerca (puertas de contenedor, bombas, tablones), Y
+saluda. La recarga también es automática y la Tommy ya no se traba.
+Granadas cegadoras (ícono del cilindro con destello): dos por vida, cuatro
+el Tirador. Explotan al segundo y medio; si las mirás de cerca te dejan
+la pantalla blanca y un pitido en los oídos durante varios segundos. De
+espaldas o detrás de una pared pegan mucho menos. A los bots también los
+ciega.
+Granadas letales: la de fragmentación rebota y explota a los 2,4 s; la
+semtex se pega en lo primero que toca (pared, piso o una persona), pita
+cada vez más rápido y explota a los 2 s. Las dos hacen una explosión
+enorme: bola de fuego, onda de choque, esquirlas, humo negro, cráter,
+estruendo que te deja medio sordo, sacudida fuerte y daño a todo lo que
+está cerca (también a vos), a los mamparos y a los contenedores; bajo
+la cubierta, contra el costado, abren una vía de agua. Una pared en el
+medio corta casi toda la onda. Los bots también tiran granadas.
+Las llevan: Granadero (3 frag), Zapador (3 semtex), Gángster (2 frag),
+Triggerman, Commando, Spray N Pray y Ametrallador (1 frag), Rocketeer y
+Vince (1 semtex).
+
+Clases nuevas
+· Granadero: escopeta recortada de dos caños y 3 frag; 140 de vida.
+· Zapador: subfusil compacto con silenciador, cuchillo y 3 semtex; salta
+  paredes.
+· Tirador: rifle de cerrojo con mira (de un tiro al cuerpo), pistola y 4
+  flashbangs; 80 de vida.
+· Ametrallador: ametralladora pesada de 100 balas; 200 de vida, pero lento.
+· Legionario: sólo un escudo romano enorme, 8 flashbangs y 4 granadas de
+  concusión; 160 de vida. El escudo siempre cubre de frente (baja el
+  daño 60 %); con clic derecho lo levantás al centro y para casi todo
+  (95 %, también explosiones). Clic: golpe de escudo que embiste, empuja
+  y aturde lo que tengas adelante (bots y jugadores). La concusión (V)
+  explota sin fuego: al que agarra lo deja girando lentísimo, caminando
+  lento y con la vista borrosa varios segundos; a los bots los deja
+  aturdidos.
+· Lord Sith (antes Sith): arranca con el sable rojo; clic derecho bloquea
+  (de frente, el daño baja al 20 %; justo al empezar a bloquear, la parada
+  perfecta devuelve el tiro); V tira rayos cada 3,5 s; la segunda arma es
+  el pulso de energía.
+Las armas tienen modelos con detalle: cajón, caño con bocacha, rieles,
+miras de punto rojo o telescópicas, cargadores, culatas, cerrojo que se
+mueve, corredera y bombeo.
+
+Impactos y estadísticas: el headshot suena con una campana, el tiro al
+cuerpo con un tic seco y la baja con un golpe grave. Al final de cada
+ronda aparecen tus bajas, muertes, K/D, precisión, headshots, daño hecho,
+mejor racha y la mejor arma; se acumulan en tu perfil.
 
 El mapa
 · La casilla tiene una caja de escalera con barandas, dos tramos por
-  cubierta, desde la cubierta principal hasta el puente. Los camarotes
+  cubierta, desde la cubierta principal hasta el puente. En la cubierta
+  principal y en la A el frente de la caja está abierto: salís derecho. Los camarotes
   tienen puertas anchas, cajones y mamparos bajos para cubrirse.
 · Sobre las escotillas hay una explanada y pasarelas con escaleras entre
   tapa y tapa. Todos los bordes por donde te podías caer tienen baranda.
@@ -39,6 +80,26 @@ El mapa
 · El casco aguanta bastante más antes de abrir una vía de agua.
   Todos tienen martillo y tablones (sin juntarlos): acercate a la vía
   y apretá E. Hay nueve bombas de achique más repartidas por el buque.
+· Escalas de gato: caminá hacia la escala (o hacia el hueco, arriba) y
+  te enganchás sola; el personaje sube o baja hasta el otro descanso sin
+  mantener ninguna tecla. La tecla contraria lo hace volver.
+
+Si el buque se llena de agua
+· Las bombas de achique arrancan solas cuando entra agua (achique
+  automático por flotante) y se ve el chorro de descarga por la borda; se
+  apagan con el compartimento seco. Igual se pueden prender a mano.
+· El buque ya no se pierde: se asienta con la cubierta principal al ras
+  del agua y se escora hacia la banda averiada (hasta unos 17°). La
+  partida sigue. Las bodegas inundadas quedan sin acceso (las escalas no
+  bajan al agua) y en la cubierta baja se camina con agua y despacio; con
+  la cabeza bajo el agua se acaba el aire. Nadie aparece en el agua.
+· Tapando las vías con tablones, las bombas le ganan y el buque sube.
+
+Rendimiento: el buque tenía 45 luces encendidas a la vez y cada destello
+recompilaba todos los materiales (los tirones). Ahora un grupo fijo de 8
+luces sigue a las más cercanas, los materiales de las explosiones se
+preparan al arrancar, la resolución baja sola si no llega a unos 45
+cuadros por segundo, y las sombras siguen al jugador con más definición.
 
 CONTROLES Y NAVEGACIÓN
 
@@ -319,7 +380,9 @@ celular acostado y todo se hace con el dedo, sin teclado.
   de tirar un par de segundos con menos de la mitad. La Tommy no se
   traba.
 · En el celular quedan pocos botones: disparo, 🎯 apuntar, ⇄ cambiar
-  de arma y 💣 granada cegadora (con las que te quedan).
+  de arma, la granada cegadora (cilindro con destello) y, si tu clase la
+  lleva, la letal (frag o semtex; los rayos para el Lord Sith), cada una
+  con las que te quedan.
 · En ⋯ → Mira elegís cómo apuntar: «Auto» (apuntás y dispara solo al
   pasar sobre alguien, la mira se pone roja), «Asistida» (la mira se
   pega un poco al blanco) o «Giroscopio» (mové el teléfono).
@@ -335,7 +398,7 @@ Los archivos 01–09 organizan la escena, el movimiento, los controles,
 el CAD, la vista técnica, la bitácora, la guardia, las escalas y la
 defensa. 13 es la pintura envejecida, 14 el juego unificado y los
 controles, 15 la habitabilidad y las escalas de escotilla, 16 las
-armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular, 33 la interfaz limpia y la pantalla completa, 34 el mapa del shooter (caja de escalera, puertas, pasarelas, barandas y contenedores), 35 el menú principal y los tres modos, 36 la granada cegadora y la mira del celular, y 37 el casco reforzado, los tablones para todos y las bombas extra. 10 es la señalización de la guardia (rutas reales sobre las
+armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular, 33 la interfaz limpia y la pantalla completa, 34 el mapa del shooter (caja de escalera, puertas, pasarelas, barandas y contenedores), 35 el menú principal y los tres modos, 36 la granada cegadora y la mira del celular, 37 el casco reforzado, los tablones para todos y las bombas extra, 38 el rendimiento (grupo de luces y resolución dinámica), 39 las granadas letales, 40 las armas con detalle y las clases nuevas, 41 las escalas de gato fáciles, 42 el hundimiento sin fin de partida y el achique automático, 43 las sombras y texturas, 44 los sonidos de impacto y las estadísticas, y 45 el Legionario (escudo y concusión). 10 es la señalización de la guardia (rutas reales sobre las
 losas del CAD, con las escalas como enlaces entre cubiertas), 11 los
 ajustes gráficos y 12 el cierre de la defensa. «mejoras.css» tiene
 los estilos de esos tres módulos. La carpeta «pruebas» tiene las
@@ -352,3 +415,10 @@ puntos de acceso en «04-modelo-cad.js».
 «Prototipos originales» conserva las tres versiones de partida.
 «Plano de referencia» contiene la lámina AG-01 consultada en la
 primera etapa, anterior al modelo REV10 incorporado en el recorrido.
+
+APP DE ESCRITORIO (WINDOWS)
+
+«OBT 12000 Shooter (Windows).zip» trae el juego como programa: descomprimí
+y abrí «OBT 12000 Shooter.exe». Usa la placa de video dedicada, no se
+frena con la ventana atrás y tiene un acceso sin límite de FPS. Ver el
+LEEME de adentro.
