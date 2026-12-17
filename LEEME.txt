@@ -92,6 +92,25 @@ El mapa
   mantener ninguna tecla y te suelta al llegar (ya no quedás enganchado
   abajo). E te hace volver. Nadando en una bodega inundada, la escala
   también te agarra y subís a cubierta.
+· Personajes reales: bots y jugadores en red son cuerpos modelados con
+  esqueleto (no bloques), con mameluco de trabajo con cinta reflectiva,
+  botas, guantes, casco o gorro y el arma en la mano. Se mueven con
+  animaciones de verdad: quietos, caminando, trotando, corriendo,
+  agachados, nadando, en el aire, trepando, apuntando, disparando (con
+  fogonazo), recargando, golpeando, acusando un balazo y muriendo (el
+  cuerpo cae con la animación). Corren con las piernas y apuntan con el
+  torso; caminando de costado giran las caderas. Si se les corta un
+  brazo, una pierna o la cabeza, esa parte desaparece del cuerpo.
+· Bots tácticos: calculan el camino real por todo el buque (cubiertas,
+  escaleras, escalas de gato y saltos desde bordes), así que suben al
+  puente, bajan a bodegas o te rodean. Cada uno tiene un rol: empuje
+  (va al frente), flanco (te busca por un costado), ancla (sostiene un
+  ángulo de lejos) y emboscada (espera agachado). Buscan reparo detrás
+  de contenedores, brazolas o montículos, se asoman a tirar y se vuelven
+  a cubrir; tiran ráfagas cortas y su puntería afina si te quedás quieto
+  y empeora si te movés rápido o si les acaban de pegar. El que te ve
+  avisa a los cercanos. Heridos, se retiran a cubrirse. Agachados son
+  más difíciles de pegar (el cuerpo está más bajo).
 · Bots: cada marinero tiene su forma de moverse (velocidad, paso, qué
   tan cerca se pone, cuándo cambia de lado) y van un poco más lentos.
   No saben dónde estás: patrullan hasta que te ven de frente, te oyen
@@ -115,6 +134,9 @@ recompilaba todos los materiales (los tirones). Ahora un grupo fijo de 8
 luces sigue a las más cercanas, los materiales de las explosiones se
 preparan al arrancar, la resolución baja sola si no llega a unos 45
 cuadros por segundo, y las sombras siguen al jugador con más definición.
+
+Detalle del buque: barandas de caño redondo y contenedores con marco,
+postes de esquina, largueros y esquineros de fundición.
 
 Imagen: cielo con nubes, sol y reflejos del cielo en el casco, mar más
 profundo con reflejos, más luz general, superficies con desgaste y
@@ -429,7 +451,7 @@ Los archivos 01–09 organizan la escena, el movimiento, los controles,
 el CAD, la vista técnica, la bitácora, la guardia, las escalas y la
 defensa. 13 es la pintura envejecida, 14 el juego unificado y los
 controles, 15 la habitabilidad y las escalas de escotilla, 16 las
-armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular, 33 la interfaz limpia y la pantalla completa, 34 el mapa del shooter (caja de escalera, puertas, pasarelas, barandas y contenedores), 35 el menú principal y los tres modos, 36 la granada cegadora y la mira del celular, 37 el casco reforzado, los tablones para todos y las bombas extra, 38 el rendimiento (grupo de luces y resolución dinámica), 39 las granadas letales, 40 las armas con detalle y las clases nuevas, 41 las escalas de gato fáciles, 42 el hundimiento sin fin de partida y el achique automático, 43 las sombras y texturas, 44 los sonidos de impacto y las estadísticas, 45 el Legionario (escudo y concusión), 46 el render (cielo, reflejos, postproceso y calidades; usa «postfx-three-r128.js», los efectos de ejemplo de three.js r128, licencia MIT), 47 los ajustes de granadas, bots, bombas, gestos y la voz por cercanía, 48 el giroscopio, 49 la luz general, la pantalla limpia y la escala desde el agua, 50 las bodegas (grano, montacargas y bolsas), 51 la clase al morir, 52 el bloqueo durante la repetición y el mar con reflejos, 53 los bots con personalidad y atención, y 54 el desgaste de superficies, la bruma y las sombras de Ultra. 10 es la señalización de la guardia (rutas reales sobre las
+armas y 17 el combate, la guerra y los morteros, 18 la inundación y las averías, 19 la destrucción, 20 Krunker a bordo, 21 el multijugador, 22 el daño brutal y el estruendo, 23 el mar, el clima y el sonido, 24 las grúas y las escotillas, 25 los personajes, las armas y los objetos, 26 los modos en red, 27 el agua viva y el apagón, 28 las marcas, los vidrios y la grúa, 29 los detalles de armas y las caras, 30 los bots, la noche y los objetos, 31 el fin de ronda, la votación, la voz y el cambio de anfitrión, 32 el modo celular, 33 la interfaz limpia y la pantalla completa, 34 el mapa del shooter (caja de escalera, puertas, pasarelas, barandas y contenedores), 35 el menú principal y los tres modos, 36 la granada cegadora y la mira del celular, 37 el casco reforzado, los tablones para todos y las bombas extra, 38 el rendimiento (grupo de luces y resolución dinámica), 39 las granadas letales, 40 las armas con detalle y las clases nuevas, 41 las escalas de gato fáciles, 42 el hundimiento sin fin de partida y el achique automático, 43 las sombras y texturas, 44 los sonidos de impacto y las estadísticas, 45 el Legionario (escudo y concusión), 46 el render (cielo, reflejos, postproceso y calidades; usa «postfx-three-r128.js», los efectos de ejemplo de three.js r128, licencia MIT), 47 los ajustes de granadas, bots, bombas, gestos y la voz por cercanía, 48 el giroscopio, 49 la luz general, la pantalla limpia y la escala desde el agua, 50 las bodegas (grano, montacargas y bolsas), 51 la clase al morir, 52 el bloqueo durante la repetición y el mar con reflejos, 53 los bots con personalidad y atención, 54 el desgaste de superficies, la bruma y las sombras de Ultra, 55 los personajes reales (usa «gltf-three-r128.js», el cargador de modelos de three.js r128, licencia MIT, y «personajes-glb.js», los modelos y animaciones de Quaternius: Universal Base Characters y Universal Animation Library 1 y 2, licencia CC0) y 56 los bots tácticos (caminos, roles, reparos y puntería). 10 es la señalización de la guardia (rutas reales sobre las
 losas del CAD, con las escalas como enlaces entre cubiertas), 11 los
 ajustes gráficos y 12 el cierre de la defensa. «mejoras.css» tiene
 los estilos de esos tres módulos. La carpeta «pruebas» tiene las
