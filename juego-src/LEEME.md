@@ -8,7 +8,9 @@ Código fuente del juego publicado en `/juego/`. Reemplaza de a poco a la versi�
   - `jugador.js`, `arma.js` — control en primera persona y armas (mismos números que Godot).
   - `mundo.js` — colisiones del buque (cajas de `datos/colisiones.json`), raycast y cápsula.
   - `nav.js` — malla de navegación (la que horneó Godot) con A*, embudo y escalas.
-  - `bots.js`, `partida.js` — IA y reglas (port de bot.gd y partida.gd).
+  - `bots.js`, `partida.js` — IA y reglas (port de bot.gd y partida.gd): todos contra todos, equipos, conquista de bases y buscar y destruir.
+  - `red.js` — multijugador por salas (PeerJS/WebRTC, anfitrión autoritativo, instantáneas a 15 Hz).
+  - `ik.js` — IK de dos huesos para que las manos agarren el arma (primera y tercera persona).
   - `personajes.js`, `motor.js`, `efectos.js`, `hud.js`, `sonido.js`.
 - `datos/` — colisiones y navegación.
 - `herramientas/` — scripts de Python que sacaron todo del export de Godot:
@@ -23,5 +25,10 @@ npm install
 ```
 Los modelos (buque.glb, soldado.glb, fusil.glb, pistola.glb), texturas y sonidos ya están en `/juego/assets/`.
 
+## Pruebas
+- `node sim.mjs bomba 300` — simula la IA sin render y avisa si algún bot se traba.
+- `node prueba_tactil.mjs` — dos dedos simulados (stick + mira) en un celular apaisado.
+- `node prueba_red.mjs local equipos` — anfitrión e invitado en dos pestañas (`peer` usa el servidor real de PeerJS).
+
 ## Depuración por URL
-`?auto` entra directo · `&bots=6&modo=todos&calidad=media` · `&pos=x,y,z&yaw=grados` · `&camara=x,y,z,tx,ty,tz` · `&verbot=0`
+`?auto` entra directo · `&bots=6&modo=todos&calidad=media` · `&pos=x,y,z&yaw=grados` · `&camara=x,y,z,tx,ty,tz` · `&verbot=0` · `?auto=crear&codigo=abcd` / `?auto=unirse&sala=abcd` · `&red=local` (red entre pestañas sin internet)

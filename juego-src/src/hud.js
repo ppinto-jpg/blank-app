@@ -87,6 +87,25 @@ export class Hud {
     while (a.children.length > 3) a.firstChild.remove();
   }
 
+  sala(red) {
+    const d = document.createElement('div'); d.id = 'sala';
+    const actual = () => {
+      d.innerHTML = red.anfitrion
+        ? `Sala <b>${red.codigo}</b> · ${red.cidDe.size} conectado${red.cidDe.size === 1 ? '' : 's'}<button>${navigator.share ? 'Compartir link' : 'Copiar link'}</button>`
+        : `Sala <b>${red.codigo}</b> · ${esc(red.estado)}`;
+      d.querySelector('button')?.addEventListener('click', ev => {
+        ev.stopPropagation();
+        if (navigator.share) navigator.share({ title: 'OBT 12000 · Shooter a bordo', text: 'Sumate a mi sala', url: red.link() }).catch(() => {});
+        else navigator.clipboard?.writeText(red.link()).then(() => this.aviso('Link copiado'));
+      });
+    };
+    actual(); this.r.appendChild(d);
+    this._salaT = setInterval(actual, 2000);
+    if (red.anfitrion) this.aviso('Sala creada: pasá el link a tus amigos');
+  }
+
+  estadoRed(t) { this.aviso(t); }
+
   sacudir(k) { this._sac = Math.max(this._sac || 0, k); }
 
   fin(quien) {
@@ -154,6 +173,8 @@ export class Hud {
     if (e.tabla) this.e('tabla').innerHTML = this._tablaHTML();
     if (jug.vivo) this.e('muerte').hidden = true;
     else {
+      const mu = this.e('muerte');
+      if (mu.hidden) { mu.hidden = false; mu.querySelector('h2').textContent = isFinite(v.reaparecerT) ? 'Te bajaron' : 'Esperando la próxima ronda'; if (!isFinite(v.reaparecerT)) mu.querySelector('p').textContent = ''; }
       const t = Math.max(0, Math.ceil(v.reaparecerT));
       const rb = this.e('muerte').querySelector('#reap');
       if (!isFinite(v.reaparecerT)) { rb.textContent = 'Esperá la próxima ronda'; } else rb.textContent = t > 0 ? `Reaparecés en ${t}… (tocá para ya)` : '⚡ Reaparecer';

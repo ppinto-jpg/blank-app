@@ -1,0 +1,36 @@
+import { chromium } from '/home/claude/node_tools/node_modules/playwright/index.mjs';
+const red = process.argv[2] || 'local', modo = process.argv[3] || 'equipos';
+const prox = process.env.HTTPS_PROXY || process.env.https_proxy;
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(red === 'peer' && prox ? { proxy: { server: prox, bypass: 'localhost,127.0.0.1' } } : {}) });
+const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, ignoreHTTPSErrors: true });
+const logs = [];
+const mk = async (n, url) => { const p = await ctx.newPage(); p.on('pageerror', e => logs.push(n + ' ERR ' + e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('console', m => { const t = m.text(); if (/error|red|sala|PeerJS/i.test(t) && !t.includes('WebGL')) logs.push(n + ' ' + t.slice(0, 200)); }); await p.goto(url); return p; };
+const codigo = 'p' + Math.random().toString(36).slice(2, 6);
+const rq = red === 'local' ? '&red=local' : '';
+const host = await mk('H', `http://localhost:8765/?auto=crear${rq}&codigo=${codigo}&bots=2&modo=${modo}&calidad=baja&nombre=Anfi`);
+await host.waitForFunction(() => window.juego?.partida, null, { timeout: 120000 }).catch(async e => { console.log('host no arrancó:', await host.evaluate(() => document.querySelector('#carga span').textContent)); console.log(logs.join('\n')); process.exit(1); });
+await host.evaluate(() => document.getElementById('pausa').hidden = true);
+const guest = await mk('G', `http://localhost:8765/?auto=unirse${rq}&sala=${codigo}&calidad=baja&nombre=Invi`);
+await guest.waitForFunction(() => window.juego?.partida, null, { timeout: 120000 }).catch(e => logs.push('guest no arrancó: ' + e.message));
+await guest.evaluate(() => document.getElementById('pausa').hidden = true).catch(() => {});
+await guest.waitForTimeout(8000);
+const info = async p => p.evaluate(() => { const j = juego, P = j.partida; return { cid: j.jugador.cid, espejo: P.espejo, modo: P.modo, yo: j.jugador.pos.map(x => x.toFixed(1)), vivo: j.jugador.vivo, p: [...P.p.entries()].map(([c, v]) => `${c}:${v.nombre}:${v.tipo}:${v.equipo}:${v.vivo ? 'v' : 'x'}:${v.nodo.pos.map(x => x.toFixed(0)).join(',')}`), marc: P.marcador, t: Math.round(P.tiempo) }; });
+console.log('HOST', JSON.stringify(await info(host)));
+console.log('GUEST', JSON.stringify(await info(guest).catch(e => e.message)));
+// Invitado camina y dispara: el anfitrión tiene que ver la posición nueva
+await guest.keyboard.down('KeyW'); await guest.waitForTimeout(3000); await guest.keyboard.up('KeyW');
+await guest.evaluate(() => { const j = juego; j.arma.cargador = 30; for (let k = 0; k < 3; k++) j.partida.disparoJugador(j.jugador.ojos(), j.jugador.frente(), j.arma.datos); });
+await guest.waitForTimeout(2500);
+const gpos = await guest.evaluate(() => juego.jugador.pos.map(x => x.toFixed(1)));
+const enHost = await host.evaluate(c => { const v = [...juego.partida.p.values()].find(v => v.tipo === 'remoto'); return v && v.nodo.pos.map(x => x.toFixed(1)); });
+console.log('pos invitado', gpos, 'vista en anfitrión', enHost);
+// El anfitrión mata al invitado: debe recibir la baja y reaparecer
+await host.evaluate(() => { const P = juego.partida; const c = [...P.p.entries()].find(([, v]) => v.tipo === 'remoto')[0]; P.danar(c, 200, -1, [0, 12, 0], false); });
+await guest.waitForTimeout(1500);
+console.log('invitado tras morir', JSON.stringify(await guest.evaluate(() => ({ vivo: juego.jugador.vivo, muerte: !document.getElementById('muerte').hidden, bajas: document.getElementById('bajas').textContent }))));
+await guest.waitForFunction(() => juego.jugador.vivo, null, { timeout: 90000 }).catch(() => {});
+console.log('invitado reapareció', JSON.stringify(await guest.evaluate(() => ({ vivo: juego.jugador.vivo, pos: juego.jugador.pos.map(x => x.toFixed(1)), vida: juego.partida.p.get(juego.jugador.cid).vida }))));
+console.log('host ve al remoto', JSON.stringify(await host.evaluate(() => { const [c, v] = [...juego.partida.p.entries()].find(([, v]) => v.tipo === 'remoto'); return { c, vivo: v.vivo, reap: v.reaparecerT, conns: juego.red.cidDe.size, fps: juego.engine.getFps() }; })));
+await guest.screenshot({ path: '/tmp/red_g.png' }); await host.screenshot({ path: '/tmp/red_h.png' });
+console.log(logs.slice(0, 25).join('\n'));
+await browser.close();

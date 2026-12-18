@@ -20,6 +20,7 @@ import { Partida, MODOS, DIFICULTAD } from './partida.js';
 import { Hud } from './hud.js';
 import { Sonido } from './sonido.js';
 import { Efectos } from './efectos.js';
+import { Red } from './red.js';
 
 const VERSION = '2.0.0';
 const BASE = './assets/';
@@ -97,14 +98,14 @@ class Juego {
     progreso(1, 'Listo');
   }
 
-  empezar() {
+  empezar(extra = {}) {
     const a = this.ajustes;
     const capaTactil = document.getElementById('tactil');
     this.entrada ??= new Entrada(this.canvas, a, capaTactil);
     this.entrada.onMenu = () => this.salir();
     this.jugador = new Jugador(this);
     this.arma ??= new Arma(this);
-    this.partida = new Partida(this, { modo: a.modo, dificultad: a.dificultad, bots: a.bots, nombre: a.nombre });
+    this.partida = new Partida(this, { modo: a.modo, dificultad: a.dificultad, bots: a.bots, nombre: a.nombre, ...extra });
     this.hud = new Hud(this, document.getElementById('hud'), this.entrada.esTactil ? capaTactil : null);
     this.partida.onImpacto = (c, m) => this.hud.impacto(c, m);
     this.partida.onBaja = b => this.hud.baja(b);
@@ -117,14 +118,20 @@ class Juego {
     this.entrada.onBloqueo = b => document.getElementById('pausa').hidden = b || this.partida.terminada || this.entrada.esTactil;
     if (!this._bucle) {
       this._bucle = true;
-      this.engine.runRenderLoop(() => this.cuadro());
+      this.engine.runRenderLoop(() => { if (!this._fondo) this.cuadro(); });
+      this._seguirEnSegundoPlano();
       addEventListener('resize', () => this.engine.resize());
     }
   }
 
   cuadro() {
     const dt = Math.min(0.05, this.engine.getDeltaTime() / 1000);
-    if (this.partida) {
+    if (this.partida) this.logica(dt);
+    this.scene.render();
+  }
+
+  logica(dt) {
+    {
       const e = this.entrada.leer(dt);
       if (e.cambiar) this.arma.cambiar(e.cambiar === 'Digit1' ? 'fusil' : e.cambiar === 'Digit2' ? 'pistola' : (this.arma.tipo === 'fusil' ? 'pistola' : 'fusil'));
       if (e.recargar) this.arma.recargar();
@@ -133,6 +140,7 @@ class Juego {
       this.jugador.actualizar(dt, e);
       this.arma.actualizar(dt, e, this.jugador);
       this.partida.actualizar(dt);
+      this.red?.tick(dt);
       const k = this.arma.factorFov || 0;
       this.fovActual = (this.ajustes.fov + (this.arma.datos.fov - this.ajustes.fov) * k) * Math.PI / 180;
       this.camara.fov = this.fovActual;
@@ -153,7 +161,18 @@ class Juego {
       }
       this.hud.actualizar(dt, e);
     }
-    this.scene.render();
+  }
+
+  // Si el anfitrión cambia de pestaña, el navegador frena requestAnimationFrame:
+  // la lógica sigue con un temporizador (sin dibujar) para no congelar la sala.
+  _seguirEnSegundoPlano() {
+    document.addEventListener('visibilitychange', () => {
+      clearInterval(this._fondo); this._fondo = null;
+      if (document.hidden && this.red?.anfitrion && this.partida) {
+        let t = performance.now();
+        this._fondo = setInterval(() => { const a = performance.now(); this.logica(Math.min(0.1, (a - t) / 1000)); t = a; }, 50);
+      }
+    });
   }
 
   // Asistencia de mira (sólo táctil): fricción sobre el blanco + seguimiento al moverse.
@@ -232,13 +251,28 @@ async function iniciar() {
     if (a.calidad !== calidadInicial && cargado) { location.reload(); return; }
     menu.hidden = true; carga.hidden = false;
     try { await precargar(); } catch (err) { texto.textContent = 'Error al cargar: ' + err.message; console.error(err); return; }
-    carga.hidden = true;
-    if (document.fullscreenEnabled && juego.entrada?.esTactil !== false && matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.().catch(() => {});
-    juego.empezar();
+    if (document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.().catch(() => {});
+    const rol = ev.submitter?.value || 'solo';
+    if (rol === 'solo') { carga.hidden = true; juego.empezar(); return; }
+    // Multijugador
+    const sala = (f.sala.value || '').trim().toLowerCase();
+    const red = new Red(juego, rol === 'crear' ? 'anfitrion' : 'invitado', rol === 'crear' ? null : sala);
+    red.onEstado = t => { texto.textContent = t; juego.hud?.estadoRed?.(t); };
+    barra.style.width = '100%';
+    try {
+      const b = await red.iniciar(a.nombre);
+      juego.red = red;
+      carga.hidden = true;
+      if (red.anfitrion) { juego.empezar(); juego.hud.sala(red); }
+      else { a.modo = b.modo; juego.empezar({ modo: b.modo, espejo: true, cid: b.cid, equipo: b.equipo }); red.poblar(b.lista); juego.hud.sala(red); }
+    } catch (err) { texto.textContent = (red.estado && !red.estado.startsWith('Buscando') ? red.estado : 'No se pudo conectar: ' + err.message) + ' — recargá la página para volver al menú.'; console.error(err); }
   });
   document.getElementById('pausa').addEventListener('click', () => juego.entrada.pedirBloqueo());
   document.getElementById('version').textContent = 'v' + VERSION + ' · Babylon.js';
-  if (new URLSearchParams(location.search).has('auto')) f.requestSubmit();
+  const salaQ = new URLSearchParams(location.search).get('sala');
+  if (salaQ) { f.sala.value = salaQ; menu.querySelector('#multi').open = true; menu.querySelector('#bUnirse').classList.add('destacado'); }
+  const qq = new URLSearchParams(location.search);
+  if (qq.has('auto')) f.requestSubmit(qq.get('auto') === 'crear' ? menu.querySelector('#bCrear') : qq.get('auto') === 'unirse' ? menu.querySelector('#bUnirse') : undefined);
 }
 
 iniciar();

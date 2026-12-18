@@ -28,6 +28,9 @@ html,body{height:100%;overflow:hidden;background:#0b141b;color:#eef3f7;font:15px
 #menu details>div{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
 #menu p.desc{font-size:12.5px;opacity:.75;grid-column:1/-1;min-height:2.6em}
 #menu button{width:100%;padding:13px;font:600 17px system-ui;border:0;border-radius:10px;background:#2f9be0;color:#fff;cursor:pointer}
+#menu .multi{margin-top:12px;border-top:1px solid rgba(255,255,255,.1);padding-top:10px}#menu .multi summary{cursor:pointer;font-weight:600}#menu .fila{display:flex;gap:8px}#menu .fila input{flex:1;min-width:60px;background:#13263a;border:1px solid #2b4560;color:#fff;border-radius:8px;padding:8px 10px;font:inherit}#menu button.sec{width:auto;padding:10px 14px;font-size:15px;background:#245f86}#menu button.destacado{background:#2f9be0;outline:2px solid #fff}
+#sala{position:absolute;left:12px;top:44px;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:8px;font-size:13px;pointer-events:auto;max-width:60vw}#sala button{margin-left:6px;padding:3px 8px;border:0;border-radius:5px;background:#2f9be0;color:#fff;font:600 12px system-ui}
+body.tactil #sala{top:auto;bottom:40px;left:50%;transform:translateX(-50%)}
 #menu .pie{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:12px;opacity:.7}
 #menu .pie a{color:#9fd8ff}
 #carga{position:fixed;inset:0;display:grid;place-items:center;background:#0b141b}
@@ -112,8 +115,13 @@ body.tactil #muni{right:auto;left:12px;top:56px;bottom:auto;text-align:left}body
         </div>
       </details>
     </fieldset>
-    <button type="submit">Jugar</button>
-    <div class="pie"><span id="version"></span><span>Modos en red: por ahora en la <a href="../godot/">versión Godot</a></span></div>
+    <button type="submit" value="solo">Jugar contra bots</button>
+    <details id="multi" class="multi"><summary>Multijugador por internet</summary>
+      <p class="desc">Creá una sala y pasales el link a tus amigos. El que crea la sala deja su pestaña abierta; los bots y el modo los pone el anfitrión.</p>
+      <div class="fila"><button type="submit" value="crear" id="bCrear" class="sec">Crear sala</button>
+      <input type="text" name="sala" placeholder="código" maxlength="8" autocapitalize="off"><button type="submit" value="unirse" id="bUnirse" class="sec">Unirse</button></div>
+    </details>
+    <div class="pie"><span id="version"></span><span><a href="../godot/">Versión Godot anterior</a></span></div>
   </form>
 </div>
 <script src="juego.js"></script>

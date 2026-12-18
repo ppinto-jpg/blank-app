@@ -41,7 +41,7 @@ export class Partida {
     this.espejo = !!opciones.espejo;
     const conEq = MODOS[this.modo].equipos;
     const j = juego.jugador;
-    j.cid = this._agregar('jugador', opciones.nombre || 'Marinero', conEq ? (opciones.equipo || 'puente') : '', j);
+    j.cid = this._agregar('jugador', opciones.nombre || 'Marinero', conEq ? (opciones.equipo || 'puente') : '', j, opciones.cid);
     const n = this.espejo ? 0 : opciones.bots;
     for (let i = 0; i < n; i++) {
       const eq = conEq ? (i < Math.floor(n / 2) ? 'puente' : 'proa') : '';
@@ -52,8 +52,8 @@ export class Partida {
     this.meta = t[0]; this.tiempo = t[1];
     for (const v of this.p.values()) if (v.tipo === 'bot') v.nodo.vestir(this);
     if (this.modo === 'conquista') this._armarBases();
-    if (this.modo === 'bomba') { this._armarSitios(); if (!this.espejo) this._rondaBomba(true); else this._reaparecer(j.cid); }
-    else { this._armarCajas(); for (const c of this.p.keys()) this._reaparecer(c); }
+    if (this.modo === 'bomba') { this._armarSitios(); if (!this.espejo) this._rondaBomba(true); }
+    else { this._armarCajas(); if (!this.espejo) for (const c of this.p.keys()) this._reaparecer(c); }
     if (!this.espejo) setTimeout(() => this.aviso(MODOS[this.modo].nombre + (conEq ? ` · jugás en ${EQUIPOS[this.p.get(j.cid).equipo].nombre}` : '')), 300);
   }
 
@@ -210,6 +210,7 @@ export class Partida {
   actualizar(dt) {
     if (this.espejo) {
       for (const v of this.p.values()) if (v.tipo !== 'jugador') v.nodo.actualizar?.(dt);
+      if (this.modo !== 'bomba') this._pasoCajas(dt);
       return;
     }
     if (!this.terminada && this.modo !== 'bomba') {
@@ -233,6 +234,7 @@ export class Partida {
         }
       }
       if (v.tipo !== 'jugador') v.nodo.actualizar(dt);
+      if (v.tipo === 'remoto' && v.vivo && v.nodo.pos[1] < 0.5 && v.nodo.pos[1] > -20) this.danar(c, 1000, -1, v.nodo.pos, false);
     }
     if (this.terminada) return;
     if (this.modo === 'conquista') this._pasoBases(dt);
