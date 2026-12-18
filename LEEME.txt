@@ -573,3 +573,22 @@ TANDA 11 · DAÑO, RETROCESO, SONIDO Y MAPA
 · Calidad automática: en celulares modestos baja sola sombras,
   resolución, cantidad de bots y animación lejana; si la partida anda
   lenta al empezar, baja un perfil más. Se apaga en Configuración.
+
+TANDA 12 · IMAGEN LIMPIA
+
+· Nuevo estilo «Limpia», por defecto en todos los modos (se cambia en
+  ⚙️ Configuración → Imagen; «Realista» es la imagen de antes):
+  - luz con forma: menos luz ambiente y más sol, así cada cara del
+    buque tiene su tono y se leen los bordes; sin blancos quemados;
+  - pintura casi nueva: el óxido, los chorreados y la suciedad bajan a
+    un 15 % (quedan las costuras y las chapas);
+  - cielo más azul y aire más transparente; con niebla o tormenta se ve
+    más lejos, el sol baja y la lluvia es más fina; en el shooter casi
+    siempre toca buen tiempo;
+  - postproceso sin empaste (brillo mínimo, más contraste, viñeta
+    suave); en Básica, la luz se ajusta para no verse lavada.
+· Arreglado: la mancha negra que tapaba la vista al abrir el recorrido
+  (un tripulante parado justo donde aparecés). Ahora cualquier modelo
+  pegado a la cámara se esconde hasta que se aleja.
+· Minimapa más chico en pantallas chicas.
+

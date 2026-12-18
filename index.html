@@ -7577,6 +7577,8 @@ THE SOFTWARE.
 
     // Caja de la casilla en coordenadas del buque (se calcula al construir el CAD).
     const agedHouse = { value: new THREE.Vector4(1e9, -1e9, 1e9, -1e9) };
+    // Escala global del óxido y la suciedad (la imagen «limpia» la baja: módulo 71).
+    const agedRustScale = { value: 1 };
     const agedHouseY = { value: new THREE.Vector2(1e9, -1e9) };
     const agedVertex = `
       uniform mat4 uShipInverse;
@@ -7587,6 +7589,7 @@ THE SOFTWARE.
       uniform vec2 uOffset;
       uniform float uStagger;
       uniform float uRust;
+      uniform float uRustScale;
       uniform float uKind;
       uniform float uWaterline;
       uniform float uInside;
@@ -7627,7 +7630,7 @@ THE SOFTWARE.
         float kind = uKind;
         vec2 panelSize = uPanel;
         vec2 panelOffset = uOffset;
-        float rustScale = uRust;
+        float rustScale = uRust * uRustScale;
         if (uInside > 0.5) {
           // Dentro de la casilla: revestimiento ocre, piso vinílico y cielorraso.
           vec3 cam = (uShipInverse * vec4(cameraPosition, 1.0)).xyz;
@@ -7737,7 +7740,7 @@ THE SOFTWARE.
           color = mix(color, vec3(0.13, 0.14, 0.07), growth * 0.55);
           // Chorreados verticales desde la amurada y los imbornales.
           float scupper = smoothstep(0.7, 0.97, ageNoise(vec3(vAgePos.x * 1.3, vAgePos.y * 0.08, 7.0)));
-          color = mix(color, rustColor * 0.8, scupper * smoothstep(uWaterline, uWaterline + 3.0, vAgePos.y) * 0.5 * uRust);
+          color = mix(color, rustColor * 0.8, scupper * smoothstep(uWaterline, uWaterline + 3.0, vAgePos.y) * 0.5 * uRust * uRustScale);
         }
         diffuseColor.rgb = color;
         ageRough = rust * 0.14 + bead * 0.1 - seam * 0.03;
@@ -7765,6 +7768,7 @@ THE SOFTWARE.
         uOffset: { value: new THREE.Vector2(...(spec.offset ?? [0, 0])) },
         uStagger: { value: spec.stagger ?? 0 },
         uRust: { value: spec.rust ?? 0.5 },
+        uRustScale: agedRustScale,
         uKind: { value: spec.kind },
         uWaterline: { value: SHIP.waterline },
         uInside: { value: spec.inside ? 1 : 0 },
@@ -31759,6 +31763,163 @@ THE SOFTWARE.
     // Si elegís la calidad a mano, deja de ser automática.
     qualitySet?.addEventListener('click', () => { try { localStorage.setItem('obt-calidad-origen', 'mano'); } catch {} });
     function autoQualityDebugState() { return { tier: AUTOQ.tier, auto: AUTOQ.auto, why: AUTOQ.why, benched: AUTOQ.benched, far: REAL.far, avg: AUTOQ.avg || null }; }
+    // ===================== 71 · Imagen limpia =====================
+    // La imagen se veía lavada y sucia: mucha luz ambiente (todas las caras iguales), cubierta
+    // casi blanca, bruma gris, brillo que empastaba, manchas de óxido por todos lados y, con
+    // niebla o tormenta, casi no se veía. El estilo «Limpia» (por defecto, en todos los modos):
+    // · Luz con forma: menos luz ambiente y más sol, así cada cara del buque tiene su tono y
+    //   se leen los bordes; exposición pareja (sin blancos quemados).
+    // · Pintura casi nueva: el óxido, los chorreados y la suciedad bajan a un 15 % (las
+    //   costuras de soldadura y las chapas quedan, que dan detalle).
+    // · Cielo más azul y aire más transparente; en niebla y tormenta se ve bastante más lejos,
+    //   la lluvia es más fina y en el shooter casi siempre toca buen tiempo.
+    // · Postproceso sin empaste: brillo mínimo, más contraste y color, viñeta suave y
+    //   antialias; en Básica (sin postproceso) también rige la luz nueva.
+    // · Nadie se mete en la cámara: si un modelo queda pegado a tu cara (un bot o un tripulante
+    //   parado donde aparecés) se esconde hasta que se aleja.
+    // En ⚙️ Configuración → Imagen se puede volver a «Realista» (la de antes).
+    const LOOK = { mode: 'limpia', hidden: 0, applied: 0 };
+    try { LOOK.mode = localStorage.getItem('obt-imagen') === 'realista' ? 'realista' : 'limpia'; } catch {}
+    const LOOK_PRESETS = {
+      limpia: { hemi: 0.72, sun: 2.05, exposure: 0.98, envBase: 0.38, ground: 0x3a4554, rust: 0.15, bloom: [0.06, 0.15, 1.15], grade: { uSat: 1.14, uContrast: 1.1, uVignette: 0.12, uWarm: 0.006, uLift: -0.01 },
+        fogClear: 0xb6d3ea, densityClear: 0.0011, densityFog: 0.0125, densityStorm: 0.0055, zenith: 0x2a69b8, cloud: 0.3 },
+      realista: { hemi: 1.18, sun: 1.5, exposure: 1.14, envBase: 0.55, ground: 0x4a5668, rust: 1, bloom: [0.22, 0.2, 0.985], grade: { uSat: 1.1, uContrast: 1.04, uVignette: 0.26, uWarm: 0.012, uLift: 0 },
+        fogClear: 0xa8c0d2, densityClear: 0.0021, densityFog: 0.032, densityStorm: 0.011, zenith: 0x3c76b4, cloud: 0.42 }
+    };
+    const lookP = () => LOOK_PRESETS[LOOK.mode];
+
+    // Luz según el estilo y el clima (con tormenta o niebla el sol pega menos).
+    function lookLightTargets() {
+      const P = lookP();
+      const kind = typeof weatherKind === 'function' ? weatherKind() : 'clear';
+      const storm = kind === 'storm' || state.stormMode, fog = kind === 'fog';
+      // En Básica no hay postproceso (sin contraste extra): menos luz ambiente y un poco menos de exposición.
+      const basic = LOOK.mode === 'limpia' && RPRO.quality === 'basica';
+      return { hemi: P.hemi * (storm ? 1.15 : fog ? 1.2 : 1) * (basic ? 0.8 : 1), sun: P.sun * (storm ? 0.4 : fog ? 0.6 : 1) * (basic ? 1.06 : 1), exposure: P.exposure * (basic ? 0.92 : 1) };
+    }
+    function lookLight() {
+      const t = lookLightTargets();
+      LUZ.hemi = t.hemi; LUZ.sun = t.sun; LUZ.exposure = t.exposure;
+      applyLight();
+    }
+    function applyLook() {
+      const P = lookP();
+      // Luz (la noche guarda la suya).
+      LUZ.envBase = P.envBase;
+      lookLight();
+      hemiLight.groundColor.setHex(P.ground);
+      if (typeof agedRustScale !== 'undefined') agedRustScale.value = P.rust;
+      // Reflejos del cielo más moderados.
+      const seen = new Set();
+      scene.traverse(o => {
+        if (!o.isMesh) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (!m || seen.has(m) || !m.isMeshStandardMaterial) continue;
+          seen.add(m);
+          if (m !== (typeof seaMat !== 'undefined' ? seaMat : null)) m.envMapIntensity = P.envBase + 0.45 * (m.metalness || 0);
+        }
+      });
+      lookPost();
+      lookFog();
+      LOOK.applied++;
+    }
+    function lookPost() {
+      const P = lookP(), passes = RPRO.passes || {};
+      if (passes.bloom) { passes.bloom.strength = P.bloom[0]; passes.bloom.radius = P.bloom[1]; passes.bloom.threshold = P.bloom[2]; }
+      if (passes.grade) for (const [k, v] of Object.entries(P.grade)) if (passes.grade.uniforms[k]) passes.grade.uniforms[k].value = v;
+    }
+    function lookFog() {
+      if (state.nightMode || (typeof NIGHT !== 'undefined' && NIGHT.on)) return;
+      const P = lookP();
+      const kind = typeof weatherKind === 'function' ? weatherKind() : 'clear';
+      if (typeof fogClear !== 'undefined') fogClear.setHex(P.fogClear);
+      if (kind === 'clear' && !state.stormMode) { scene.fog.color.setHex(P.fogClear); scene.fog.density = P.densityClear; if (scene.background?.isColor) scene.background.setHex(P.fogClear); }
+      else if (kind === 'fog') scene.fog.density = P.densityFog;
+      else if (kind === 'storm' || state.stormMode) scene.fog.density = P.densityStorm;
+      if (typeof skyUniforms !== 'undefined' && kind === 'clear') {
+        skyUniforms.uZenith.value.setHex(P.zenith);
+        skyUniforms.uHorizon.value.copy(scene.fog.color);
+        skyUniforms.uCloud.value = P.cloud;
+      }
+    }
+    // Cada cambio de calidad rearma la cadena: se le vuelve a poner el estilo.
+    const buildPostLook = buildPost;
+    buildPost = function (q) { const r = buildPostLook(q); lookPost(); return r; };
+    // Clima: con la imagen limpia se ve más lejos y llueve más fino.
+    if (typeof setWeather === 'function') {
+      const setWeatherLook = setWeather;
+      setWeather = function (kind, quiet) {
+        const r = setWeatherLook(kind, quiet);
+        lookFog(); lookLight();
+        if (typeof rain !== 'undefined' && rain.lines?.material) rain.lines.material.opacity = LOOK.mode === 'limpia' ? 0.22 : 0.45;
+        return r;
+      };
+    }
+    if (typeof randomWeather === 'function') {
+      const randomWeatherLook = randomWeather;
+      randomWeather = function () {
+        if (LOOK.mode !== 'limpia') return randomWeatherLook();
+        const r = Math.random();
+        return r < 0.8 ? 'clear' : r < 0.92 ? 'fog' : 'storm';
+      };
+    }
+    // Otros módulos fijan la bruma de día despejado cada cuadro: se mantiene la del estilo.
+    frameHooks.push(() => {
+      if (!LOOK.applied) { if (RPRO.ready) applyLook(); return; }
+      if (state.nightMode || (typeof NIGHT !== 'undefined' && NIGHT.on)) return;
+      const P = lookP();
+      if (weatherKind() === 'clear' && !state.stormMode && (scene.fog.density !== P.densityClear || scene.fog.color.getHex() !== P.fogClear)) lookFog();
+      const t = lookLightTargets();
+      if ((Math.abs(hemiLight.intensity - t.hemi) > 1e-3 || Math.abs(sunLight.intensity - t.sun) > 1e-3) && !state.nightMode) lookLight();
+    });
+    // Al volver de la noche se reaplica.
+    let lookNight = false;
+    frameHooks.push(() => {
+      const night = !!(state.nightMode || (typeof NIGHT !== 'undefined' && NIGHT.on));
+      if (lookNight && !night) applyLook();
+      lookNight = night;
+    });
+
+    // ---------- Nadie adentro de la cámara ----------
+    const camLocal = new THREE.Vector3();
+    frameHooks.push(() => {
+      camera.getWorldPosition(camLocal); shipGroup.worldToLocal(camLocal);
+      for (const n of crewMembers) {
+        const R = n.real, m = R?.model || n.mesh;
+        if (!m) continue;
+        const p = n.mesh.position;
+        const near = n.alive !== false && Math.hypot(p.x - camLocal.x, p.z - camLocal.z) < 0.55 && camLocal.y > p.y - 0.2 && camLocal.y < p.y + 2.0;
+        if (near && !n.camHidden) { n.camHidden = true; if (R?.model) R.model.visible = false; else n.mesh.visible = false; LOOK.hidden++; }
+        else if (!near && n.camHidden) { n.camHidden = false; if (R?.model) R.model.visible = true; else if (n.alive) n.mesh.visible = true; }
+      }
+    });
+
+    // ---------- Fila en ⚙️ Configuración ----------
+    const lookRow = document.createElement('fieldset');
+    lookRow.innerHTML = '<legend>Imagen</legend><div class="choices"><button type="button" data-look="limpia">Limpia</button><button type="button" data-look="realista">Realista</button></div><p class="hint">Limpia: colores nítidos, poco óxido y aire claro. Realista: buque gastado y bruma.</p>';
+    cfgPanel.querySelector('h3')?.after(lookRow);
+    lookRow.addEventListener('click', e => {
+      const b = e.target.closest('[data-look]');
+      if (!b) return;
+      e.stopPropagation();
+      LOOK.mode = b.dataset.look;
+      try { localStorage.setItem('obt-imagen', LOOK.mode); } catch {}
+      applyLook(); drawLookRow();
+    });
+    function drawLookRow() { for (const b of lookRow.querySelectorAll('[data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === LOOK.mode)); }
+    drawLookRow();
+
+    // Minimapa más chico en pantallas chicas.
+    frameHooks.push(() => {
+      if (typeof MINI === 'undefined') return;
+      const small = Math.min(innerWidth, innerHeight) < 500;
+      const want = small ? 125 : 170, big = small ? 220 : 300;
+      if (MINI.sizes[1] !== want) { MINI.sizes[1] = want; MINI.sizes[2] = big; }
+    });
+    function cleanLookDebugState() {
+      return { mode: LOOK.mode, applied: LOOK.applied, hidden: LOOK.hidden, hemi: hemiLight.intensity, sun: sunLight.intensity, exposure: renderer.toneMappingExposure,
+        rust: typeof agedRustScale !== 'undefined' ? agedRustScale.value : null, fog: +scene.fog.density.toFixed(4), bloom: RPRO.passes?.bloom?.strength ?? null };
+    }
     function teleportToSector(index, announce = true) {
       const sec = activeSectors()[index];
       if (!sec) return;
