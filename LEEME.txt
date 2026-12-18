@@ -525,3 +525,51 @@ TANDA 10 · EL BUQUE COMO CAMPO DE BATALLA
   desactivar la carga se lo mantiene apretado.
 · Arreglado: la pantalla que quedaba medio trabada al entrar (el
   postproceso dibujaba con un tamaño viejo cuando bajaba la resolución).
+
+TANDA 11 · DAÑO, RETROCESO, SONIDO Y MAPA
+
+· Configuración: el menú «⋯» del celular ya no está en la pantalla.
+  Sus botones y ajustes (sensibilidad, ayuda de mira, giroscopio,
+  recargar, carta, tabla, mirar arma, linterna, chat…) están en
+  ☰ → ⚙️ Configuración, junto con los gráficos. En el celular, tocar
+  la barra de armas de abajo recarga.
+· Daño por zona: cabeza (según el arma), torso ×1, piernas ×0,75. El
+  cuerpo ahora es una cápsula de pies a cabeza: las piernas se pueden
+  pegar y la bala que pasa al costado ya no cuenta.
+· Caída con la distancia: la escopeta pierde casi todo de lejos, el
+  subfusil y la pistola algo, el fusil poco; semiautomático,
+  francotirador y ballesta no pierden. A los bots les pasa lo mismo.
+  Números de daño donde pegás (amarillo cabeza, gris piernas).
+· Retroceso con patrón propio por arma, que se aprende: el fusil sube
+  y hace una S, el subfusil vibra, la ametralladora sube fuerte y se va
+  de costado. Apuntando y agachado se controla mejor. Al soltar el
+  gatillo la mira vuelve sola una parte.
+· Rolido: el buque se mece y la mira con él; más con temporal y con la
+  mira del francotirador; agachado se mece menos.
+· Sonido para ubicarte: lo que suena detrás de chapa o en otra
+  cubierta llega tapado. Alrededor de la mira aparecen marcas rojas
+  donde disparan enemigos y naranjas donde caminan cerca, con ▲ o ▼
+  si vienen de arriba o de abajo. Los pasos suenan distinto en
+  cubierta, en rejilla y arriba de un contenedor.
+· Remate cuerpo a cuerpo: C o la ruedita del mouse (✋ en el celular
+  con un enemigo pegado). Por la espalda o a un derribado es baja;
+  de frente saca 55.
+· Recarga completa: sale el cargador vacío, entra el nuevo, golpe y
+  cerrojo, cada paso con su ruido; la escopeta mete cartuchos de a uno.
+  T sigue sirviendo para mirar el arma.
+· Rutas de flanqueo: trancaniles techados por las dos bandas (abajo
+  se cruza a cubierto; arriba el techo agranda las tapas hasta la
+  borda, con baranda y claraboyas) y túneles de tuberías por el eje de
+  las bodegas, con salidas laterales y escalera al techo.
+· Puestos de tirador: cofa del mástil de proa, techo del puente y una
+  plataforma en cada grúa, con sacos de arena que se rompen. El
+  francotirador que te apunta muestra un destello en la lente, y los
+  bots con francotirador van a los puestos en los modos de equipo.
+· Daño en paredes según el material: en chapa, agujero chico con metal
+  pelado y pintura saltada; de costado raya y rebota; en contenedores,
+  abolladura; en revestimiento y cajones, astillas; las explosiones
+  dejan hollín. Ya no aparecen los cuadrados marrones. Si una pared se
+  rompe sus marcas se van con ella, y cada ronda empieza limpia.
+· Calidad automática: en celulares modestos baja sola sombras,
+  resolución, cantidad de bots y animación lejana; si la partida anda
+  lenta al empezar, baja un perfil más. Se apaga en Configuración.
