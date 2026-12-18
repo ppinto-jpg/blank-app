@@ -3,9 +3,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
 import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression.js';
 import '@babylonjs/loaders/glTF/2.0/index.js';
-import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js';
 import '@babylonjs/core/Animations/animatable.js';
-import '@babylonjs/core/Materials/Textures/Loaders/envTextureLoader.js';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent.js';
 import '@babylonjs/core/Shaders/default.fragment.js';
 import '@babylonjs/core/Shaders/default.vertex.js';
@@ -111,6 +109,7 @@ class Juego {
     this.partida.onImpacto = (c, m) => this.hud.impacto(c, m);
     this.partida.onBaja = b => this.hud.baja(b);
     this.partida.onFin = q => this.hud.fin(q);
+    this.partida.onAviso = t => this.hud.aviso(t);
     document.body.classList.add('jugando');
     document.body.classList.toggle('tactil', this.entrada.esTactil);
     this.sonido.iniciar();
@@ -130,6 +129,7 @@ class Juego {
       if (e.cambiar) this.arma.cambiar(e.cambiar === 'Digit1' ? 'fusil' : e.cambiar === 'Digit2' ? 'pistola' : (this.arma.tipo === 'fusil' ? 'pistola' : 'fusil'));
       if (e.recargar) this.arma.recargar();
       if (e.golpe && this.jugador.vivo) this.arma.golpear();
+      this.accionPresionada = e.accion && this.jugador.vivo;
       this.jugador.actualizar(dt, e);
       this.arma.actualizar(dt, e, this.jugador);
       this.partida.actualizar(dt);
@@ -138,12 +138,12 @@ class Juego {
       this.camara.fov = this.fovActual;
       this.jugador.aplicarCamara(this.camara);
       const cq = this.q.get('camara');
-      if (cq) { const k = cq.split(',').map(Number); this.camara.position.set(k[0], k[1], k[2]); this.camara.setTarget(new Vector3(k[3], k[4], k[5])); this.arma.soporte.setEnabled(false); }
+      if (cq) { const k = cq.split(',').map(Number); this.camara.position.set(k[0], k[1], k[2]); this.camara.setTarget(new Vector3(k[3], k[4], k[5])); this.arma.soporte.setEnabled(false); this.arma.brazos.raiz.setEnabled(false); }
       if (this.q.has('verbot')) {
         const b = [...this.partida.p.values()].filter(v => v.tipo === 'bot')[+this.q.get('verbot') || 0]?.nodo;
         if (b) { const f = [-Math.sin(b.yaw), 0, -Math.cos(b.yaw)], r = [Math.cos(b.yaw), 0, -Math.sin(b.yaw)];
           this.camara.position.set(b.pos[0] + f[0] * 2.6 + r[0] * 0.9, b.pos[1] + 1.55, b.pos[2] + f[2] * 2.6 + r[2] * 0.9);
-          this.camara.setTarget(new Vector3(b.pos[0], b.pos[1] + 1.15, b.pos[2])); this.arma.soporte.setEnabled(false); }
+          this.camara.setTarget(new Vector3(b.pos[0], b.pos[1] + 1.15, b.pos[2])); this.arma.soporte.setEnabled(false); this.arma.brazos.raiz.setEnabled(false); }
       }
       if (this.q.get('pos') && !this._posHecha) { this._posHecha = true; const k = this.q.get('pos').split(',').map(Number); this.jugador.aparecer(k, (+(this.q.get('yaw') || 0)) * Math.PI / 180); }
       this.sonido.escuchar(this.jugador.ojos(), this.jugador.frente());

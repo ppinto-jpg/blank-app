@@ -64,6 +64,10 @@ body.jugando #hud{display:block}
 #muerte{top:auto;bottom:16%;transform:translateX(-50%)}#muerte h2{font-size:22px}#muerte button,#fin button{margin-top:10px;padding:10px 16px;border:0;border-radius:8px;background:#2f9be0;color:#fff;font:600 15px system-ui;cursor:pointer;margin-inline:4px}
 table{border-collapse:collapse;margin-top:8px;width:100%}td,th{padding:3px 10px;text-align:right;font-size:14px}td:first-child,th:first-child{text-align:left}tr.yo{background:rgba(255,255,255,.12)}
 #fin h1{font-size:28px}
+#aviso{position:absolute;top:52px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+#aviso div{background:rgba(0,0,0,.5);padding:5px 14px;border-radius:8px;font-weight:600;text-shadow:0 1px 2px #000;transition:opacity .5s}#aviso div.fuera{opacity:0}
+#accion{position:absolute;left:50%;top:60%;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:6px 14px;border-radius:8px;font-weight:700}
+#marcador .bases{display:flex;gap:4px}#marcador .bases i{font-style:normal;width:22px;height:22px;border-radius:4px;display:grid;place-items:center;color:#081018;font-size:13px}
 #fps{position:absolute;left:8px;top:6px;font-size:11px;opacity:.7}
 #tactil{position:fixed;inset:0;z-index:20;display:none}
 body.jugando.tactil #tactil{display:block}

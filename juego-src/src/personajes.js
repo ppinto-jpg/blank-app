@@ -1,5 +1,6 @@
 // Soldados (mismo modelo y animaciones que en Godot) para bots y otros jugadores.
 import { materialLineal } from './motor.js';
+import { BrazosIK } from './ik.js';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
@@ -26,6 +27,8 @@ export class Fabrica {
     ]);
     this.sold = sold; this.fusil = fusil; this.pistola = pistola;
     this._mats = {};
+    this.activos = new Set();
+    scene.onAfterAnimationsObservable.add(() => { for (const s of this.activos) s.resolverIK(); });
   }
 
   material(nombre, colorEquipo) {
@@ -49,47 +52,57 @@ export class Fabrica {
     return raiz;
   }
 
-  soldado(colorEquipo, sombras) {
+  soldado(colorEquipo, sombras, primeraPersona = false) {
     const inst = this.sold.instantiateModelsToScene(n => n, false, { doNotInstantiate: true });
     const raiz = new TransformNode('soldado', this.scene);
     const modelo = inst.rootNodes[0];
     modelo.parent = raiz;
-    modelo.rotation = new Vector3(0, Math.PI, 0);
     modelo.rotationQuaternion = null;
+    modelo.rotation = new Vector3(0, Math.PI, 0);
     const mallas = modelo.getChildMeshes();
+    const VISIBLES_FP = ['Guantes', 'Campera', 'Brazalete'];
     for (const m of mallas) {
       m.isPickable = false;
       const n = m.name.replace(/_primitive\d+$/, '');
       m.material = this.material(n, colorEquipo);
-      sombras?.addShadowCaster?.(m, false);
-      m.alwaysSelectAsActiveMesh = false;
+      if (primeraPersona) {
+        m.renderingGroupId = 1; m.alwaysSelectAsActiveMesh = true; m.receiveShadows = false;
+        if (!VISIBLES_FP.includes(n)) m.setEnabled(false);
+      } else sombras?.addShadowCaster?.(m, false);
     }
     const grupos = {};
     for (const g of inst.animationGroups) { g.stop(); grupos[g.name] = g; }
     const nodos = modelo.getChildTransformNodes(false);
     const porNombre = Object.fromEntries(nodos.map(n => [n.name, n]));
+    raiz.computeWorldMatrix(true);
+    const ik = new BrazosIK(porNombre);   // con la pose de reposo, antes de animar
     const brazos = nodos.filter(n => HUESOS_BRAZOS.some(h => n.name.startsWith(h))).map(n => n.name);
     const maskSin = new AnimationGroupMask(brazos, AnimationGroupMaskMode.Exclude);
     const maskCon = new AnimationGroupMask(brazos, AnimationGroupMaskMode.Include);
     const locom = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Crouch_Idle_Loop', 'Crouch_Fwd_Loop', 'Jump_Loop'];
-    for (const n of locom) if (grupos[n]) { grupos[n].mask = maskSin; grupos[n].start(true, 1); grupos[n].setWeightForAllAnimatables(0); grupos[n].weight = 0; }
+    for (const n of locom) if (grupos[n]) { grupos[n].mask = maskSin; grupos[n].start(true, 1); grupos[n].weight = n === 'Idle_Loop' ? 1 : 0; }
     const brazosG = grupos['Pistol_Idle_Loop'];
     if (brazosG) { brazosG.mask = maskCon; brazosG.start(true, 1); brazosG.weight = 1; }
-    // Arma en la mano derecha
-    const mano = porNombre['DEF-hand.R'];
-    const sostén = new TransformNode('sosten', this.scene);
-    sostén.parent = mano;
-    sostén.position = new Vector3(-0.02, 0.09, 0.03);
-    sostén.rotationQuaternion = Quaternion.FromEulerAngles(-Math.PI / 2, 0, Math.PI);
-    const fusil = this.arma('fusil', sostén);
-    fusil.getChildMeshes().forEach(m => sombras?.addShadowCaster?.(m, false));
-    return new Soldado(raiz, modelo, grupos, porNombre, fusil, mallas, inst);
+    // Soporte del arma (en tercera persona va frente al pecho, como EN_PECHO de Godot)
+    const soporte = new TransformNode('soporte', this.scene);
+    soporte.parent = raiz;
+    soporte.rotationQuaternion = Quaternion.Identity();
+    let fusil = null;
+    if (!primeraPersona) {
+      fusil = this.arma('fusil', soporte);
+      fusil.getChildMeshes().forEach(m => sombras?.addShadowCaster?.(m, false));
+    }
+    const s = new Soldado(raiz, modelo, grupos, porNombre, fusil, mallas, inst, ik, soporte, this);
+    s.primeraPersona = primeraPersona;
+    this.activos.add(s);
+    return s;
   }
 }
 
 export class Soldado {
-  constructor(raiz, modelo, grupos, huesos, fusil, mallas, inst) {
-    Object.assign(this, { raiz, modelo, grupos, huesos, fusil, mallas, inst });
+  constructor(raiz, modelo, grupos, huesos, fusil, mallas, inst, ik, soporte, fabrica) {
+    Object.assign(this, { raiz, modelo, grupos, huesos, fusil, mallas, inst, ik, soporte, fabrica });
+    this.armaIK = fusil; this.tipoIK = 'fusil';
     this.velocidad = 0; this.agachado = false; this.enElAire = false; this.muerto = false;
     this._pesos = {};
     this._ag = 0;
@@ -123,9 +136,19 @@ export class Soldado {
       this._pesos[k] = nuevo;
       g.weight = nuevo;
     }
-    // Inclinar el torso hacia donde apunta
-    const torso = this.huesos['DEF-spine.003'];
-    if (torso) { /* la inclinación se resuelve con la pose de brazos; se deja para la v2 */ }
+    // Arma frente al pecho, inclinada hacia donde apunta (EN_PECHO de soldado.gd)
+    const pecho = this.huesos['DEF-spine.003'];
+    if (pecho && !this.primeraPersona) {
+      pecho.computeWorldMatrix(true); this.raiz.computeWorldMatrix(true);
+      const inv = this.raiz.getWorldMatrix().clone().invert();
+      const p = Vector3.TransformCoordinates(pecho.getAbsolutePosition(), inv);
+      this.soporte.position.set(p.x + 0.13, p.y - 0.06, p.z - 0.3);
+      Quaternion.RotationAxisToRef(Vector3.Right(), this.inclinacion * 0.8, this.soporte.rotationQuaternion);
+    }
+  }
+  resolverIK() {
+    if (this.muerto || !this.armaIK || !this.raiz.isEnabled()) return;
+    this.ik.resolver(this.armaIK, this.tipoIK);
   }
   morir() {
     this.muerto = true;
@@ -142,6 +165,6 @@ export class Soldado {
     this._pesos = {};
   }
   disparoVisual() { this._fogonazo = 0.05; }
-  set visible(v) { this.mallas.forEach(m => m.setEnabled(v)); this.fusil.setEnabled(v); }
-  dispose() { this.raiz.dispose(false, true); this.inst.animationGroups.forEach(g => g.dispose()); this.inst.skeletons.forEach(s => s.dispose()); }
+  set visible(v) { this.raiz.setEnabled(v); }
+  dispose() { this.fabrica.activos.delete(this); this.raiz.dispose(false, true); this.inst.animationGroups.forEach(g => g.dispose()); this.inst.skeletons.forEach(s => s.dispose()); }
 }

@@ -76,6 +76,20 @@ export class Nav {
     for (let i = 0; i < this.polys.length; i++) if (this.comp[i] === this.principal) this.areaPrincipal += this.areas[i];
   }
 
+  // Punto más cercano de la malla principal (para rescatar bots que quedaron en islas sin salida).
+  cercanoPrincipal(p) {
+    let mejor = null, md = Infinity;
+    for (let r = 4; r <= 40 && !mejor; r *= 2)
+      for (let x = Math.floor((p[0] - r) / CELDA); x <= Math.floor((p[0] + r) / CELDA); x++)
+        for (let z = Math.floor((p[2] - r) / CELDA); z <= Math.floor((p[2] + r) / CELDA); z++)
+          for (const i of this.grilla.get(x * 100003 + z) || []) {
+            if (this.comp[i] !== this.principal) continue;
+            const c = this.centros[i], d = dist(c, p) + Math.abs(c[1] - p[1]);
+            if (d < md) { md = d; mejor = c; }
+          }
+    return mejor;
+  }
+
   conectado(p) { const c = this.cercano(p, 3); return !!c && this.comp[c.poly] === this.principal; }
 
   dentro(pi, p) {
@@ -149,28 +163,48 @@ export class Nav {
     return this.centros[Math.floor(Math.random() * this.centros.length)];
   }
 
+  // Punto aleatorio de la malla principal a menos de r de p.
+  cercaDe(p, r) {
+    const cand = [];
+    for (let x = Math.floor((p[0] - r) / CELDA); x <= Math.floor((p[0] + r) / CELDA); x++)
+      for (let z = Math.floor((p[2] - r) / CELDA); z <= Math.floor((p[2] + r) / CELDA); z++)
+        for (const i of this.grilla.get(x * 100003 + z) || [])
+          if (this.comp[i] === this.principal && Math.abs(this.centros[i][1] - p[1]) < Math.max(3, r) && dist(this.centros[i], p) < r + 4) cand.push(i);
+    for (let k = 0; k < 40 && cand.length; k++) {
+      const i = cand[Math.floor(Math.random() * cand.length)], q = this.polys[i];
+      const t = 1 + Math.floor(Math.random() * (q.length - 2));
+      let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      const a = this.verts[q[0]], b = this.verts[q[t]], c = this.verts[q[t + 1]];
+      const pt = [a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v, a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v];
+      if (dist(pt, p) < r) return pt;
+    }
+    return this.cercano(p, r + 6)?.p || p;
+  }
+
   // Camino de a hasta b: lista de puntos (esquinas) tras el embudo.
   camino(a, b) {
     const ca = this.cercano(a), cb = this.cercano(b);
     if (!ca || !cb) return null;
     const ini = ca.poly, fin = cb.poly;
     if (ini === fin) return [cb.p];
-    const g = new Map([[ini, 0]]), prev = new Map(), abierto = [[dist(this.centros[ini], cb.p), ini]];
+    const g = new Map([[ini, 0]]), prev = new Map();
+    const heap = [[dist(this.centros[ini], cb.p), ini]];
+    const push = it => { heap.push(it); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
     const cerrado = new Set();
     let n = 0;
-    while (abierto.length && n++ < 6000) {
-      let bi = 0;
-      for (let k = 1; k < abierto.length; k++) if (abierto[k][0] < abierto[bi][0]) bi = k;
-      const [, u] = abierto.splice(bi, 1)[0];
+    while (heap.length && n++ < 60000) {
+      const [, u] = pop();
       if (u === fin) break;
       if (cerrado.has(u)) continue;
       cerrado.add(u);
       for (const e of this.vecinos[u]) {
+        if (cerrado.has(e.p)) continue;
         const costo = e.enlace ? dist(e.desde, e.hasta) * 3 : dist(this.centros[u], this.centros[e.p]);
         const ng = g.get(u) + costo;
         if (ng < (g.get(e.p) ?? Infinity)) {
           g.set(e.p, ng); prev.set(e.p, [u, e]);
-          abierto.push([ng + dist(this.centros[e.p], cb.p), e.p]);
+          push([ng + dist(this.centros[e.p], cb.p), e.p]);
         }
       }
     }

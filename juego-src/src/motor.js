@@ -39,7 +39,7 @@ export function crearMotor(canvas, calidad) {
   const ip = scene.imageProcessingConfiguration;
   ip.toneMappingEnabled = true;
   ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  ip.exposure = 1.0;
+  ip.exposure = +(new URLSearchParams(location.search).get('exp') || 1.8);
   ip.contrast = 1.06;
 
   const camara = new FreeCamera('cam', new Vector3(0, 14, 0), scene);
@@ -168,6 +168,7 @@ float bCielo = max(vB1.x, 0.13);
 `,
       CUSTOM_FRAGMENT_BEFORE_FOG: `
 vec3 bRelleno = vec3(0.42, 0.45, 0.50) * bCielo * (0.55 + 0.45 * clamp(bN.y * 0.5 + 0.5, 0.0, 1.0));
+bRelleno += mix(vec3(0.02, 0.05, 0.09), vec3(0.25, 0.40, 0.65), clamp(bN.y * 0.5 + 0.5, 0.0, 1.0)) * 1.7 * bCielo;
 color.rgb = color.rgb * mix(1.0, bCielo, 0.1) + baseColor.rgb * (bRelleno * 1.9 + vec3(1.0, 0.92, 0.82) * vB1.y * 5.0);
 color.rgb = toGammaSpace(max(color.rgb, 0.0));
 `,
@@ -214,7 +215,7 @@ class PluginLineal extends MaterialPluginBase {
   getCustomCode(tipo) {
     if (tipo !== 'fragment') return null;
     const r = (this._material._relleno || [0.5, 0.54, 0.6]).map(x => x.toFixed(3)).join(',');
-    return { CUSTOM_FRAGMENT_BEFORE_FOG: `color.rgb = toGammaSpace(max(color.rgb + diffuseColor * baseColor.rgb * vec3(${r}) * (0.6 + 0.4 * clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)), 0.0));` };
+    return { CUSTOM_FRAGMENT_BEFORE_FOG: `color.rgb = toGammaSpace(max(color.rgb + diffuseColor * baseColor.rgb * (vec3(${r}) * (0.6 + 0.4 * clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) + mix(vec3(0.02, 0.05, 0.09), vec3(0.25, 0.40, 0.65), clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) * 0.85), 0.0));` };
   }
 }
 export function materialLineal(scene, nombre, color, rugosidad = 0.8, relleno = [0.42 * 1.2, 0.45 * 1.2, 0.5 * 1.2]) {

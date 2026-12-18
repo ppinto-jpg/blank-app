@@ -14,7 +14,7 @@ export class Bot {
     this.balas = CARGADOR; this.recarga = 0; this.costado = 0; this.costadoT = 0;
     this.atascadoT = 0; this.ultimaPos = [0, 0, 0]; this.trabado = 0; this.trepa = null;
     this.camino = null; this.caminoI = 0; this.caminoDestino = null; this.paso = 0;
-    this.agachado = false;
+    this.agachado = false; this.inclinacion = 0; this.accion = '';
     this.soldado = null;
   }
 
@@ -24,6 +24,7 @@ export class Bot {
   }
 
   ojos() { return [this.pos[0], this.pos[1] + (this.agachado ? 0.95 : 1.55), this.pos[2]]; }
+  frente() { return [-Math.sin(this.yaw), 0, -Math.cos(this.yaw)]; }
   pecho() { return [this.pos[0], this.pos[1] + (this.agachado ? 0.75 : 1.25), this.pos[2]]; }
   get alto() { return this.agachado ? 1.15 : ALTO; }
 
@@ -45,6 +46,19 @@ export class Bot {
     if (!this.caminoDestino || dist(this.caminoDestino, destino) > 1.0) {
       this.camino = this.j.nav.camino(this.pos, destino);
       this.caminoI = 0; this.caminoDestino = destino;
+      if (!this.camino) {
+        // Fuera de la malla o sin camino: volver al punto navegable más cercano.
+        const nav = this.j.nav;
+        const c = nav.cercano(this.pos, 10);
+        if (c && dist(c.p, this.pos) > 0.3) this.camino = [c.p];
+        this.sinCamino = (this.sinCamino || 0) + 1;
+        if (this.sinCamino > 3) {
+          const q = c && nav.comp[c.poly] === nav.principal ? c.p : nav.cercanoPrincipal(this.pos);
+          if (q) { this.pos = add(q, [0, 0.1, 0]); this.vel = [0, 0, 0]; }
+          this.sinCamino = 0;
+        }
+        this.caminoDestino = null;
+      } else this.sinCamino = 0;
     }
   }
   _siguiente() {
@@ -96,7 +110,8 @@ export class Bot {
         }
       }
       this._irA(destino);
-      if (this._terminado() && dist(this.pos, destino) > 3) {
+      if (this.accion) { /* plantando o desactivando: quieto */ }
+      else if (this._terminado() && dist(this.pos, destino) > 3) {
         this.objetivoT = 0;
         if (destino === this.vioEn) { this.enemigo = -1; this.vioEn = null; }
       } else {
@@ -147,6 +162,8 @@ export class Bot {
       const a = sub(mirarA, this.ojos());
       const ang = Math.atan2(-a[0], -a[2]);
       this.yaw = lerpAng(this.yaw, ang, Math.min(1, dt * (this.ve ? 10 : 6)));
+      const L = Math.hypot(a[0], a[1], a[2]) || 1;
+      this.inclinacion += ((this.ve ? Math.asin(Math.max(-0.9, Math.min(0.9, a[1] / L))) : 0) - this.inclinacion) * Math.min(1, dt * 8);
     }
     const h = Math.hypot(this.vel[0], this.vel[2]);
     if (h > 0.6 && this.enSuelo) {
@@ -162,6 +179,7 @@ export class Bot {
     s.raiz.rotation.y = this.yaw;
     s.velocidad = Math.hypot(this.vel[0], this.vel[2]);
     s.agachado = this.agachado;
+    s.inclinacion = this.inclinacion;
     s.enElAire = !this.enSuelo && this.vel[1] > 1;
     s.actualizar(dt);
   }

@@ -30,6 +30,12 @@ export class Arma {
       r.setEnabled(t === 'fusil');
       this.modelos[t] = r;
     }
+    // Brazos en primera persona (como Godot: soldado bajo la cámara, sólo guantes, campera y brazalete)
+    this.brazos = juego.fabrica.soldado([0.36, 0.78, 1.0], null, true);
+    this.brazos.raiz.parent = juego.camara;
+    this.brazos.raiz.position = new Vector3(0.06, -1.6, -0.02);
+    this.brazos.raiz.rotation = new Vector3(0, -0.5, 0);
+    this.brazos.armaIK = this.modelos.fusil; this.brazos.tipoIK = 'fusil';
     this.tipo = 'fusil';
     this.municion = { fusil: [30, 120], pistola: [15, 60] };
     this.cargador = 30; this.reserva = 120;
@@ -134,6 +140,7 @@ export class Arma {
         this.modelos[this.tipo].setEnabled(false);
         this.tipo = this._cambiarA;
         this.modelos[this.tipo].setEnabled(true);
+        this.brazos.armaIK = this.modelos[this.tipo]; this.brazos.tipoIK = this.tipo;
         [this.cargador, this.reserva] = this.municion[this.tipo];
         this._ponerFogonazo();
       }

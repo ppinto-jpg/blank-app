@@ -15,7 +15,7 @@ export class Hud {
       <div id="bajas"></div>
       <div id="vida"><div><span></span></div><em>100</em></div>
       <div id="muni"><strong>30</strong><small>/ 120</small><span>FUSIL</span></div>
-      <div id="aviso"></div>
+      <div id="aviso"></div><div id="accion" hidden></div>
       <div id="tabla" hidden></div>
       <div id="muerte" hidden><h2></h2><p></p><button id="reap">⚡ Reaparecer ya</button></div>
       <div id="fin" hidden><h1></h1><div class="t"></div><button id="otra">Jugar otra</button><button id="salir">Menú</button></div>
@@ -78,6 +78,17 @@ export class Hud {
 
   danio(desde) { this.danios.push({ p: desde, t: 1.2 }); }
 
+  aviso(t) {
+    const a = this.e('aviso');
+    const d = document.createElement('div'); d.textContent = t;
+    a.appendChild(d);
+    setTimeout(() => d.classList.add('fuera'), 3200);
+    setTimeout(() => d.remove(), 3800);
+    while (a.children.length > 3) a.firstChild.remove();
+  }
+
+  sacudir(k) { this._sac = Math.max(this._sac || 0, k); }
+
   fin(quien) {
     const f = this.e('fin'); f.hidden = false;
     f.querySelector('h1').textContent = quien === 'Empate' ? 'Empate' : `Ganó ${quien}`;
@@ -102,12 +113,30 @@ export class Hud {
     m.querySelector('span').textContent = a.tipo.toUpperCase();
     m.classList.toggle('bajo', a.cargador <= a.datos.cargador * 0.2);
     const mins = Math.floor(P.tiempo / 60), segs = Math.floor(P.tiempo % 60).toString().padStart(2, '0');
-    if (MODOS[P.modo].equipos)
-      this.e('marcador').innerHTML = `<span style="color:${css(EQUIPOS.puente.color)}">PUENTE ${P.marcador.puente}</span><b>${mins}:${segs}</b><span style="color:${css(EQUIPOS.proa.color)}">${P.marcador.proa} PROA</span>`;
+    const cP = css(EQUIPOS.puente.color), cQ = css(EQUIPOS.proa.color);
+    let accion = '';
+    if (P.modo === 'conquista') {
+      const letras = P.bases.map(b => `<i style="background:${b.dueno ? css(EQUIPOS[b.dueno].color) : '#bbb'};${b.quien === 'disputa' ? 'outline:2px solid #fff' : ''}">${b.id}</i>`).join('');
+      this.e('marcador').innerHTML = `<span style="color:${cP}">${P.marcador.puente}</span><span class="bases">${letras}</span><span style="color:${cQ}">${P.marcador.proa}</span><b>${mins}:${segs}</b>`;
+      const yo = jug.pos, mia = P.bases.find(b => Math.hypot(yo[0] - b.pos[0], yo[2] - b.pos[2]) < 6 && Math.abs(yo[1] + 1.25 - b.pos[1]) < 3);
+      if (mia && mia.prog < 1) accion = `Base ${mia.id}: ${Math.round(mia.prog * 100)}%`;
+    } else if (P.modo === 'bomba') {
+      const B = P.bomba, t = Math.max(0, Math.ceil(B.plantada ? B.mecha : B.tiempo));
+      this.e('marcador').innerHTML = `<span style="color:${cP}">PUENTE ${P.rondas.puente}</span><b>Ronda ${P.ronda} · ${B.plantada ? '💣 ' : ''}${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b><span style="color:${cQ}">${P.rondas.proa} PROA</span>`;
+      if (B.activa && B.quien === jug.cid && (B.prog > 0 || B.desact > 0)) accion = B.plantada ? `Desactivando… ${Math.round(B.desact * 100)}%` : `Plantando… ${Math.round(B.prog * 100)}%`;
+      else if (B.activa && jug.vivo) {
+        const at = v.equipo === P.atacantes;
+        if (at && !B.plantada && P._sitioEn(jug.pecho()) !== -1) accion = this.j.entrada.esTactil ? 'Mantené E para plantar' : 'Mantené E para plantar';
+        if (!at && B.plantada && Math.hypot(jug.pos[0] - B.pos[0], jug.pos[2] - B.pos[2]) < 2.2) accion = 'Mantené E para desactivar';
+      }
+    } else if (MODOS[P.modo].equipos)
+      this.e('marcador').innerHTML = `<span style="color:${cP}">PUENTE ${P.marcador.puente}</span><b>${mins}:${segs}</b><span style="color:${cQ}">${P.marcador.proa} PROA</span>`;
     else {
       const mejor = P.tabla()[0];
       this.e('marcador').innerHTML = `<span>Vos ${v.bajas}</span><b>${mins}:${segs}</b><span>Líder ${mejor.bajas}</span>`;
     }
+    const ac = this.e('accion'); ac.textContent = accion; ac.hidden = !accion;
+    if (this._sac > 0) { this._sac = Math.max(0, this._sac - dt * 1.5); document.getElementById('lienzo').style.transform = `translate(${(Math.random() - 0.5) * 14 * this._sac}px, ${(Math.random() - 0.5) * 14 * this._sac}px)`; }
     this.e('mira').style.opacity = a.apuntando ? 0 : (jug.vivo ? 1 : 0);
     const abre = 8 + Math.hypot(jug.vel[0], jug.vel[2]) * 1.6 + a.patada[0] * 0.6;
     this.e('mira').style.setProperty('--a', `${abre}px`);
@@ -126,7 +155,8 @@ export class Hud {
     if (jug.vivo) this.e('muerte').hidden = true;
     else {
       const t = Math.max(0, Math.ceil(v.reaparecerT));
-      this.e('muerte').querySelector('#reap').textContent = t > 0 ? `Reaparecés en ${t}… (tocá para ya)` : '⚡ Reaparecer';
+      const rb = this.e('muerte').querySelector('#reap');
+      if (!isFinite(v.reaparecerT)) { rb.textContent = 'Esperá la próxima ronda'; } else rb.textContent = t > 0 ? `Reaparecés en ${t}… (tocá para ya)` : '⚡ Reaparecer';
     }
     const fps = this.e('fps');
     if (j.ajustes.verFps) fps.textContent = `${j.engine.getFps().toFixed(0)} fps`;
