@@ -756,6 +756,20 @@
     #scorePops p.gold { color: #fbbf24; }
     @keyframes popUp { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
     #lowHealth { position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(180,0,0,.55) 100%); }
+
+    /* ---------- Configuración (65): el menú ⋯ pasó acá ---------- */
+    .cfg-panel { max-height: calc(100vh - 4.4rem); overflow-y: auto; overscroll-behavior: contain; width: min(21rem, calc(100vw - 1.7rem)); z-index: 60; }
+    .cfg-panel h2 { display: flex; align-items: center; justify-content: space-between; }
+    .cfg-panel .cfg-close { padding: .1rem .5rem; }
+    .cfg-panel h3 { margin: .55rem 0 .3rem; font-size: .74rem; font-weight: 700; color: #ffcd84; text-transform: uppercase; letter-spacing: .04em; }
+    .cfg-panel .cfg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; margin-bottom: .35rem; }
+    .cfg-panel .cfg-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 3.1rem; font-size: 1.05rem; padding: .25rem; }
+    .cfg-panel .cfg-grid button small { font-size: .62rem; color: #cbd5e1; margin-top: 2px; line-height: 1.15; text-align: center; }
+    .cfg-panel .cfg-sens { display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem; color: #c8d8e0; }
+    .cfg-panel .cfg-sens input { flex: 1; accent-color: #ffca70; }
+    body:not(.movil) .cfg-panel .cfg-movil { display: none; }
+    body.movil .cfg-panel { right: .5rem; top: .5rem; max-height: calc(100vh - 1rem); }
+    @media (max-height: 500px) { .cfg-panel .cfg-grid { grid-template-columns: repeat(4, 1fr); } }
 </style>
 </head>
 <body>
@@ -30559,6 +30573,88 @@ THE SOFTWARE.
       }
     });
     function feelDebugState() { return { spread: +FEEL.spread.toFixed(2), pops: FEEL.pops, low: +lowEl.style.opacity || 0 }; }
+    // ===================== 65 · Configuración en un solo lugar =====================
+    // El menú «⋯» del celular ya no está en la pantalla de juego: todo lo que tenía pasa a
+    // ☰ → ⚙️ Configuración, junto con los gráficos.
+    // · Controles: sensibilidad, ayuda de mira y giroscopio (sensibilidad, invertir).
+    // · Acciones: recargar, ficha, carta, tabla, mirar arma, linterna, salvavidas, gancho y chat.
+    // · En el celular, tocar la barra de armas de abajo recarga.
+    const CFG = { opened: 0 };
+    const cfgPanel = graphicsPanel;
+    graphicsButton.textContent = '⚙️ Configuración';
+    graphicsButton.setAttribute('aria-label', 'Configuración');
+    cfgPanel.setAttribute('aria-label', 'Configuración');
+    cfgPanel.classList.add('cfg-panel', 'modal-scroll');
+    {
+      const h2 = cfgPanel.querySelector('h2');
+      h2.textContent = 'Configuración';
+      const close = document.createElement('button');
+      close.type = 'button'; close.className = 'cfg-close'; close.textContent = '✕'; close.setAttribute('aria-label', 'Cerrar');
+      close.addEventListener('click', e => { e.stopPropagation(); cfgClose(); });
+      h2.append(close);
+      const gTitle = document.createElement('h3');
+      gTitle.textContent = 'Gráficos';
+      h2.after(gTitle);
+    }
+    function cfgClose() {
+      if (typeof setGraphicsPanel === 'function') setGraphicsPanel(false); else cfgPanel.hidden = true;
+      graphicsButton.setAttribute('aria-expanded', 'false');
+      if (MOVIL.menu) setMenu(false);
+    }
+    graphicsButton.addEventListener('click', () => { if (!cfgPanel.hidden) CFG.opened++; });
+
+    // ---------- Controles ----------
+    const ctlBox = document.createElement('section');
+    ctlBox.className = 'cfg-sec';
+    ctlBox.innerHTML = '<h3>Controles</h3>';
+    const sensLabel = moreEl.querySelector('.tsens');
+    if (sensLabel) { sensLabel.classList.add('cfg-sens', 'cfg-movil'); sensLabel.firstChild.textContent = 'Sensibilidad táctil '; ctlBox.append(sensLabel); }
+    aimRow.classList.add('cfg-grid');
+    ctlBox.append(aimRow);
+    if (typeof gyroRow !== 'undefined') { gyroRow.classList.add('cfg-grid', 'cfg-movil'); ctlBox.append(gyroRow); }
+
+    // ---------- Acciones ----------
+    const actBox = document.createElement('section');
+    actBox.className = 'cfg-sec';
+    actBox.innerHTML = '<h3>Acciones</h3>';
+    const actGrid = document.createElement('div');
+    actGrid.className = 'cfg-grid cfg-acts';
+    for (const b of [...moreEl.querySelectorAll(':scope > button')]) { b.type = 'button'; actGrid.append(b); }
+    actBox.append(actGrid);
+    actGrid.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      e.stopPropagation();
+      cfgClose();
+      setTimeout(() => {
+        if (b.dataset.act === 'chat') { sendKey('Enter', true); sendKey('Enter', false); return; }
+        const code = b.dataset.key;
+        if (!code) return;
+        if (b.dataset.hold) { sendKey(code, true); setTimeout(() => sendKey(code, false), 3500); }
+        else tapKey(code);
+      }, 30);
+    });
+    // Los botones de estas secciones no tocan los gráficos.
+    for (const sec of [ctlBox, actBox]) sec.addEventListener('click', e => e.stopPropagation());
+    cfgPanel.append(ctlBox, actBox);
+
+    // ---------- Fuera de la pantalla de juego ----------
+    touchUI.querySelector('.tb-more')?.remove();
+    moreEl.remove();
+    moreEl.hidden = true;
+
+    // En el celular, tocar la barra de armas recarga (y el número de balas).
+    document.addEventListener('pointerdown', e => {
+      if (!MOVIL.on || !krMoveOn()) return;
+      if (!e.target.closest('#krLoadout, .hud-ammo, #ammoUi, .weapon-ammo')) return;
+      e.preventDefault();
+      tapKey('KeyR');
+    }, true);
+
+    function cfgDebugState() {
+      return { more: !!document.querySelector('#touchUI .tb-more, #touchUI .tmore'), inPanel: !!cfgPanel.querySelector('.taim'),
+        acts: actGrid.children.length, sens: !!cfgPanel.querySelector('.cfg-sens input'), title: graphicsButton.textContent };
+    }
     function teleportToSector(index, announce = true) {
       const sec = activeSectors()[index];
       if (!sec) return;
