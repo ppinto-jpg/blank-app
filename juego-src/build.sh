@@ -10,7 +10,7 @@ cp /home/claude/assets_glb/buque.glb dist/assets/buque.glb
 cp /home/claude/assets_glb/soldado_m.glb dist/assets/soldado.glb
 cp /home/claude/assets_glb/fusil_m.glb dist/assets/fusil.glb
 cp /home/claude/assets_glb/pistola_m.glb dist/assets/pistola.glb
-cp /home/claude/assets_tex/dcr*.webp /home/claude/assets_tex/menu_fondo.jpg dist/assets/tex/
+cp /home/claude/assets_tex/menu_fondo.jpg dist/assets/tex/
 cp /home/claude/assets_snd/*.mp3 dist/assets/snd/
-cp datos/colisiones.json datos/navegacion.json dist/datos/
+cp datos/colisiones.json datos/navegacion.json datos/paredes.bin.gz dist/datos/
 du -sh dist; ls -la dist dist/lib

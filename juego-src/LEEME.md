@@ -18,6 +18,10 @@ Código fuente del juego publicado en `/juego/`. Reemplaza de a poco a la versi�
   `ogg.py` (audio), `pck.py` (paquete .pck).
 - `godot-recuperado/` — los scripts y shaders de Godot recuperados del export, como referencia.
 
+## Colisiones y navegación
+- `node build_colision.mjs` → `datos/paredes.bin.gz`: paredes y mamparos reales del modelo (triángulos casi verticales), sin escalones bajos (< 45 cm), postes finos ni objetos chicos.
+- `node build_nav.mjs` → `datos/navegacion.json`: navegación rehorneada con Recast sobre la misma geometría de colisión (cajas de Godot + paredes reales), así los bots no cruzan paredes.
+
 ## Compilar
 ```
 npm install

@@ -9,7 +9,7 @@ import '@babylonjs/core/Shaders/default.fragment.js';
 import '@babylonjs/core/Shaders/default.vertex.js';
 import '@babylonjs/core/Engines/Extensions/engine.rawTexture.js';
 import '@babylonjs/core/Meshes/instancedMesh.js';
-import { crearMotor, cargarTexturaDetalle, materialBuque } from './motor.js';
+import { crearMotor, materialBuque } from './motor.js';
 import { Mundo, sub, norm, dot, len } from './mundo.js';
 import { Nav } from './nav.js';
 import { Entrada } from './entrada.js';
@@ -64,16 +64,20 @@ class Juego {
       fetch('./datos/navegacion.json').then(r => r.json()),
     ]);
     this.mundo = new Mundo(col);
+    progreso(0.12, 'Paredes del buque');
+    try {
+      const r = await fetch('./datos/paredes.bin.gz');
+      const crudo = 'DecompressionStream' in window ? await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null;
+      if (crudo) this.mundo.cargarParedes(crudo);
+    } catch (err) { console.warn('sin paredes del modelo', err); }
     this.nav = new Nav(navd, this.mundo.escalas);
-    progreso(0.15, 'Texturas');
-    const tex = await cargarTexturaDetalle(scene, BASE + 'tex/');
     progreso(0.25, 'Modelo del buque (5 MB)');
     const buque = await LoadAssetContainerAsync(BASE + 'buque.glb', scene, {
       pluginOptions: { gltf: { onProgress: undefined } },
       onProgress: ev => { if (ev.lengthComputable) progreso(0.25 + 0.55 * ev.loaded / ev.total, 'Modelo del buque'); },
     });
     buque.addAllToScene();
-    const mat = materialBuque(scene, tex);
+    const mat = materialBuque(scene);
     if (this.q.get('cull') === '0') mat.backFaceCulling = false;
     for (const m of buque.meshes) {
       if (!m.getTotalVertices || !m.getTotalVertices()) continue;

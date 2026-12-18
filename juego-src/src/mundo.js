@@ -3,6 +3,8 @@
 // Coordenadas de Godot (Y arriba, mano derecha): la escena de Babylon usa useRightHandedSystem.
 
 const CELDA = 4.0;
+const CELDA_T = 2.0;
+const ESCALON = 0.36;
 
 export class Mundo {
   constructor(datos) {
@@ -29,6 +31,102 @@ export class Mundo {
     }
     this._marca = 0;
     this._marcas = new Uint32Array(this.cajas.length);
+  }
+
+  // Paredes y mamparos del modelo real (datos/paredes.bin.gz, ver build_colision.mjs).
+  cargarParedes(buf) {
+    const cab = new Float32Array(buf, 0, 5);
+    const mn = [cab[0], cab[1], cab[2]], nv = cab[3], nt = cab[4];
+    const V = new Int16Array(buf, 20, nv * 3);
+    let off = 20 + nv * 6; off += (4 - off % 4) % 4;
+    const D = new Int32Array(buf, off, nt * 3);
+    const T = this.tri = new Float32Array(nt * 9);
+    this.triN = new Float32Array(nt * 3);
+    this.triY = new Float32Array(nt * 2);
+    let id = 0;
+    for (let i = 0; i < nt * 3; i++) {
+      id += D[i];
+      T[i * 3] = V[id * 3] / 100 + mn[0]; T[i * 3 + 1] = V[id * 3 + 1] / 100 + mn[1]; T[i * 3 + 2] = V[id * 3 + 2] / 100 + mn[2];
+    }
+    this.triGrilla = new Map();
+    this.nTri = nt;
+    this._marcasT = new Uint32Array(nt);
+    for (let t = 0; t < nt; t++) {
+      const o = t * 9;
+      const ux = T[o + 3] - T[o], uy = T[o + 4] - T[o + 1], uz = T[o + 5] - T[o + 2];
+      const vx = T[o + 6] - T[o], vy = T[o + 7] - T[o + 1], vz = T[o + 8] - T[o + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1;
+      this.triN[t * 3] = nx / L; this.triN[t * 3 + 1] = ny / L; this.triN[t * 3 + 2] = nz / L;
+      const x0 = Math.min(T[o], T[o + 3], T[o + 6]), x1 = Math.max(T[o], T[o + 3], T[o + 6]);
+      const z0 = Math.min(T[o + 2], T[o + 5], T[o + 8]), z1 = Math.max(T[o + 2], T[o + 5], T[o + 8]);
+      this.triY[t * 2] = Math.min(T[o + 1], T[o + 4], T[o + 7]); this.triY[t * 2 + 1] = Math.max(T[o + 1], T[o + 4], T[o + 7]);
+      for (let x = Math.floor(x0 / CELDA_T); x <= Math.floor(x1 / CELDA_T); x++)
+        for (let z = Math.floor(z0 / CELDA_T); z <= Math.floor(z1 / CELDA_T); z++) {
+          const k = x * 100003 + z; let l = this.triGrilla.get(k);
+          if (!l) this.triGrilla.set(k, (l = [])); l.push(t);
+        }
+    }
+    for (const [k, l] of this.triGrilla) this.triGrilla.set(k, Uint32Array.from(l));
+  }
+
+  _trisCerca(mn, mx, out) {
+    out.length = 0;
+    if (!this.tri) return out;
+    const m = ++this._marcaT || (this._marcaT = 1);
+    for (let x = Math.floor(mn[0] / CELDA_T); x <= Math.floor(mx[0] / CELDA_T); x++)
+      for (let z = Math.floor(mn[2] / CELDA_T); z <= Math.floor(mx[2] / CELDA_T); z++) {
+        const l = this.triGrilla.get(x * 100003 + z); if (!l) continue;
+        for (let i = 0; i < l.length; i++) {
+          const t = l[i];
+          if (this._marcasT[t] === m) continue; this._marcasT[t] = m;
+          if (this.triY[t * 2] > mx[1] || this.triY[t * 2 + 1] < mn[1]) continue;
+          out.push(t);
+        }
+      }
+    return out;
+  }
+
+  // Punto del triángulo t más cercano a p (Ericson, Real-Time Collision Detection 5.1.5).
+  _cercanoTri(t, p) {
+    const T = this.tri, o = t * 9;
+    const ax = T[o], ay = T[o + 1], az = T[o + 2];
+    const abx = T[o + 3] - ax, aby = T[o + 4] - ay, abz = T[o + 5] - az;
+    const acx = T[o + 6] - ax, acy = T[o + 7] - ay, acz = T[o + 8] - az;
+    const apx = p[0] - ax, apy = p[1] - ay, apz = p[2] - az;
+    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+    if (d1 <= 0 && d2 <= 0) return [ax, ay, az];
+    const bpx = p[0] - T[o + 3], bpy = p[1] - T[o + 4], bpz = p[2] - T[o + 5];
+    const d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+    if (d3 >= 0 && d4 <= d3) return [T[o + 3], T[o + 4], T[o + 5]];
+    const vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); return [ax + abx * v, ay + aby * v, az + abz * v]; }
+    const cpx = p[0] - T[o + 6], cpy = p[1] - T[o + 7], cpz = p[2] - T[o + 8];
+    const d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+    if (d6 >= 0 && d5 <= d6) return [T[o + 6], T[o + 7], T[o + 8]];
+    const vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); return [ax + acx * w, ay + acy * w, az + acz * w]; }
+    const va = d3 * d6 - d5 * d4;
+    if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) {
+      const w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+      return [T[o + 3] + (T[o + 6] - T[o + 3]) * w, T[o + 4] + (T[o + 7] - T[o + 4]) * w, T[o + 5] + (T[o + 8] - T[o + 5]) * w];
+    }
+    const den = 1 / (va + vb + vc), v = vb * den, w = vc * den;
+    return [ax + abx * v + acx * w, ay + aby * v + acy * w, az + abz * v + acz * w];
+  }
+
+  _rayoTri(t, o, d, maxT) {
+    const T = this.tri, k = t * 9;
+    const e1x = T[k + 3] - T[k], e1y = T[k + 4] - T[k + 1], e1z = T[k + 5] - T[k + 2];
+    const e2x = T[k + 6] - T[k], e2y = T[k + 7] - T[k + 1], e2z = T[k + 8] - T[k + 2];
+    const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+    if (Math.abs(det) < 1e-10) return -1;
+    const inv = 1 / det, sx = o[0] - T[k], sy = o[1] - T[k + 1], sz = o[2] - T[k + 2];
+    const u = (sx * px + sy * py + sz * pz) * inv; if (u < 0 || u > 1) return -1;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+    const v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv; if (v < 0 || u + v > 1) return -1;
+    const tt = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    return tt > 1e-4 && tt < maxT ? tt : -1;
   }
 
   _caja(mn, mx, obb = null) {
@@ -164,6 +262,37 @@ export class Mundo {
           }
           movio = true;
         }
+        // Paredes del modelo real
+        const tl = this._trisCerca(mn, mx, this._listaT || (this._listaT = []));
+        for (const t of tl) {
+          const a = [pos[0], pos[1] + radio, pos[2]];
+          const largoSeg = Math.max(0, alto - 2 * radio);
+          let tt = 0.5, p, q;
+          for (let k = 0; k < 4; k++) {
+            p = [a[0], a[1] + largoSeg * tt, a[2]];
+            q = this._cercanoTri(t, p);
+            tt = largoSeg > 0 ? clamp((q[1] - a[1]) / largoSeg, 0, 1) : 0;
+          }
+          p = [a[0], a[1] + largoSeg * tt, a[2]];
+          q = this._cercanoTri(t, p);
+          const dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2];
+          const dd = Math.hypot(dx, dy, dz);
+          if (dd >= radio) continue;
+          // Escalón bajo: subir en vez de frenar
+          if (q[1] - pos[1] < ESCALON && q[1] > pos[1] - 0.05 && vel[1] <= 0.5 && !opciones.sinEscalon) {
+            pos[1] = q[1] + 0.005; suelo = true; if (vel[1] < 0) vel[1] = 0; movio = true; continue;
+          }
+          let nx, ny, nz, pen;
+          if (dd < 1e-6) { nx = this.triN[t * 3]; ny = this.triN[t * 3 + 1]; nz = this.triN[t * 3 + 2]; pen = radio; }
+          else { nx = dx / dd; ny = dy / dd; nz = dz / dd; pen = radio - dd; }
+          // Paredes: empuje horizontal (no levantar al jugador por rozar una pared)
+          if (Math.abs(ny) < 0.6) { const h = Math.hypot(nx, nz) || 1; nx /= h; nz /= h; ny = 0; }
+          pos[0] += nx * pen; pos[1] += ny * pen; pos[2] += nz * pen;
+          const vn = vel[0] * nx + vel[1] * ny + vel[2] * nz;
+          if (vn < 0) { vel[0] -= nx * vn; vel[1] -= ny * vn; vel[2] -= nz * vn; }
+          if (ny < -0.5) techo = true;
+          movio = true;
+        }
         if (!movio) break;
       }
     }
@@ -186,6 +315,12 @@ export class Mundo {
         const p = [pos[0], pos[1] + y, pos[2]];
         const q = this._cercano(c, p);
         if (len(sub(p, q)) < radio - 0.02) return false;
+      }
+    }
+    for (const t of this._trisCerca([pos[0] - radio, pos[1] + ESCALON, pos[2] - radio], [pos[0] + radio, pos[1] + alto, pos[2] + radio], [])) {
+      for (let y = radio; y <= alto - radio + 1e-3; y += Math.max(0.2, (alto - 2 * radio) / 4)) {
+        const p = [pos[0], pos[1] + y, pos[2]];
+        if (len(sub(p, this._cercanoTri(t, p))) < radio - 0.02) return false;
       }
     }
     return true;
@@ -218,8 +353,48 @@ export class Mundo {
       if (tx < tz) { t = tx; tx += tdx; x += sx; } else { t = tz; tz += tdz; z += sz; }
       if (t > maxT) break;
     }
+    if (this.tri) {
+      const lim = mejor ? mejor.t : maxT;
+      const rt = this._rayoTris(o, dir, lim);
+      if (rt && (!mejor || rt.t < mejor.t)) mejor = rt;
+    }
     if (mejor) mejor.p = add(o, scale(dir, mejor.t));
     return mejor;
+  }
+
+  _rayoTris(o, dir, maxT) {
+    const m = ++this._marcaT || (this._marcaT = 1);
+    let mejorT = maxT, mejorTri = -1;
+    const C = CELDA_T;
+    let x = Math.floor(o[0] / C), z = Math.floor(o[2] / C);
+    const sx = dir[0] > 0 ? 1 : -1, sz = dir[2] > 0 ? 1 : -1;
+    const ax = Math.abs(dir[0]), az = Math.abs(dir[2]);
+    const tdx = ax > 1e-9 ? C / ax : Infinity, tdz = az > 1e-9 ? C / az : Infinity;
+    let tx = ax > 1e-9 ? ((sx > 0 ? (x + 1) * C - o[0] : o[0] - x * C) / ax) : Infinity;
+    let tz = az > 1e-9 ? ((sz > 0 ? (z + 1) * C - o[2] : o[2] - z * C) / az) : Infinity;
+    let t0 = 0;
+    for (let pasos = 0; pasos < 800; pasos++) {
+      const t1 = Math.min(tx, tz, mejorT);
+      const l = this.triGrilla.get(x * 100003 + z);
+      if (l) {
+        const y0 = o[1] + dir[1] * t0, y1 = o[1] + dir[1] * t1, ymn = Math.min(y0, y1) - 0.01, ymx = Math.max(y0, y1) + 0.01;
+        for (let i = 0; i < l.length; i++) {
+          const t = l[i];
+          if (this._marcasT[t] === m) continue;
+          if (this.triY[t * 2] > ymx || this.triY[t * 2 + 1] < ymn) continue;
+          this._marcasT[t] = m;
+          const h = this._rayoTri(t, o, dir, mejorT);
+          if (h > 0) { mejorT = h; mejorTri = t; }
+        }
+      }
+      if (mejorTri >= 0 && mejorT <= Math.min(tx, tz)) break;
+      if (tx < tz) { t0 = tx; tx += tdx; x += sx; } else { t0 = tz; tz += tdz; z += sz; }
+      if (t0 > mejorT) break;
+    }
+    if (mejorTri < 0) return null;
+    let n = [this.triN[mejorTri * 3], this.triN[mejorTri * 3 + 1], this.triN[mejorTri * 3 + 2]];
+    if (dot(n, dir) > 0) n = scale(n, -1);
+    return { t: mejorT, n };
   }
 
   visible(a, b) {

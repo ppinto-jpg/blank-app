@@ -122,11 +122,12 @@ export class Bot {
     // Escalas: subir/bajar en línea recta
     if (!this.trepa && !this._terminado()) {
       const sig = this._siguiente();
-      if (sig && Math.abs(sig[1] - this.pos[1]) > 1.2 && Math.hypot(sig[0] - this.pos[0], sig[2] - this.pos[2]) < 2) this.trepa = sig;
+      if (sig && (sig.escala ? Math.hypot(sig.desde[0] - this.pos[0], sig.desde[2] - this.pos[2]) < 1.2 && Math.abs(sig.desde[1] - this.pos[1]) < 1.5
+        : Math.abs(sig[1] - this.pos[1]) > 1.2 && Math.hypot(sig[0] - this.pos[0], sig[2] - this.pos[2]) < 2)) this.trepa = sig;
     }
     if (this.trepa) {
       const a = sub(add(this.trepa, [0, 0.05, 0]), this.pos);
-      if (len(a) < 0.2 || this.ve) { this.trepa = null; }
+      if (len(a) < 0.2 || this.ve) { if (len(a) < 0.2) this.caminoI++; this.trepa = null; }
       else {
         this.vel = scale(norm(a), 2.6); this.pos = add(this.pos, scale(this.vel, dt));
         if (s) s.velocidad = 0;
@@ -152,7 +153,7 @@ export class Bot {
       if (len(obj) > 0.5 && dist(this.pos, this.ultimaPos) < 0.6) {
         this.trabado++;
         const sig = this._siguiente();
-        if (this.trabado >= 2 && sig) { this.pos = add(sig, [0, 0.15, 0]); this.vel = [0, 0, 0]; }
+        if (this.trabado >= 2 && sig) { this.pos = add(sig, [0, 0.15, 0]); this.vel = [0, 0, 0]; if (globalThis.__TELE) globalThis.__TELE.push(this.pos.map(x => x.toFixed(0)).join(',')); }
         this.objetivo = P.objetivoDe(this); this.caminoDestino = null; this.costado = -this.costado;
       } else this.trabado = 0;
       this.ultimaPos = this.pos.slice(); this.atascadoT = 0;

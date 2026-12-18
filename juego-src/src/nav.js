@@ -217,7 +217,8 @@ export class Nav {
     for (const e of cadena) {
       if (e.enlace) {
         puntos.push(...this._embudo(desde, e.desde, portales));
-        puntos.push(e.hasta);
+        const h = e.hasta.slice(); h.escala = true; h.desde = e.desde;
+        puntos.push(h);
         desde = e.hasta; portales = [];
       } else portales.push(orientar(this.verts[e.a], this.verts[e.b], desdeCentro(this, cadena, e)));
     }

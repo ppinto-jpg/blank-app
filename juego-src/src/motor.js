@@ -29,18 +29,17 @@ export function crearMotor(canvas, calidad) {
   engine.setHardwareScalingLevel(1 / escala);
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
-  scene.clearColor = new Color4(0.71, 0.83, 0.92, 1);
+  scene.clearColor = new Color4(0.74, 0.86, 0.95, 1);
   scene.ambientColor = new Color3(0, 0, 0);
   scene.fogMode = Scene.FOGMODE_EXP;
-  scene.fogDensity = 0.0018;
-  scene.fogColor = new Color3(0.71, 0.83, 0.92);
+  scene.fogDensity = 0.0011;
+  scene.fogColor = new Color3(0.74, 0.86, 0.95);
   scene.skipPointerMovePicking = true;
   scene.autoClear = true;
   const ip = scene.imageProcessingConfiguration;
-  ip.toneMappingEnabled = true;
-  ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  ip.exposure = +(new URLSearchParams(location.search).get('exp') || 1.8);
-  ip.contrast = 1.06;
+  ip.toneMappingEnabled = false;
+  ip.exposure = +(new URLSearchParams(location.search).get('exp') || 1.0);
+  ip.contrast = 1.0;
 
   const camara = new FreeCamera('cam', new Vector3(0, 14, 0), scene);
   camara.minZ = 0.04; camara.maxZ = 900; camara.fov = 78 * Math.PI / 180;
@@ -56,6 +55,7 @@ export function crearMotor(canvas, calidad) {
     csm.numCascades = 2; csm.shadowMaxZ = 70; csm.lambda = 0.7; csm.stabilizeCascades = true;
     csm.bias = 0.002; csm.normalBias = 0.02; csm.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
     csm.usePercentageCloserFiltering = true; csm.autoCalcDepthBounds = false;
+    csm.setDarkness(0.45);
     sombras = csm;
   } else if (calidad === 'media') {
     const sg = new ShadowGenerator(2048, sol);
@@ -63,6 +63,7 @@ export function crearMotor(canvas, calidad) {
     sg.bias = 0.003; sg.normalBias = 0.03;
     sol.shadowMinZ = -60; sol.shadowMaxZ = 80; sol.autoUpdateExtends = false; sol.autoCalcShadowZBounds = false;
     sol.orthoLeft = -40; sol.orthoRight = 40; sol.orthoTop = 40; sol.orthoBottom = -40;
+    sg.setDarkness(0.45);
     sombras = sg;
     sombras._seguir = true;
   }
@@ -85,7 +86,7 @@ attribute vec3 position; uniform mat4 worldViewProjection; varying vec3 vDir;
 void main(){ vDir = position; vec4 p = worldViewProjection*vec4(position,1.0); gl_Position = p.xyww; }`;
   Effect.ShadersStore.cieloFragmentShader = `precision highp float; varying vec3 vDir;
 void main(){ vec3 d = normalize(vDir); float y = d.y;
- vec3 arriba = vec3(0.16,0.41,0.72), horiz = vec3(0.71,0.83,0.92), abajo = vec3(0.08,0.2,0.3);
+ vec3 arriba = vec3(0.30,0.58,0.88), horiz = vec3(0.74,0.86,0.95), abajo = vec3(0.10,0.42,0.62);
  vec3 c = y > 0.0 ? mix(horiz, arriba, pow(clamp(y,0.0,1.0), 0.55)) : mix(horiz, abajo, pow(clamp(-y,0.0,1.0),0.4));
  gl_FragColor = vec4(c,1.0); }`;
   const m = new ShaderMaterial('cielo', scene, 'cielo', { attributes: ['position'], uniforms: ['worldViewProjection'] });
@@ -107,10 +108,10 @@ void main(){ vec3 w = (world*vec4(position,1.0)).xyz;
   Effect.ShadersStore.marFragmentShader = `#extension GL_OES_standard_derivatives : enable
 precision highp float; varying vec3 wpos; varying float h; uniform vec3 camPos;
 void main(){ vec3 dx = dFdx(wpos), dy = dFdy(wpos); vec3 n = normalize(cross(dx, dy)); if (n.y < 0.0) n = -n;
- vec3 v = normalize(camPos - wpos); float fres = pow(1.0 - clamp(dot(n,v),0.0,1.0), 4.0);
- vec3 c = mix(vec3(0.03,0.18,0.32), vec3(0.12,0.42,0.6), clamp(h*0.9+0.4,0.0,1.0));
- c = mix(c, vec3(0.71,0.83,0.92), fres*0.7); c += vec3(smoothstep(0.38,0.52,h))*0.25;
- float d = length(camPos - wpos); c = mix(c, vec3(0.71,0.83,0.92), 1.0 - exp(-0.0018*d));
+ vec3 v = normalize(camPos - wpos); float fres = pow(1.0 - clamp(dot(n,v),0.0,1.0), 3.0);
+ vec3 c = mix(vec3(0.10,0.42,0.62), vec3(0.20,0.56,0.74), step(0.15, h));
+ c = mix(c, vec3(0.74,0.86,0.95), fres*0.45);
+ float d = length(camPos - wpos); c = mix(c, vec3(0.74,0.86,0.95), 1.0 - exp(-0.0011*d));
  gl_FragColor = vec4(c,1.0); }`;
   const m = new ShaderMaterial('mar', scene, 'mar', { attributes: ['position'], uniforms: ['world', 'viewProjection', 'tiempo', 'camPos'] });
   m.backFaceCulling = false;
@@ -129,17 +130,15 @@ void main(){ vec3 dx = dFdx(wpos), dy = dFdy(wpos); vec3 n = normalize(cross(dx,
 // ---------- Material del buque ----------
 // COLOR_0 = pintura, TEXCOORD_0 = (cielo horneado, rebote horneado), TEXCOORD_1.x = tipo de superficie (0..8)
 class PluginBuque extends MaterialPluginBase {
-  constructor(material, texCR) {
+  // Estilo limpio: colores planos de la pintura, luz de cielo suave, sombra clara y un filo oscuro
+  // en las aristas (derivadas de la normal), sin texturas de suciedad.
+  constructor(material) {
     super(material, 'PluginBuque', 200, { BUQUE: false });
-    this.texCR = texCR;
     this._enable(true);
   }
   prepareDefines(defines) { defines.BUQUE = true; }
   getClassName() { return 'PluginBuque'; }
   getAttributes(attributes) { if (!attributes.includes('uv')) attributes.push('uv'); if (!attributes.includes('uv2')) attributes.push('uv2'); }
-  getSamplers(samplers) { samplers.push('detalleCR'); }
-  getUniforms() { return { ubo: [{ name: 'detalle', size: 1, type: 'float' }], fragment: 'uniform float detalle;' }; }
-  bindForSubMesh(ubo) { ubo.updateFloat('detalle', 1.0); ubo.setTexture('detalleCR', this.texCR); }
   getCustomCode(tipo) {
     if (tipo === 'vertex') return {
       CUSTOM_VERTEX_DEFINITIONS: `#ifndef UV1
@@ -152,25 +151,22 @@ varying vec2 vB1; varying float vB2;`,
       CUSTOM_VERTEX_MAIN_END: `vB1 = uv; vB2 = uv2.x;`,
     };
     if (tipo === 'fragment') return {
-      CUSTOM_FRAGMENT_DEFINITIONS: `varying vec2 vB1; varying float vB2; uniform highp sampler2DArray detalleCR;
-const float ESC[9] = float[](2.4, 1.6, 2.44, 3.0, 1.0, 1.0, 2.4, 0.6, 1.2);`,
+      CUSTOM_FRAGMENT_DEFINITIONS: `varying vec2 vB1; varying float vB2;`,
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `
 int bId = int(clamp(floor(vB2 + 0.5), 0.0, 8.0));
-vec3 bN = normalize(vNormalW); vec3 bA = abs(bN);
-bool bPiso = bN.y > 0.7 && bId != 2 && bId != 4 && bId != 5 && bId != 7 && bId != 8;
-int bCapa = bPiso ? 1 : bId;
-vec2 bUv = bA.y >= bA.x && bA.y >= bA.z ? vPositionW.xz : (bA.x >= bA.z ? vec2(vPositionW.z, -vPositionW.y) : vec2(vPositionW.x, -vPositionW.y));
-bUv /= ESC[bCapa];
-vec4 bCr = texture(detalleCR, vec3(bUv, float(bCapa)));
-float bMult = mix(1.0, bCr.r * 2.0, detalle);
-baseColor.rgb = max(baseColor.rgb, vec3(bId == 3 ? 0.06 : 0.04)) * bMult;
-float bCielo = max(vB1.x, 0.13);
+vec3 bN = normalize(vNormalW);
+baseColor.rgb = max(baseColor.rgb, vec3(bId == 3 ? 0.07 : 0.05));
+float bLuma = dot(baseColor.rgb, vec3(0.299, 0.587, 0.114));
+baseColor.rgb = max(mix(vec3(bLuma), baseColor.rgb, 1.25), 0.0);
+float bAo = mix(0.6, 1.0, clamp(vB1.x * 1.4, 0.0, 1.0));
 `,
       CUSTOM_FRAGMENT_BEFORE_FOG: `
-vec3 bRelleno = vec3(0.42, 0.45, 0.50) * bCielo * (0.55 + 0.45 * clamp(bN.y * 0.5 + 0.5, 0.0, 1.0));
-bRelleno += mix(vec3(0.02, 0.05, 0.09), vec3(0.25, 0.40, 0.65), clamp(bN.y * 0.5 + 0.5, 0.0, 1.0)) * 1.7 * bCielo;
-color.rgb = color.rgb * mix(1.0, bCielo, 0.1) + baseColor.rgb * (bRelleno * 1.9 + vec3(1.0, 0.92, 0.82) * vB1.y * 5.0);
+float bH = clamp(bN.y * 0.5 + 0.5, 0.0, 1.0);
+vec3 bAmb = mix(vec3(0.26, 0.28, 0.32), vec3(0.70, 0.76, 0.86), bH) * bAo;
+color.rgb = color.rgb * 0.75 + baseColor.rgb * (bAmb + vec3(1.0, 0.93, 0.84) * min(vB1.y, 0.4) * 1.5);
 color.rgb = toGammaSpace(max(color.rgb, 0.0));
+float bFilo = length(fwidth(bN));
+color.rgb *= 1.0 - smoothstep(0.35, 1.1, bFilo) * 0.45;
 `,
     };
     return null;
@@ -194,7 +190,7 @@ function cargarImagen(url) {
   return new Promise((ok, mal) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = mal; i.src = url; });
 }
 
-export function materialBuque(scene, texCR) {
+export function materialBuque(scene) {
   const m = new StandardMaterial('buque', scene);
   m.diffuseColor = new Color3(1, 1, 1);
   m.specularColor = new Color3(0.08, 0.08, 0.08);
@@ -203,7 +199,7 @@ export function materialBuque(scene, texCR) {
   m.backFaceCulling = true;
   m.maxSimultaneousLights = 2;
   m.sideOrientation = Material.CounterClockWiseSideOrientation;
-  new PluginBuque(m, texCR);
+  new PluginBuque(m);
   return m;
 }
 
@@ -215,7 +211,7 @@ class PluginLineal extends MaterialPluginBase {
   getCustomCode(tipo) {
     if (tipo !== 'fragment') return null;
     const r = (this._material._relleno || [0.5, 0.54, 0.6]).map(x => x.toFixed(3)).join(',');
-    return { CUSTOM_FRAGMENT_BEFORE_FOG: `color.rgb = toGammaSpace(max(color.rgb + diffuseColor * baseColor.rgb * (vec3(${r}) * (0.6 + 0.4 * clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) + mix(vec3(0.02, 0.05, 0.09), vec3(0.25, 0.40, 0.65), clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) * 0.85), 0.0));` };
+    return { CUSTOM_FRAGMENT_BEFORE_FOG: `color.rgb = toGammaSpace(max(color.rgb * 0.75 + diffuseColor * baseColor.rgb * mix(vec3(0.20, 0.22, 0.26), vec3(0.58, 0.64, 0.74), clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)), 0.0));` };
   }
 }
 export function materialLineal(scene, nombre, color, rugosidad = 0.8, relleno = [0.42 * 1.2, 0.45 * 1.2, 0.5 * 1.2]) {

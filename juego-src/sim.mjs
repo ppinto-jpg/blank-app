@@ -8,6 +8,8 @@ globalThis.setTimeout = (f, ms) => { pend.push([tsim + ms / 1000, f]); }; const 
 const { Partida } = await import('./src/partida.js');
 const modo = process.argv[2] || 'bomba', secs = +(process.argv[3] || 120);
 const mundo = new Mundo(JSON.parse(fs.readFileSync('datos/colisiones.json')));
+import zlib from 'zlib';
+if (!process.env.SIN_PAREDES) { const b = zlib.gunzipSync(fs.readFileSync('datos/paredes.bin.gz')); mundo.cargarParedes(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
 const nav = new Nav(JSON.parse(fs.readFileSync('datos/navegacion.json')), mundo.escalas);
 const falsoSold = () => ({ raiz: { position: { set() {} }, rotation: {}, setEnabled() {} }, actualizar() {}, morir() {}, revivir() {}, disparoVisual() {}, set visible(v) {}, dispose() {} });
 const malla = () => ({ position: { set() {} }, material: { emissiveColor: { set() {} } }, setEnabled() {}, dispose() {}, isPickable: false });
@@ -25,7 +27,7 @@ Partida.prototype._armarSitios = function () {
 Partida.prototype.ponerCarga = function (p) { this.bomba.nodo = p ? malla() : null; };
 Partida.prototype.explosion = function () {};
 Partida.prototype._armarCajas = function () {};
-const avisos = [];
+const avisos = []; globalThis.__TELE = [];
 const partida = new Partida(juego, { modo, dificultad: 'normal', bots: 10, nombre: 'Yo' });
 partida.onAviso = t => avisos.push(`${tsim.toFixed(0)}s ${t}`);
 juego.partida = partida;
@@ -47,4 +49,5 @@ console.log('fin', tsim.toFixed(0), 's', partida.terminada ? 'ganó ' + partida.
 console.log(avisos.slice(-12).join('\n'));
 console.log('trabados (>8 s en el mismo metro):', [...quietos.entries()].filter(([, q]) => q.n > 8).map(([n, q]) => n + '@' + q.pos + ' ' + q.n + 's').join(' | '));
 for (const v of partida.p.values()) if (v.tipo === 'bot') { const q = quietos.get(v.nodo.nombre); if (q && q.n > 8) { const b = v.nodo; console.log('DET', b.nombre, b.pos.map(x => x.toFixed(2)), 'vivo', v.vivo, 'cam', b.camino && b.camino.slice(b.caminoI, b.caminoI + 3).map(p => p.map(x => x.toFixed(1)).join(',')), 'i', b.caminoI, 'tr', b.trepa, 'acc', b.accion, 've', b.ve, 'en', b.enemigo, 'vel', b.vel.map(x => x.toFixed(2)), 'suelo', b.enSuelo, 'obj', b.objetivo.map(x => x.toFixed(1))); } }
+console.log('teletransportes por atasco', __TELE.length, [...new Set(__TELE)].slice(0, 12).join(' | '));
 console.log('bajas', partida.tabla().map(v => v.nombre.slice(0, 5) + ':' + v.bajas).join(' '));
