@@ -592,3 +592,19 @@ TANDA 12 · IMAGEN LIMPIA
   pegado a la cámara se esconde hasta que se aleja.
 · Minimapa más chico en pantallas chicas.
 
+
+TANDA 13 · PERSONAJES DE POLÍGONOS
+
+· Volvieron los personajes hechos por código (por defecto), más
+  prolijos que los bloques de antes: cabeza casi redonda, brazos y
+  piernas como cápsulas, botas y gorros con cantos suaves, manos y
+  cuello. Cara simple (ojos y cejas).
+· Se animan solos: caminan y corren según la velocidad, agachados
+  bajan, sostienen el fusil con las dos manos (bajo cuando están
+  tranquilos, al hombro apuntando cuando te ven), giran la cabeza y
+  los derribados quedan en el piso.
+· En el shooter cada bot lleva el fusil con el que tira (antes algunos
+  aparecían con machete o llave inglesa).
+· En los modos de equipo llevan un brazalete celeste (Puente) o rojo
+  (Proa) que brilla un poco para distinguirlos de lejos.
+· En ⚙️ Configuración → Personajes se puede volver a los modelos 3D.
