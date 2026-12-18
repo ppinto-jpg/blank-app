@@ -12,6 +12,22 @@ los tres modos.
 · Todos contra todos (en red): 100 puntos por baja.
 · Equipos (en red): Puente contra Proa, sin fuego amigo; cada equipo
   aparece en su mitad del buque.
+· Equipos con bots (local, sin internet): vos y 5 bots del Puente
+  contra 6 bots de Proa. Hay 5 bases (A Terrazas, B Grúa de popa,
+  C Centro, D Grúa de proa, E Castillo). Una base se toma quedándose
+  parado en el círculo: 10 s para neutralizarla y 10 s más para que sea
+  tuya. Gana el que tiene todas las bases y las sostiene 45 s.
+· Conquista de bases: mismas bases; cada 2 s suman las propias y gana
+  el primero a 250 puntos.
+· Buscar y destruir: rondas sin reaparecer. Los atacantes plantan la
+  carga (mantener E 4 s) en la sala de máquinas o en la bodega 2; los
+  defensores la desactivan (6 s). Mecha de 40 s, ronda de 150 s; gana
+  el primero a 4 rondas y los bandos se cambian cada ronda.
+En los modos de equipo nadie muere de una: quedás derribado 12 s,
+arrastrándote, y un compañero te levanta (los bots lo hacen solos; vos
+levantás a un bot parándote al lado con E). Al caer elegís en qué base
+propia reaparecer, o tocás «⚡ Reaparecer ya» (Espacio/Enter o 1–5 en
+PC).
 La clase se elige antes de entrar. Al morir ves la repetición de tu
 muerte (mientras tanto quedás quieto: no caminás, no disparás ni usás
 nada y el arma desaparece) y una cuenta de 4 s con una fila de clases
@@ -475,3 +491,37 @@ APP DE ESCRITORIO (WINDOWS)
 y abrí «OBT 12000 Shooter.exe». Usa la placa de video dedicada, no se
 frena con la ventana atrás y tiene un acceso sin límite de FPS. Ver el
 LEEME de adentro.
+
+TANDA 10 · EL BUQUE COMO CAMPO DE BATALLA
+
+· El buque del shooter está agrandado: 1,4 veces más ancho y con la
+  habitabilidad 1,4 veces más larga (las alturas de cubierta no
+  cambian). Los equipos, grúas y contenedores quedan de su tamaño.
+· Zonas de combate: terrazas escalonadas frente a la habitabilidad,
+  balcones laterales, galería en la sala de máquinas, puentes entre
+  pilas de contenedores, plataforma en el castillo, pasarelas en las
+  bodegas y reparos a lo largo de las bandas. Los bordes peligrosos
+  tienen baranda y los huecos chicos del piso están tapados con chapa.
+· Minimapa (M o 🗺): apagado, chico o grande. Muestra el plano de tu
+  cubierta, tus compañeros y los enemigos que disparan (unos 2,5 s).
+· Ventajas (una por vez, en el selector de clase): más munición, más
+  vida, segunda arma doble (uzis), manos rápidas, chaleco, pies de
+  gato, carroñero, último aliento, ojo de halcón y fantasma.
+· Cajas de munición repartidas (E), con 20 s de espera. Los caídos
+  dejan el arma: E para cambiarla por la tuya o sacarle balas.
+· Sables (Sith/Jedi): con el botón de mira (o Z) quedás en guardia y
+  frenás los disparos de frente; si la guardia arranca justo antes del
+  tiro, la bala vuelve al que disparó.
+· Puntería: ya no hay disparo automático. Pistolas, revólver,
+  semiautomáticos, cerrojo, francotirador (sólo con mira) y ballesta
+  tienen una ayuda suave: la mira frena sobre el enemigo y la bala que
+  pasa raspando pega.
+· Bots con el fusil al hombro y las dos manos en el arma; de lejos
+  tienen un borde de luz (rojo enemigos, celeste aliados).
+· Mira que se abre al moverte, saltar o tirar; puntos en pantalla
+  por baja, headshot, compañero levantado y base tomada; con poca vida
+  el borde se pone rojo y se oye el latido.
+· En el celular, el botón ✋ sirve para todo lo de E; para plantar o
+  desactivar la carga se lo mantiene apretado.
+· Arreglado: la pantalla que quedaba medio trabada al entrar (el
+  postproceso dibujaba con un tamaño viejo cuando bajaba la resolución).
