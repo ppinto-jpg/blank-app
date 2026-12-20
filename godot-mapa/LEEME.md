@@ -29,10 +29,15 @@ anterior con el `PCKPacker` de Godot 4.8 (`empaquetar.gd`, lista de archivos en 
 | `scripts/jugador.gd` | parado arriba de una escala y empujando hacia adelante, camina en vez de trepar (no te engancha al pasar por la salida) |
 | `shaders/mar.gdshader` | el mar no se dibuja adentro del casco (tapaba los techos de máquinas y bodegas) |
 | `shaders/buque_ag04.gdshader` | color por vértice, oclusión (UV.x) y luz propia de los interiores (UV.y) |
+| `scripts/dano.gd` (nuevo) | daño en el buque: marcas según el material (chapa, contenedor, madera, sacos), vidrios que se rajan y revientan, cajones y sacos que se rompen, vías de agua bajo la flotación con inundación por compartimento, bomba de achique y tablones (E), nado y aire, escora, sangre y charcos; se sincroniza en red con RPC propias |
+| `scripts/combate.gd` (nuevo) | marca de impacto en la mira (blanca, amarilla en la cabeza, roja en la baja), cartel de baja con puntos, dobles/triples y rachas, nombres sobre los soldados (enemigos en rojo solo si se ven), aire y ayuda de averías |
+| `scripts/tactil.gd` | botones al estilo de los shooters de celular: palanca flotante con carrera trabada, disparo grande y disparo izquierdo, apuntar, saltar, agacharse, recargar, cuchillo, habilidad, granadas, tarjeta del arma y disparo automático (AUTO) |
+| `scripts/arma.gd` | los tiros del jugador avisan a `dano.gd` (marcas, roturas, vías y sangre) |
+| `scripts/bot.gd`, `scripts/jugador.gd` | chocan también con la capa 8 (barandas: frenan al cuerpo, las balas pasan entre los barrotes); el jugador nada y puede trabar la carrera |
 | `data/colisiones.json` | el del mapa nuevo (mismo formato de siempre + `walls_rot`) |
 | se sacan | `data/paredes.res`, `data/navegacion.res` y el `buque.glb` viejo |
 
-**Para pasarlo al proyecto Godot**: copiar estos archivos con las mismas rutas (`main.gd`, `jugador.gd`,
+**Para pasarlo al proyecto Godot**: copiar estos archivos con las mismas rutas (`main.gd`, `jugador.gd`, `bot.gd`, `arma.gd`, `tactil.gd`, `dano.gd`, `combate.gd`,
 `mar.gdshader`, `buque_ag04.gdshader`, `colisiones.json`, `navegacion_teselas.json`, `buque_ag04.glb` en
 `assets/buque/`). Si se vuelve a exportar desde el proyecto sin estos archivos, el mapa nuevo se pierde.
 

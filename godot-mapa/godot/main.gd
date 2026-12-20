@@ -11,7 +11,7 @@ func _ready() -> void:
 	_mar()
 	_buque()
 	datos = _leer_json(COLISIONES)
-	Colisiones.construir(self, datos)
+	var formas: = _construir_mapa()
 	_paredes_rotadas()
 	_ajustar_escalas()
 	jugador = preload("res://scripts/jugador.gd").new()
@@ -65,6 +65,15 @@ func _ready() -> void:
 		partida.aviso.connect(red.enviar_aviso)
 		red.iniciar()
 	add_child(partida)
+	# daño en el buque y avisos de combate (nodos nuevos)
+	var dano: Node3D = load("res://scripts/dano.gd").new()
+	dano.principal = self
+	dano.datos = datos
+	dano.formas = formas
+	add_child(dano)
+	var combate: CanvasLayer = load("res://scripts/combate.gd").new()
+	combate.principal = self
+	add_child(combate)
 	hud = preload("res://scripts/hud.gd").new()
 	hud.name = "HUD"
 	add_child(hud)
@@ -171,6 +180,44 @@ func _buque() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			mi.material_override = sm
+func _construir_mapa() -> Dictionary:
+	# Colisiones.construir arma pisos, rampas, borda y escalas; las paredes van acá con su material,
+	# y las barandas en la capa 8 (frenan al cuerpo pero las balas pasan entre los barrotes).
+	var d2: = datos.duplicate()
+	d2["walls"] = []
+	Colisiones.construir(self, d2)
+	var cuerpo: = StaticBody3D.new()
+	cuerpo.name = "MapaSolido"
+	cuerpo.collision_layer = 1
+	add_child(cuerpo)
+	var barandas: = StaticBody3D.new()
+	barandas.name = "Barandas"
+	barandas.collision_layer = 8
+	barandas.collision_mask = 0
+	add_child(barandas)
+	var formas: = { }
+	for w in datos.get("walls", []):
+		var cs: = _forma_caja(w["b"])
+		if cs == null: continue
+		cs.set_meta("k", w.get("k", ""))
+		if w.has("v"): cs.set_meta("v", int(w["v"])); formas["v%d" % int(w["v"])] = cs
+		if w.has("r"): cs.set_meta("r", int(w["r"])); formas["r%d" % int(w["r"])] = cs
+		cuerpo.add_child(cs)
+	for w in datos.get("railings", []):
+		var cs2: = _forma_caja(w["b"])
+		if cs2: barandas.add_child(cs2)
+	return formas
+func _forma_caja(b: Array) -> CollisionShape3D:
+	var mn: = Vector3(b[0], b[2], b[4])
+	var mx: = Vector3(b[1], b[3], b[5])
+	var t: = mx - mn
+	if t.x <= 0.0005 or t.y <= 0.0005 or t.z <= 0.0005: return null
+	var cs: = CollisionShape3D.new()
+	var bx: = BoxShape3D.new()
+	bx.size = t
+	cs.shape = bx
+	cs.position = (mn + mx) * 0.5
+	return cs
 func _paredes_rotadas() -> void:
 	var cuerpo: = StaticBody3D.new()
 	cuerpo.name = "ParedesRotadas"
@@ -186,6 +233,7 @@ func _paredes_rotadas() -> void:
 		var ay: = Vector3(o["ay"][0], o["ay"][1], o["ay"][2])
 		var az: = Vector3(o["az"][0], o["az"][1], o["az"][2])
 		cs.transform = Transform3D(Basis(ax, ay, az), Vector3(o["c"][0], o["c"][1], o["c"][2]))
+		cs.set_meta("k", w.get("k", ""))
 		cuerpo.add_child(cs)
 func _ajustar_escalas() -> void:
 	# las escalas que salen de la bodega por encima de la brazola tienen una zona más larga
@@ -271,7 +319,7 @@ func _pose_de_prueba() -> void:
 			get_tree().create_timer(0.5 * ( i + 1)).timeout.connect(func():
 				print("[prueba] %.1f s pos=%s vel=%.2f fps=%d apunta=%s" % [ 0.5 * ( i + 1), jugador.global_position.snapped(Vector3.ONE * 0.01), Vector2(jugador.velocity.x, jugador.velocity.z).length(), Engine.get_frames_per_second(), jugador.arma.apuntando]))
 	if params.has("ruta"):
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(6.0).timeout
 		var pts: Array = []
 		for t in (params["ruta"] as String).split(";"):
 			var c: = t.split(",")
@@ -371,6 +419,45 @@ func _pose_de_prueba() -> void:
 				jugador.aparecer(meta + Vector3(0, 0.1, 0))
 				await get_tree().create_timer(0.2).timeout
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
+		get_tree().quit()
+		return
+	if params.has("probardano"):
+		await get_tree().create_timer(1.5).timeout
+		var dn: Node = get_node("Dano")
+		var esp: = get_world_3d().direct_space_state
+		var tiro: = func(o: Vector3, d: Vector3) -> void:
+			var qd: = PhysicsRayQueryParameters3D.create(o, o + d * 40.0, 1 | 2)
+			var hd: = esp.intersect_ray(qd)
+			if hd: dn.impacto(hd, 32.0, d, true)
+			await get_tree().physics_frame
+		# vidrio: el primero de la lista
+		var v0: MeshInstance3D = dn.vidrios[0]["nodo"]
+		var cv: = v0.global_transform * v0.get_aabb().get_center()
+		var nrm: = Vector3(1, 0, 0) if v0.get_aabb().size.x < 0.1 else Vector3(0, 0, 1)
+		await tiro.call(cv + nrm * 3.0, -nrm)
+		await tiro.call(cv + nrm * 3.0, -nrm)
+		await get_tree().create_timer(0.2).timeout
+		await tiro.call(cv + nrm * 3.0, -nrm)
+		print("[dano] vidrio 0 golpes=%d roto=%s" % [dn.vidrios[0]["golpes"], dn.vidrios[0]["roto"]])
+		var r0: MeshInstance3D = dn.rompibles[0]["nodo"]
+		var cr: = r0.global_transform * r0.get_aabb().get_center()
+		for i in 3: await tiro.call(cr + Vector3(0, 0, -1.6), Vector3(0, 0, 1))
+		print("[dano] rompible 0 resto=%.0f roto=%s" % [dn.rompibles[0]["resto"], dn.rompibles[0]["roto"]])
+		for i in 3: await tiro.call(Vector3(-15, 3.0, 4.0), Vector3(0, 0, 1))
+		print("[dano] vías ", dn.comp.map(func(c): return [c["n"], c["vias"].size()]))
+		await get_tree().create_timer(10.0).timeout
+		print("[dano] niveles ", dn.comp.map(func(c): return snappedf(c["nivel"], 0.01)))
+		var pt2: Partida = partida
+		var yo: String = pt2.p[jugador.cid]["nombre"]
+		pt2.impacto.emit(false, false); await get_tree().create_timer(0.3).timeout
+		pt2.impacto.emit(true, true); pt2.baja.emit(yo, "Grumete", true, Color.WHITE, Color.RED)
+		await get_tree().create_timer(0.5).timeout
+		pt2.baja.emit(yo, "Cocinero", false, Color.WHITE, Color.RED)
+		await get_tree().create_timer(0.5).timeout
+		pt2.baja.emit(yo, "Timonel", false, Color.WHITE, Color.RED)
+		await get_tree().create_timer(0.3).timeout
+		var cb: Node = get_children().filter(func(n): return n.get_script() and str(n.get_script().resource_path).ends_with("combate.gd"))[0]
+		print("[combate] cartel='%s' racha='%s' puntos='%s'" % [cb.cartel.text, cb.racha_lbl.text, cb.puntos.text])
 		get_tree().quit()
 		return
 	if params.has("ir"):

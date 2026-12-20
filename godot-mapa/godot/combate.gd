@@ -1,0 +1,195 @@
+extends CanvasLayer
+# Avisos de combate al estilo de los shooters: marca de impacto en la mira (blanca, amarilla en la cabeza,
+# roja con X en la baja), cartel de baja con puntos y rachas, nombres sobre los soldados, aire y averías.
+
+var principal: Node3D
+var marca: Control
+var cartel: Label
+var puntos: Label
+var racha_lbl: Label
+var ayuda: Label
+var aire: ProgressBar
+var bajo_agua: ColorRect
+var _marca_t: = 0.0
+var _marca_tipo: = 0          # 0 cuerpo, 1 cabeza, 2 baja
+var _racha: = 0
+var _ultima_baja: = -10.0
+var _multi: = 0
+var _ver_t: = 0.0
+const MENSAJES_RACHA: = { 3: "RACHA ×3", 5: "RACHA ×5 · IMPARABLE", 7: "RACHA ×7 · DOMINANDO", 10: "RACHA ×10 · LEYENDA DEL BUQUE" }
+const MENSAJES_MULTI: = { 2: "DOBLE BAJA", 3: "TRIPLE BAJA", 4: "CUÁDRUPLE BAJA", 5: "BARRIDA TOTAL" }
+
+func _ready() -> void:
+	layer = 12
+	bajo_agua = ColorRect.new()
+	bajo_agua.color = Color(0.03, 0.22, 0.3, 0.55)
+	bajo_agua.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bajo_agua.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bajo_agua.visible = false
+	add_child(bajo_agua)
+	marca = Control.new()
+	marca.set_anchors_preset(Control.PRESET_CENTER)
+	marca.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marca.draw.connect(_dibujar_marca)
+	add_child(marca)
+	cartel = _label(30, Color(1, 1, 1))
+	cartel.set_anchors_preset(Control.PRESET_CENTER)
+	cartel.position = Vector2(-300, 70)
+	cartel.size = Vector2(600, 44)
+	puntos = _label(22, Color(1, 0.86, 0.3))
+	puntos.set_anchors_preset(Control.PRESET_CENTER)
+	puntos.position = Vector2(-150, 30)
+	puntos.size = Vector2(300, 30)
+	racha_lbl = _label(24, Color(1, 0.55, 0.25))
+	racha_lbl.set_anchors_preset(Control.PRESET_CENTER)
+	racha_lbl.position = Vector2(-300, 112)
+	racha_lbl.size = Vector2(600, 34)
+	ayuda = _label(19, Color(1, 1, 1))
+	ayuda.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	ayuda.position = Vector2(-320, -150)
+	ayuda.size = Vector2(640, 30)
+	aire = ProgressBar.new()
+	aire.max_value = 14.0
+	aire.show_percentage = false
+	aire.set_anchors_preset(Control.PRESET_CENTER)
+	aire.position = Vector2(-90, 150)
+	aire.size = Vector2(180, 10)
+	aire.modulate = Color(0.4, 0.8, 1.0)
+	aire.visible = false
+	add_child(aire)
+	for l in [cartel, puntos, racha_lbl]: l.modulate.a = 0.0
+	var pt: Partida = principal.get("partida")
+	if pt:
+		pt.impacto.connect(_al_impacto)
+		pt.baja.connect(_al_baja)
+
+func _label(tam: int, col: Color) -> Label:
+	var l: = Label.new()
+	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l
+
+func _yo() -> String:
+	var pt: Partida = principal.get("partida")
+	if pt and pt.p.has(pt.jugador.cid): return pt.p[pt.jugador.cid]["nombre"]
+	return ""
+
+# ---------- marca de impacto ----------
+func _al_impacto(cabeza: bool, mato: bool) -> void:
+	_marca_tipo = 2 if mato else (1 if cabeza else 0)
+	_marca_t = 0.45 if mato else 0.22
+	marca.queue_redraw()
+	Sonido.reproducir("bip", principal.get("jugador").global_position, -16.0 if not mato else -8.0, 2.6 if cabeza else 2.0)
+
+func _dibujar_marca() -> void:
+	if _marca_t <= 0.0: return
+	var a: = clampf(_marca_t * 5.0, 0.0, 1.0)
+	var colores: Array[Color] = [Color(1, 1, 1, a), Color(1, 0.85, 0.2, a), Color(1, 0.22, 0.15, a)]
+	var c: Color = colores[_marca_tipo]
+	var r0: = 8.0 if _marca_tipo < 2 else 9.0
+	var r1: = 17.0 if _marca_tipo < 2 else 24.0
+	var g: = 3.0 if _marca_tipo < 2 else 4.5
+	for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		var u: Vector2 = d.normalized()
+		marca.draw_line(u * r0, u * r1, Color(0, 0, 0, a * 0.6), g + 2.5)
+		marca.draw_line(u * r0, u * r1, c, g)
+	if _marca_tipo == 2:
+		marca.draw_arc(Vector2.ZERO, 30.0, 0, TAU, 32, Color(1, 0.22, 0.15, a * 0.7), 2.0)
+
+# ---------- bajas y rachas ----------
+func _al_baja(asesino: String, victima: String, cabeza: bool, _ca: Color, _cv: Color) -> void:
+	var yo: = _yo()
+	if victima == yo and yo != "":
+		_racha = 0
+		_mostrar(cartel, "☠ TE BAJÓ %s" % asesino, Color(1, 0.35, 0.3), 2.5)
+		return
+	if asesino != yo or yo == "": return
+	var ahora: = Time.get_ticks_msec() / 1000.0
+	_multi = _multi + 1 if ahora - _ultima_baja < 4.0 else 1
+	_ultima_baja = ahora
+	_racha += 1
+	_mostrar(cartel, ("☠ TIRO A LA CABEZA · %s" if cabeza else "☠ BAJA · %s") % victima, Color(1, 1, 1), 2.2)
+	_mostrar(puntos, "+%d" % (150 if cabeza else 100), Color(1, 0.86, 0.3), 1.4, true)
+	var extra: = ""
+	if MENSAJES_MULTI.has(mini(_multi, 5)) and _multi >= 2: extra = MENSAJES_MULTI[mini(_multi, 5)]
+	if MENSAJES_RACHA.has(_racha): extra = (extra + "  ·  " if extra != "" else "") + MENSAJES_RACHA[_racha]
+	if extra != "":
+		_mostrar(racha_lbl, extra, Color(1, 0.55, 0.25), 2.6)
+		Sonido.reproducir("bip", principal.get("jugador").global_position, -6.0, 1.4)
+
+func _mostrar(l: Label, texto: String, col: Color, dura: float, sube: = false) -> void:
+	l.text = texto
+	l.add_theme_color_override("font_color", col)
+	l.modulate.a = 1.0
+	l.scale = Vector2(1.35, 1.35)
+	l.pivot_offset = l.size * 0.5
+	var y0: = l.position.y
+	var tw: = create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(dura)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	if sube:
+		var tw2: = create_tween()
+		tw2.tween_property(l, "position:y", y0 - 26.0, dura + 0.5)
+		tw2.tween_callback(func(): l.position.y = y0)
+
+# ---------- nombres sobre los soldados ----------
+func _etiquetas(dt: float) -> void:
+	_ver_t -= dt
+	var revisar: = _ver_t <= 0.0
+	if revisar: _ver_t = 0.15
+	var pt: Partida = principal.get("partida")
+	var j: Jugador = principal.get("jugador")
+	if pt == null or j == null or not pt.p.has(j.cid): return
+	var cam: = j.camara.global_position
+	var espacio: = principal.get_world_3d().direct_space_state
+	for c in pt.p:
+		var v: Dictionary = pt.p[c]
+		var n: Node3D = v["nodo"]
+		if not (n is Bot): continue
+		var et: Label3D = n.get_node_or_null("Etiqueta")
+		if et == null:
+			et = Label3D.new()
+			et.name = "Etiqueta"
+			et.font_size = 40
+			et.pixel_size = 0.006
+			et.outline_size = 10
+			et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			et.fixed_size = false
+			et.position = Vector3(0, 2.15, 0)
+			n.add_child(et)
+		var enemigo: = pt.es_enemigo(j.cid, c)
+		et.text = v["nombre"]
+		et.modulate = Color(1, 0.32, 0.26) if enemigo else pt.color_de(c)
+		et.no_depth_test = not enemigo
+		if not v["vivo"]:
+			et.visible = false
+			continue
+		if not enemigo:
+			et.visible = true
+			continue
+		if revisar:
+			var pecho: = n.global_position + Vector3(0, 1.3, 0)
+			var d: = cam.distance_to(pecho)
+			var ve: = d < 60.0
+			if ve:
+				var q: = PhysicsRayQueryParameters3D.create(cam, pecho, 1)
+				ve = espacio.intersect_ray(q).is_empty()
+			et.visible = ve
+
+func _process(dt: float) -> void:
+	if _marca_t > 0.0:
+		_marca_t -= dt
+		marca.queue_redraw()
+	_etiquetas(dt)
+	var dn: Node = principal.get_node_or_null("Dano")
+	if dn:
+		ayuda.text = dn.ayuda
+		bajo_agua.visible = dn.bajo_agua
+		aire.visible = dn.bajo_agua or dn.aire < 13.9
+		aire.value = dn.aire

@@ -2,7 +2,7 @@
 import os, sys, glob
 EXT = '/home/claude/godot_nuevo/ext'
 MOD = '/home/claude/godot_mod'
-quitar_pref = ['scripts/jugador.gd.remap', 'scripts/jugador.gdc', 'data/paredes.res', 'data/navegacion.res', 'scripts/main.gd.remap', 'scripts/main.gdc',
+quitar_pref = ['scripts/jugador.gd.remap', 'scripts/jugador.gdc', 'scripts/bot.gd.remap', 'scripts/bot.gdc', 'scripts/arma.gd.remap', 'scripts/arma.gdc', 'scripts/tactil.gd.remap', 'scripts/tactil.gdc', 'data/paredes.res', 'data/navegacion.res', 'scripts/main.gd.remap', 'scripts/main.gdc',
                'assets/buque/buque.glb.import', 'shaders/mar.gdshader', 'assets/buque/buque_luz.png.import', 'data/colisiones.json']
 quitar_sub = ['.godot/imported/buque.glb-', '.godot/imported/buque_luz.png-']
 lista = []
@@ -11,7 +11,7 @@ for raiz, _, archivos in os.walk(EXT):
         ruta = os.path.join(raiz, a); rel = os.path.relpath(ruta, EXT)
         if rel in quitar_pref or any(s in rel for s in quitar_sub): continue
         lista.append(('res://' + rel, ruta))
-extra = {'scripts/main.gd': 'main.gd', 'scripts/jugador.gd': 'jugador.gd', 'data/colisiones.json': 'colisiones.json', 'data/navegacion_teselas.json': '/home/claude/juego/datos/navegacion_teselas.json',
+extra = {'scripts/main.gd': 'main.gd', 'scripts/jugador.gd': 'jugador.gd', 'scripts/bot.gd': 'bot.gd', 'scripts/arma.gd': 'arma.gd', 'scripts/tactil.gd': 'tactil.gd', 'scripts/dano.gd': 'dano.gd', 'scripts/combate.gd': 'combate.gd', 'data/colisiones.json': 'colisiones.json', 'data/navegacion_teselas.json': '/home/claude/juego/datos/navegacion_teselas.json',
          'assets/buque/buque_ag04.glb': 'buque_ag04.glb', 'shaders/buque_ag04.gdshader': 'buque_ag04.gdshader', 'shaders/mar.gdshader': 'mar.gdshader'}
 for k, v in extra.items(): lista.append(('res://' + k, os.path.join(MOD, v)))
 for k in sys.argv[2:]:   # scripts de prueba extra: destino=origen

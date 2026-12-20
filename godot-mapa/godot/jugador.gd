@@ -17,6 +17,8 @@ var mirar_x: = 0.0
 var entrada_mover: = Vector2.ZERO
 var tactil_saltar: = false
 var tactil_agachar: = false
+var tactil_correr: = false
+var agua: = NAN
 var agachado: = false
 var en_escala: Area3D = null
 var paso_t: = 0.0
@@ -50,7 +52,7 @@ func cegar(k: float) -> void:
 	Sonido.oido("pitido", -14.0 + 8.0 * k)
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | 8
 	floor_max_angle = deg_to_rad(52)
 	floor_snap_length = 0.45
 	forma = CollisionShape3D.new()
@@ -209,7 +211,7 @@ func _physics_process(dt: float) -> void:
 	if mv.length() > 1.0:
 		mv = mv.normalized()
 	var quiere_agachar: = Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_physical_key_pressed(KEY_CTRL) or tactil_agachar
-	var corre: = Input.is_physical_key_pressed(KEY_SHIFT) and not Input.is_physical_key_pressed(KEY_CTRL) and mv.y < -0.5
+	var corre: = (Input.is_physical_key_pressed(KEY_SHIFT) and not Input.is_physical_key_pressed(KEY_CTRL) or tactil_correr) and mv.y < -0.5
 	quiere_agachar = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_C) or tactil_agachar
 	_agachar(quiere_agachar, dt)
 	var vel: = VEL_AGACHADO if agachado else(VEL_CORRER if corre and not arma.apuntando else VEL_CAMINAR)
@@ -217,6 +219,8 @@ func _physics_process(dt: float) -> void:
 		vel *= 0.5 if arma.telescopica else 0.75
 	vel *= float(Clases.dato(clase)["vel"]) * ( 1.15 if adrenalina > 0.0 else 1.0) * ( 1.45 if carrera > 0.0 else 1.0)
 	if _aturdido > 0.0: vel *= 0.45
+	var nadando: = not is_nan(agua) and global_position.y + 0.9 < agua
+	if nadando: vel *= 0.55
 	if arma.bloqueando and arma.dw()["especial"] == "escudo": vel *= 0.6
 	rotation.y = mirar_y + rebote.x
 	cabeza.rotation.x = mirar_x + rebote.y
@@ -241,7 +245,12 @@ func _physics_process(dt: float) -> void:
 	velocity.x = move_toward(velocity.x, objetivo.x, acel * vel * dt)
 	velocity.z = move_toward(velocity.z, objetivo.z, acel * vel * dt)
 	var salta: = Input.is_physical_key_pressed(KEY_SPACE) or tactil_saltar
-	if not is_on_floor():
+	if nadando:
+		# nadando: flota con la cabeza afuera; saltar impulsa hacia arriba, agacharse bucea
+		var meta_y: = -2.0 if quiere_agachar else clampf((agua - 1.42 - global_position.y) * 1.8, -1.4, 1.4)
+		velocity.y = lerpf(velocity.y, meta_y, minf(1.0, dt * 3.0))
+		if salta and not _salto_antes: velocity.y = 3.4
+	elif not is_on_floor():
 		velocity.y -= GRAVEDAD * dt
 		if salta and not _salto_antes and Clases.dato(clase)["pared"] and is_on_wall() and _salto_pared <= 0.0:
 			var n: = get_wall_normal()
