@@ -11,6 +11,11 @@ var botones: = { }
 var _ultima: = { }
 var base: Control
 var autodisparo: = true
+var sens_tactil: = 1.0
+const SENS: = [0.6, 0.8, 1.0, 1.25, 1.5, 1.8]
+var _friccion: = 0.0          # ayuda de puntería: frena la mira sobre un enemigo
+var _imantado: = -1
+var _arrastre_t: = 0.0
 var _auto_on: = false
 var correr_trabado: = false
 var _fuego_manual: = 0
@@ -23,7 +28,9 @@ func _ready() -> void:
 	base.draw.connect(_dibujar)
 	add_child(base)
 	var c: = ConfigFile.new()
-	if c.load("user://tactil.cfg") == OK: autodisparo = c.get_value("t", "auto", true)
+	if c.load("user://tactil.cfg") == OK:
+		autodisparo = c.get_value("t", "auto", true)
+		sens_tactil = float(c.get_value("t", "sens", 1.0))
 
 func _j() -> Jugador:
 	return get_tree().current_scene.get_node_or_null("Jugador")
@@ -53,6 +60,7 @@ func _zonas() -> Dictionary:
 		"clases": [Vector2(m + r * 1.85, m + r * 1.75), r * 0.5],
 		"tabla": [Vector2(s.x * 0.5 + r * 4.4, m + r * 0.55), r * 0.5],
 		"auto": [Vector2(s.x * 0.5 + r * 3.1, m + r * 0.55), r * 0.5],
+		"sens": [Vector2(s.x * 0.5 + r * 5.7, m + r * 0.55), r * 0.5],
 	}
 	var lugares: = [Vector2(-3.5, -5.2), Vector2(-1.9, -6.7), Vector2(-5.2, -6.8), Vector2(-3.6, -8.2)]
 	var j: = _j()
@@ -122,7 +130,8 @@ func _input(e: InputEvent) -> void:
 			var dd: Vector2 = (e as InputEventScreenDrag).position - antes
 			if dd.length() > s.x * 0.2: return
 			var k: = 3.2 / maxf(1.0, s.x)
-			j.mirar(dd * k * Juego.sensibilidad * (0.5 if j.arma.apuntando else 1.0))
+			_arrastre_t = 0.15
+			j.mirar(dd * k * Juego.sensibilidad * sens_tactil * (0.5 if j.arma.apuntando else 1.0) * (1.0 - _friccion))
 
 func _soltar_palanca(j: Jugador) -> void:
 	palanca_id = -1
@@ -168,14 +177,24 @@ func _apretar(b: String, on: bool) -> void:
 		"auto":
 			if on:
 				autodisparo = not autodisparo
-				var c: = ConfigFile.new()
-				c.set_value("t", "auto", autodisparo)
-				c.save("user://tactil.cfg")
+				_guardar()
+		"sens":
+			if on:
+				var i: = SENS.find(sens_tactil)
+				sens_tactil = SENS[(i + 1) % SENS.size()]
+				_guardar()
+
+func _guardar() -> void:
+	var c: = ConfigFile.new()
+	c.set_value("t", "auto", autodisparo)
+	c.set_value("t", "sens", sens_tactil)
+	c.save("user://tactil.cfg")
 
 # Disparo automático: si la mira está sobre un enemigo visible, dispara solo.
 func _physics_process(_dt: float) -> void:
 	var j: = _j()
 	if j == null or j.arma == null: return
+	_ayuda_punteria(j, _dt)
 	var quiere: = false
 	if autodisparo and j.vivo and not Armas.es_mano(j.arma.tipo):
 		var cam: = j.camara
@@ -283,6 +302,7 @@ func _icono(k: String, p: Vector2, r: float, jj: Jugador) -> void:
 				base.draw_line(p + Vector2(-u * 0.45, yy * u * 1.4), p + Vector2(u, yy * u * 1.4), BLANCO, 2.0)
 		"clases": _texto(p, "CLASE", int(r * 0.34))
 		"auto": _texto(p, "AUTO", int(r * 0.36), Color(1, 0.85, 0.3) if autodisparo else Color(1, 1, 1, 0.5))
+		"sens": _texto(p, "×%s" % str(sens_tactil), int(r * 0.34))
 
 func _tarjeta_arma(p: Vector2, r: float, jj: Jugador) -> void:
 	var ancho: = r * 4.2
@@ -332,3 +352,47 @@ func _icono_granada(g: String, p: Vector2, r: float, n: int) -> void:
 	var q: = p + Vector2(r * 0.6, r * 0.7)
 	base.draw_circle(q, tam * 0.65, Color(0.05, 0.08, 0.12, 0.9))
 	_texto(q, txt, tam)
+
+
+# Ayuda de puntería al estilo de los shooters de celular: cerca de un enemigo visible la mira se frena
+# (fricción) y, si te movés o arrastrás, se corre un poco hacia él (imán). Solo en táctil.
+func _ayuda_punteria(j: Jugador, dt: float) -> void:
+	_friccion = 0.0
+	_arrastre_t = maxf(0.0, _arrastre_t - dt)
+	if not j.vivo: return
+	var pt: Partida = get_tree().current_scene.get("partida")
+	if pt == null: return
+	var cam: = j.camara
+	var o: = cam.global_position
+	var fr: = - cam.global_basis.z
+	var mejor: = -1
+	var mejor_ang: = 1e9
+	var mejor_p: = Vector3.ZERO
+	var espacio: = j.get_world_3d().direct_space_state
+	for c in pt.p:
+		if c == j.cid or not pt.p[c]["vivo"] or not pt.es_enemigo(j.cid, c): continue
+		var t: Vector3 = pt.pecho_de(c)
+		var d: = t - o
+		var dist: = d.length()
+		if dist > 60.0 or dist < 0.5: continue
+		var ang: = fr.angle_to(d)
+		var limite: = deg_to_rad(clampf(160.0 / dist, 2.5, 9.0))   # cono más ancho de cerca
+		if ang > limite or ang > mejor_ang: continue
+		var q: = PhysicsRayQueryParameters3D.create(o, t, 1)
+		if not espacio.intersect_ray(q).is_empty(): continue
+		mejor = c; mejor_ang = ang; mejor_p = t
+	_imantado = mejor
+	if mejor < 0: return
+	var dist2: = (mejor_p - o).length()
+	var limite2: = deg_to_rad(clampf(160.0 / dist2, 2.5, 9.0))
+	var cerca: = 1.0 - mejor_ang / limite2
+	_friccion = 0.25 + 0.35 * cerca
+	var moviendo: bool = j.entrada_mover.length() > 0.2 or _arrastre_t > 0.0
+	if not moviendo: return
+	# corrección suave en guiñada y cabeceo hacia el pecho
+	var local: = cam.global_basis.inverse() * (mejor_p - o)
+	var err_y: = atan2(-local.x, -local.z)
+	var err_x: = atan2(local.y, Vector2(local.x, local.z).length())
+	var fuerza: = 2.2 * dt * (0.5 + cerca)
+	j.mirar_y += clampf(err_y, -1.0, 1.0) * fuerza
+	j.mirar_x = clampf(j.mirar_x + clampf(err_x, -1.0, 1.0) * fuerza * 0.6, deg_to_rad(-88), deg_to_rad(88))

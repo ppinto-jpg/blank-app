@@ -429,6 +429,42 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("probarayuda"):
+		while partida == null: await get_tree().create_timer(0.2).timeout
+		var pa: Partida = partida
+		var ba: Bot = null
+		for k in 60:
+			for c in pa.p:
+				if pa.p[c]["nodo"] is Bot and pa.p[c]["vivo"]: ba = pa.p[c]["nodo"]
+			if ba: break
+			await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(1.0).timeout
+		ba.set_physics_process(false)
+		ba.global_position = Vector3(-30, 11.9, 8.6)
+		jugador.aparecer(Vector3(-42, 11.9, 8.2))
+		await get_tree().create_timer(0.3).timeout
+		jugador.mirar_x = 0.0
+		var mejor_y: = 0.0
+		var mejor_e: = 999.0
+		for k in 360:
+			jugador.mirar_y = deg_to_rad(k)
+			jugador.rotation.y = jugador.mirar_y
+			jugador.cabeza.rotation.x = 0.0
+			var dd: Vector3 = pa.pecho_de(ba.cid) - jugador.camara.global_position
+			var e: = (-jugador.camara.global_basis.z).angle_to(dd)
+			if e < mejor_e: mejor_e = e; mejor_y = jugador.mirar_y
+		jugador.mirar_y = mejor_y + deg_to_rad(float(params.get("desvio", "4")))
+		print("[ayuda] mejor error escaneo %.2f° en %.3f" % [rad_to_deg(mejor_e), mejor_y])
+		var tc: Array = get_children().filter(func(n): return n is CanvasLayer and n.get_script() and str(n.get_script().resource_path).ends_with("tactil.gd"))
+		print("[ayuda] táctil ", tc.size())
+		jugador.entrada_mover = Vector2(0.3, 0.0)
+		for k in 6:
+			await get_tree().create_timer(0.25).timeout
+			var d: Vector3 = pa.pecho_de(ba.cid) - jugador.camara.global_position
+			print("[ayuda] my=%.3f pos=%s bot=%s pecho=%s vivo=%s" % [jugador.mirar_y, jugador.global_position.snapped(Vector3.ONE*0.01), ba.global_position.snapped(Vector3.ONE*0.01), pa.pecho_de(ba.cid).snapped(Vector3.ONE*0.01), pa.p[ba.cid]["vivo"]])
+			print("[ayuda] t=%.2f error=%.2f° fricción=%.2f imán=%d" % [k * 0.25, rad_to_deg((-jugador.camara.global_basis.z).angle_to(d)), tc[0]._friccion if tc.size() else -1.0, tc[0]._imantado if tc.size() else -9])
+		get_tree().quit()
+		return
 	if params.has("probarhud"):
 		await get_tree().create_timer(2.0).timeout
 		jugador.herido(30.0, jugador.global_position + jugador.global_basis.x * 5.0)
