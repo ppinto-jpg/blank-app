@@ -429,6 +429,34 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("probarfuego"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(2.0).timeout
+		var df: Node = get_node("Dano")
+		jugador.desproteger()
+		jugador.aparecer(Vector3(-51, 6.8, -5.0))
+		await get_tree().create_timer(0.5).timeout
+		var vida0: float = partida.p[jugador.cid]["vida"]
+		var tiros: = 0
+		while df.fuegos.is_empty() and tiros < 20:
+			df.explosion(Vector3(-51.5, 7.0, -5.5), 7.0, 0.0, true, -1)
+			tiros += 1
+		print("[fuego] explosiones hasta encender: %d, fuegos=%d en %s" % [tiros, df.fuegos.size(), df.fuegos[0]["p"] if df.fuegos.size() else null])
+		for k in 4:
+			await get_tree().create_timer(0.5).timeout
+			print("[fuego] t=%.1f vida=%.0f pos=%s fuego t=%.1f tick=%.2f" % [k * 0.5, partida.p[jugador.cid]["vida"], jugador.global_position.snapped(Vector3.ONE * 0.1), df.fuegos[0]["t"], df.fuegos[0]["tick"]])
+		print("[fuego] vida %.0f -> %.0f" % [vida0, partida.p[jugador.cid]["vida"]])
+		jugador.aparecer(Vector3(-45, 6.8, -5.0))
+		if params.has("ver"):
+			jugador.mirar_y = PI * 0.5
+			jugador.mirar_x = -0.15
+			print("[fuego] listo para ver")
+			return
+		df.comp[0]["nivel"] = 7.5
+		await get_tree().create_timer(1.0).timeout
+		print("[fuego] con agua: fuegos=%d" % df.fuegos.size())
+		if not params.has("ver"): get_tree().quit()
+		return
 	if params.has("rayos"):
 		while partida == null: await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(2.0).timeout

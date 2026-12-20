@@ -81,7 +81,7 @@ func explotar() -> void:
 		_:
 			Granada.efecto(get_tree().current_scene, pos)
 			var dn: Node = get_tree().current_scene.get_node_or_null("Dano")
-			if dn: dn.explosion(pos, 6.0 if tipo == "semtex" else RADIO, 140.0 if tipo == "semtex" else DANO, autoritativa)
+			if dn: dn.explosion(pos, 6.0 if tipo == "semtex" else RADIO, 140.0 if tipo == "semtex" else DANO, autoritativa, atacante)
 			if autoritativa and partida: partida.explosion(pos, atacante, 6.0 if tipo == "semtex" else RADIO, 140.0 if tipo == "semtex" else DANO)
 	queue_free()
 static func efecto(escena: Node, pos: Vector3) -> void:

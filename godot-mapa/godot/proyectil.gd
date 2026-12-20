@@ -82,7 +82,7 @@ func _impacto(h: Dictionary) -> void:
 		"cohete":
 			Granada.efecto(get_tree().current_scene, pos)
 			var dn: Node = get_tree().current_scene.get_node_or_null("Dano")
-			if dn: dn.explosion(pos, 5.0, 110.0, autoritativa)
+			if dn: dn.explosion(pos, 5.0, 110.0, autoritativa, atacante)
 			if partida: partida.explosion_cohete(pos, atacante, autoritativa)
 		"virote":
 			if c != -1:

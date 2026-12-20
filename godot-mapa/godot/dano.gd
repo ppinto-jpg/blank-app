@@ -35,6 +35,8 @@ var _eco_t: = 0.0
 var _eco_meta: = 0.0
 var _luz: OmniLight3D           # luz de relleno que acompaña al jugador en espacios cerrados
 var _luz_meta: = 0.0
+var fuegos: Array = []          # {p, t, atacante, luz, son, id}
+var _sig_fuego: = 0
 var _lim_parts: = 300
 var _factor_parts: = 1.0
 var _explos: Array = []
@@ -44,10 +46,10 @@ var _trozos: Array = []
 const DESMEMBRAR: = preload("res://scripts/desmembrar.gd")
 
 func _sonidos() -> void:
-	for n in ["vidrio_1", "vidrio_2", "vidrio_3", "grieta", "chorro", "casco", "madera", "martillo", "bomba", "latido", "paso_metal_1", "paso_metal_2", "paso_metal_3", "paso_metal_4", "paso_agua_1", "paso_agua_2", "paso_agua_3"]:
+	for n in ["vidrio_1", "vidrio_2", "vidrio_3", "grieta", "chorro", "casco", "madera", "martillo", "bomba", "latido", "paso_metal_1", "paso_metal_2", "paso_metal_3", "paso_metal_4", "paso_agua_1", "paso_agua_2", "paso_agua_3", "fuego"]:
 		var st: = AudioStreamWAV.load_from_file("res://assets/sonidos_extra/%s.wav" % n)
 		if st == null: continue
-		if n == "chorro" or n == "bomba":
+		if n == "chorro" or n == "bomba" or n == "fuego":
 			st.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			st.loop_begin = 0
 			st.loop_end = int(st.get_length() * st.mix_rate)
@@ -203,7 +205,7 @@ func _materiales() -> void:
 	a.cull_mode = BaseMaterial3D.CULL_DISABLED
 	a.roughness = 0.1
 	mats["agua"] = a
-	var colores: = { "chispa": Color(1, 0.8, 0.4), "astilla": Color(0.7, 0.5, 0.3), "vidrio": Color(0.75, 0.9, 1, 0.7), "sangre": Color(0.45, 0.03, 0.03), "polvo": Color(0.75, 0.68, 0.55), "gota": Color(0.7, 0.88, 0.95, 0.7) }
+	var colores: = { "llama": Color(1.0, 0.55, 0.12), "humo": Color(0.12, 0.12, 0.12, 0.6), "chispa": Color(1, 0.8, 0.4), "astilla": Color(0.7, 0.5, 0.3), "vidrio": Color(0.75, 0.9, 1, 0.7), "sangre": Color(0.45, 0.03, 0.03), "polvo": Color(0.75, 0.68, 0.55), "gota": Color(0.7, 0.88, 0.95, 0.7) }
 	for k in colores:
 		var m: = StandardMaterial3D.new()
 		var cc: Color = colores[k]
@@ -246,7 +248,7 @@ func _parts(tipo: String, p: Vector3, n: Vector3, cuantas: int, vel: float, tam:
 		var s: = tam * randf_range(0.6, 1.4)
 		m.scale = Vector3(s, s * randf_range(0.5, 1.5), s)
 		var v: = n * vel + Vector3(randf_range(-1, 1), randf_range(0, 1.2), randf_range(-1, 1)) * vel * 0.6
-		parts.append({ "n": m, "v": v, "t": vida * randf_range(0.6, 1.3), "g": 6.0 if tipo == "chispa" else 9.8 })
+		parts.append({ "n": m, "v": v, "t": vida * randf_range(0.6, 1.3), "g": {"chispa": 6.0, "llama": -2.5, "humo": -1.2}.get(tipo, 9.8) })
 	while parts.size() > _lim_parts:
 		var q: Dictionary = parts.pop_front()
 		if is_instance_valid(q["n"]): q["n"].queue_free()
@@ -338,7 +340,7 @@ func _se_ve(desde: Vector3, hasta: Vector3, forma: CollisionShape3D) -> bool:
 	if forma and _forma_de(h) == forma: return true
 	return (h.position as Vector3).distance_to(hasta) < 0.45
 
-func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool) -> void:
+func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool, atacante: = -1) -> void:
 	var espacio: = get_world_3d().direct_space_state
 	_explos.append({ "p": pos, "r": radio, "t": Time.get_ticks_msec() })
 	if _explos.size() > 8: _explos.pop_front()
@@ -383,6 +385,17 @@ func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool) -> v
 		var d: = c.distance_to(pos)
 		if d < radio and _se_ve(pos, c, formas.get("r%d" % i)):
 			_golpe_rompible(i, dano * 1.6 * (1.0 - d / radio) + 15.0, true)
+	# incendio: en máquinas casi siempre, en bodegas a veces
+	var icf: = comp_en(pos)
+	if icf >= 0:
+		var prob: = 0.7 if str(comp[icf]["n"]).contains("máquinas") else 0.3
+		if randf() < prob:
+			var hp_: = espacio.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.3, pos + Vector3.DOWN * 3.0, 1))
+			if not hp_.is_empty():
+				_sig_fuego += 1
+				var idf: = "%d-%d" % [multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1, _sig_fuego]
+				encender(hp_.position, 25.0, atacante, idf)
+				_difundir({ "e": "fuego", "p": hp_.position, "t": 25.0, "id": idf })
 	# casco: bajo la flotación, una explosión pegada al forro abre una vía grande
 	if pos.y < CALADO + 0.5:
 		var mejor: Dictionary = { }
@@ -500,6 +513,87 @@ func punto_seguro(c: int, pos: Vector3) -> Vector3:
 	if OS.get_cmdline_user_args().has("--depurar"): print("[aparicion] %s: valor %.0f -> %.0f" % [pt.p[c]["nombre"], _valor_aparicion(pt, c, pos), mejor_v])
 	return mejor
 
+# ---------- incendios ----------
+func encender(p: Vector3, dura: float, atacante: int, id: String) -> void:
+	for f in fuegos:
+		if f["id"] == id or (f["p"] as Vector3).distance_to(p) < 1.2:
+			f["t"] = maxf(float(f["t"]), dura); return
+	var raiz: = Node3D.new()
+	add_child(raiz)
+	raiz.global_position = p
+	var luz: = OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.55, 0.2)
+	luz.omni_range = 7.0
+	luz.light_energy = 2.0
+	luz.shadow_enabled = false
+	raiz.add_child(luz)
+	luz.position = Vector3(0, 0.8, 0)
+	var lenguas: Array = []
+	var mf: = StandardMaterial3D.new()
+	mf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mf.albedo_color = Color(1.0, 0.5, 0.1, 0.85)
+	mf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mf.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	for k in 5:
+		var cono: = MeshInstance3D.new()
+		var cm: = CylinderMesh.new()
+		cm.top_radius = 0.0; cm.bottom_radius = 0.28; cm.height = 1.0; cm.radial_segments = 6; cm.rings = 1
+		cono.mesh = cm
+		cono.material_override = mf
+		cono.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raiz.add_child(cono)
+		cono.position = Vector3(randf_range(-0.5, 0.5), 0.5, randf_range(-0.5, 0.5))
+		lenguas.append(cono)
+	var son: AudioStreamPlayer3D = Sonido.bucle("fuego", raiz, -4.0)
+	calca("hollin", p, Vector3.UP, 2.2)
+	fuegos.append({ "p": p, "t": dura, "atacante": atacante, "raiz": raiz, "luz": luz, "id": id, "tick": 0.0, "lenguas": lenguas })
+	_aviso("Incendio a bordo")
+
+func _fuegos(dt: float) -> void:
+	var pt: Partida = principal.get("partida")
+	for i in range(fuegos.size() - 1, -1, -1):
+		var f: Dictionary = fuegos[i]
+		f["t"] -= dt
+		var p: Vector3 = f["p"]
+		var sup: = superficie(p)
+		var ahogado: = not is_nan(sup) and sup > p.y + 0.3
+		if f["t"] <= 0.0 or ahogado:
+			if ahogado: _parts("polvo", p + Vector3.UP * 0.3, Vector3.UP, 20, 2.0, 0.14, 1.6)
+			if is_instance_valid(f["raiz"]): f["raiz"].queue_free()
+			fuegos.remove_at(i)
+			continue
+		var fuerza: = clampf(float(f["t"]) / 6.0, 0.25, 1.0)
+		(f["luz"] as OmniLight3D).light_energy = (1.6 + randf() * 1.0) * fuerza
+		var tt: = Time.get_ticks_msec() / 1000.0
+		for k in f["lenguas"].size():
+			var cono: MeshInstance3D = f["lenguas"][k]
+			var alto: = (0.7 + 0.5 * sin(tt * (7.0 + k) + k * 1.7) + randf() * 0.25) * fuerza
+			cono.scale = Vector3(0.8 + 0.3 * sin(tt * 5.0 + k), alto * 1.6, 0.8 + 0.3 * cos(tt * 6.0 + k))
+			cono.position.y = alto * 0.8
+		if randf() < dt * 40.0 * fuerza:
+			var q: = p + Vector3(randf_range(-0.7, 0.7), 0.05, randf_range(-0.7, 0.7))
+			_parts("llama", q, Vector3.UP, 2, 1.8, 0.16, 0.6)
+		if randf() < dt * 10.0 * fuerza:
+			_parts("humo", p + Vector3(randf_range(-0.5, 0.5), 1.2, randf_range(-0.5, 0.5)), Vector3.UP, 1, 0.9, 0.35, 2.4)
+		# quema a quien esté adentro (el anfitrión decide)
+		if _autoridad() and pt:
+			f["tick"] -= dt
+			if f["tick"] <= 0.0:
+				f["tick"] = 0.5
+				for c in pt.p:
+					if not pt.p[c]["vivo"]: continue
+					var n: Node3D = pt.p[c]["nodo"]
+					var d: = Vector2(n.global_position.x - p.x, n.global_position.z - p.z).length()
+					if d < 1.6 and absf(n.global_position.y - p.y) < 1.5:
+						var quien: int = f["atacante"]
+						if quien == c or not pt.p.has(quien) or not pt.es_enemigo(quien, c): quien = -1
+						if quien == -1:
+							pt.p[c]["vida"] -= 5.0
+							if n is Jugador: (n as Jugador).herido(5.0, p)
+							if pt.p[c]["vida"] <= 0.0: pt._matar(c, -1, false)
+						else:
+							pt.danar(c, 5.0, quien, n.global_position, false)
+
 # ---------- inundación ----------
 func comp_en(p: Vector3) -> int:
 	for i in comp.size():
@@ -547,6 +641,7 @@ func _autoridad() -> bool:
 func _process(dt: float) -> void:
 	_sangre_trozos(dt)
 	_actualizar_eco(dt)
+	_fuegos(dt)
 	if _autoridad():
 		for c in comp:
 			var maximo: float = minf(CALADO - c["mn"].y - 0.1, c["mx"].y - c["mn"].y - 0.2)
@@ -905,6 +1000,7 @@ func _evento(e: Dictionary) -> void:
 				for q in l[i][2]:
 					for v in c["vias"]:
 						if v["id"] == q[0]: v["tam"] = q[1]; v["tablas"] = q[2]
+		"fuego": encender(e["p"], float(e["t"]), -1, str(e["id"]))
 		"sangre":
 			_sangre_local(e["p"], e["d"], e["f"])
 			if e["f"] and float(e.get("x", 0.0)) >= 60.0:
