@@ -638,7 +638,33 @@ func _caudal(c: Dictionary) -> float:
 func _autoridad() -> bool:
 	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 
+# rendimiento: en calidad baja la cámara ve menos lejos; si los cuadros por segundo caen mucho
+# un rato, se bajan solas la resolución 3D y las sombras (una vez por escalón)
+var _fps_t: = 0.0
+var _fps_mal: = 0.0
+var _escalon: = 0
+func _rendimiento(dt: float) -> void:
+	_fps_t += dt
+	if _fps_t < 1.0: return
+	_fps_t = 0.0
+	var yo: Node = principal.get("jugador")
+	if yo and yo.get("camara"):
+		var far: = 300.0 if Juego.calidad == "baja" or _escalon >= 2 else 900.0
+		if absf((yo.get("camara") as Camera3D).far - far) > 1.0: (yo.get("camara") as Camera3D).far = far
+	if DisplayServer.get_name() == "headless": return
+	var fps: = Engine.get_frames_per_second()
+	_fps_mal = _fps_mal + 1.0 if fps < 26.0 else maxf(0.0, _fps_mal - 1.0)
+	if _fps_mal >= 6.0 and _escalon < 2:
+		_fps_mal = 0.0
+		_escalon += 1
+		var vp: = get_viewport()
+		vp.scaling_3d_scale = maxf(0.55, vp.scaling_3d_scale - 0.15)
+		for l in principal.find_children("*", "DirectionalLight3D", true, false): (l as DirectionalLight3D).shadow_enabled = false
+		if _escalon >= 2: _lim_marcas = mini(_lim_marcas, 80); _lim_parts = mini(_lim_parts, 110); _factor_parts = minf(_factor_parts, 0.45)
+		print("[rendimiento] %d cuadros/s: bajo la calidad (escalón %d, resolución %.2f)" % [int(fps), _escalon, vp.scaling_3d_scale])
+
 func _process(dt: float) -> void:
+	_rendimiento(dt)
 	_sangre_trozos(dt)
 	_actualizar_eco(dt)
 	_fuegos(dt)

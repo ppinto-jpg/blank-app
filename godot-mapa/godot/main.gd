@@ -144,8 +144,9 @@ func _mar() -> void:
 	var m: = MeshInstance3D.new()
 	var plano: = PlaneMesh.new()
 	plano.size = Vector2(1400, 1400)
-	plano.subdivide_width = 160
-	plano.subdivide_depth = 160
+	var div: = 48 if Juego.calidad == "baja" else 160
+	plano.subdivide_width = div
+	plano.subdivide_depth = div
 	m.mesh = plano
 	var sm: = ShaderMaterial.new()
 	sm.shader = preload("res://shaders/mar.gdshader")
