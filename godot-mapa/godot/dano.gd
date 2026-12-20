@@ -33,6 +33,8 @@ var _eco: AudioEffectReverb
 var _eco_i: = -1
 var _eco_t: = 0.0
 var _eco_meta: = 0.0
+var _luz: OmniLight3D           # luz de relleno que acompaña al jugador en espacios cerrados
+var _luz_meta: = 0.0
 var _lim_parts: = 300
 var _factor_parts: = 1.0
 var _explos: Array = []
@@ -58,6 +60,9 @@ func _sonidos() -> void:
 		_eco.room_size = 0.55; _eco.damping = 0.35; _eco.wet = 0.0; _eco.dry = 1.0; _eco.spread = 0.8
 		AudioServer.add_bus_effect(bus, _eco)
 		_eco_i = AudioServer.get_bus_effect_count(bus) - 1
+	elif bus >= 0:
+		for i in AudioServer.get_bus_effect_count(bus):
+			if AudioServer.get_bus_effect(bus, i) is AudioEffectReverb: _eco = AudioServer.get_bus_effect(bus, i); _eco_i = i
 
 func _ready() -> void:
 	name = "Dano"
@@ -426,6 +431,7 @@ func _actualizar_eco(dt: float) -> void:
 		_eco_t = 0.5
 		var yo: Node3D = principal.get("jugador")
 		_eco_meta = 0.0
+		_luz_meta = 0.0
 		if yo:
 			var p: = yo.global_position + Vector3.UP * 1.5
 			var esp: = get_world_3d().direct_space_state
@@ -438,11 +444,28 @@ func _actualizar_eco(dt: float) -> void:
 					if not hh.is_empty():
 						paredes += 1
 						lejos = maxf(lejos, (hh.position as Vector3).distance_to(p))
-				if paredes >= 3:
+				if paredes >= 3 or (paredes >= 2 and comp_en(yo.global_position) >= 0):
 					var grande: = comp_en(yo.global_position) >= 0 or lejos > 9.0
 					_eco_meta = 0.32 if grande else 0.14
 					_eco.room_size = 0.8 if grande else 0.35
+					var en_bodega: = comp_en(yo.global_position) >= 0
+					_luz_meta = 2.2 if en_bodega else 0.7
+					if _luz: _luz.omni_range = 18.0 if en_bodega else 9.0
 	_eco.wet = move_toward(_eco.wet, _eco_meta, dt * 0.6)
+	var yo2: Node3D = principal.get("jugador")
+	if yo2 and yo2.get("camara"):
+		if _luz == null or not is_instance_valid(_luz):
+			_luz = OmniLight3D.new()
+			_luz.light_color = Color(1.0, 0.95, 0.85)
+			_luz.omni_range = 11.0
+			_luz.omni_attenuation = 0.7
+			_luz.shadow_enabled = false
+			_luz.light_specular = 0.2
+			_luz.light_energy = 0.0
+			(yo2.get("camara") as Node3D).add_child(_luz)
+			_luz.position = Vector3(0, 0.3, 0.2)
+		_luz.light_energy = move_toward(_luz.light_energy, _luz_meta, dt * 1.5)
+		_luz.visible = _luz.light_energy > 0.02
 	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Mundo"), _eco_i, _eco.wet > 0.01)
 
 # ---------- inundación ----------

@@ -429,14 +429,25 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("rayos"):
+		while partida == null: await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(2.0).timeout
+		var c: PackedStringArray = str(params["rayos"]).split(",")
+		var p0: = Vector3(float(c[0]), float(c[1]), float(c[2]))
+		var es: = get_world_3d().direct_space_state
+		for d in [Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			var h: = es.intersect_ray(PhysicsRayQueryParameters3D.create(p0, p0 + d * 25.0, 1))
+			print("[rayos] ", d, " -> ", h.get("position"), " ", h.collider.name if h else "")
+		get_tree().quit()
+		return
 	if params.has("probarpasos"):
 		while partida == null: await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(2.0).timeout
 		var dp: Node = get_node("Dano")
-		for qp in [["cubierta ppal", Vector3(-30, 11.83, 8.6)], ["máquinas plataforma", Vector3(-51, 6.70, -5.0)], ["fondo bodega", Vector3(-15, 1.38, 0)], ["camarote", Vector3(-56.5, 14.63, -3.5)], ["puente", Vector3(-53.5, 25.83, -7.5)]]:
+		for qp in [["cubierta ppal", Vector3(-30, 11.83, 8.6)], ["máquinas plataforma", Vector3(-51, 6.70, -5.0)], ["fondo bodega", Vector3(-15, 1.38, 0)], ["camarote", Vector3(-56.5, 14.63, -3.5)], ["puente", Vector3(-53.5, 25.83, -7.5)], ["bodega 1 cerrada", Vector3(5, 1.45, 0)]]:
 			jugador.aparecer(qp[1] + Vector3(0, 0.1, 0))
 			await get_tree().create_timer(1.6).timeout
-			print("[pasos] %s: piso=%s eco=%.2f sala=%.2f" % [qp[0], dp.paso(jugador.global_position, -40.0, 1.0), dp._eco_meta, dp._eco.room_size if dp._eco else -1.0])
+			print("[pasos] %s: piso=%s eco=%.2f sala=%.2f luz=%.2f comp=%d pos=%s" % [qp[0], dp.paso(jugador.global_position, -40.0, 1.0), dp._eco_meta, dp._eco.room_size if dp._eco else -1.0, dp._luz.light_energy if dp._luz else -1.0, dp.comp_en(jugador.global_position), jugador.global_position.snapped(Vector3.ONE * 0.1)])
 		get_tree().quit()
 		return
 	if params.has("probarvida"):
