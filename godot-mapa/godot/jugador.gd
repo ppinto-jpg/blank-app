@@ -96,6 +96,8 @@ var tactil_accion: = false
 var _muerto_t: = 0.0
 func herido(cuanto: float, desde: Vector3) -> void:
 	dolor = clampf(dolor + cuanto / 40.0, 0.0, 1.0)
+	golpes.append([desde, Time.get_ticks_msec() / 1000.0, cuanto])
+	if golpes.size() > 6: golpes.pop_front()
 	var lado: = signf((desde - global_position).dot(global_basis.x))
 	mirar_y += lado * 0.012
 	mirar_x += 0.008
@@ -104,10 +106,15 @@ func morir() -> void:
 	_muerto_t = 0.0
 	arma.visible = false
 	velocity = Vector3.ZERO
+var golpes: Array = []   # [desde, momento] para la marca de dirección del daño
+func desproteger(n: Node = self) -> void:
+	if is_instance_valid(n) and n.has_meta("prot"): n.remove_meta("prot"); n.remove_meta("dios")
 func reaparecer_en(pos: Vector3) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	vivo = true
+	set_meta("dios", true); set_meta("prot", true)
+	get_tree().create_timer(2.5).timeout.connect(func(): desproteger())
 	arma.visible = true
 	clase = Juego.clase
 	arma.equipar(clase)
@@ -229,7 +236,21 @@ func _physics_process(dt: float) -> void:
 	dir.y = 0
 	var arriba_esc: Vector3 = en_escala.get_meta("arriba") if en_escala else Vector3.ZERO
 	var en_lo_alto: = en_escala != null and is_on_floor() and global_position.y > arriba_esc.y - 0.3
-	if en_escala and(mv.y < -0.3 or mv.y > 0.3) and not (en_lo_alto and (mv.y < 0 if mirar_x > -0.6 else mv.y > 0)):
+	# al pie de la escala solo se trepa mirándola: pasar al lado ya no te sube
+	var de_frente: = true
+	if en_escala and is_on_floor() and not en_lo_alto:
+		var pie: Vector3 = en_escala.get_meta("abajo")
+		var cara: = pie - en_escala.global_position
+		cara.y = 0
+		var frente: = - transform.basis.z
+		frente.y = 0
+		var rel: = global_position - en_escala.global_position
+		rel.y = 0
+		if cara.length() > 0.05:
+			var nn: = cara.normalized()
+			var lateral: = absf(rel.dot(Vector3(-nn.z, 0, nn.x)))
+			de_frente = frente.normalized().dot(-nn) > 0.6 and lateral < 0.4
+	if en_escala and de_frente and(mv.y < -0.3 or mv.y > 0.3) and not (en_lo_alto and (mv.y < 0 if mirar_x > -0.6 else mv.y > 0)):
 		var sube: = mv.y < 0 if mirar_x > -0.6 else mv.y > 0
 		velocity = Vector3(dir.x * 0.6, ( 3.2 if sube else -3.2), dir.z * 0.6)
 		var arriba: Vector3 = en_escala.get_meta("arriba")

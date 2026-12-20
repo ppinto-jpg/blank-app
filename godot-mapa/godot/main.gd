@@ -235,6 +235,14 @@ func _paredes_rotadas() -> void:
 		cs.transform = Transform3D(Basis(ax, ay, az), Vector3(o["c"][0], o["c"][1], o["c"][2]))
 		cs.set_meta("k", w.get("k", ""))
 		cuerpo.add_child(cs)
+func _esperar_nav() -> void:
+	var mapa: = get_world_3d().navigation_map
+	var n: = 0
+	while n < 900 and (NavigationServer3D.map_get_iteration_id(mapa) == 0 or NavigationServer3D.map_get_random_point(mapa, 1, false) == Vector3.ZERO):
+		await get_tree().physics_frame
+		n += 1
+	await get_tree().create_timer(0.8).timeout
+
 func _ajustar_escalas() -> void:
 	# las escalas que salen de la bodega por encima de la brazola tienen una zona más larga
 	var esc: = get_node_or_null("Escalas")
@@ -319,7 +327,7 @@ func _pose_de_prueba() -> void:
 			get_tree().create_timer(0.5 * ( i + 1)).timeout.connect(func():
 				print("[prueba] %.1f s pos=%s vel=%.2f fps=%d apunta=%s" % [ 0.5 * ( i + 1), jugador.global_position.snapped(Vector3.ONE * 0.01), Vector2(jugador.velocity.x, jugador.velocity.z).length(), Engine.get_frames_per_second(), jugador.arma.apuntando]))
 	if params.has("ruta"):
-		await get_tree().create_timer(6.0).timeout
+		await _esperar_nav()
 		var pts: Array = []
 		for t in (params["ruta"] as String).split(";"):
 			var c: = t.split(",")
@@ -421,6 +429,112 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("probarhud"):
+		await get_tree().create_timer(2.0).timeout
+		jugador.herido(30.0, jugador.global_position + jugador.global_basis.x * 5.0)
+		jugador.herido(60.0, jugador.global_position - jugador.global_basis.z * -5.0)
+		partida.impacto.emit(true, true)
+		partida.baja.emit(partida.p[jugador.cid]["nombre"], "Cocinero", true, Color.WHITE, Color.RED)
+		for cb in get_children():
+			if cb is CanvasLayer and cb.get_script() and str(cb.get_script().resource_path).ends_with("combate.gd"):
+				print("[hud] combate capa=%d visible=%s marca=%s %s dir=%s vp=%s" % [cb.layer, cb.visible, cb.marca.get_global_rect(), cb.marca.is_visible_in_tree(), cb.direccion.get_global_rect(), cb.marca.get_viewport_rect()])
+		print("[hud] golpes ", jugador.golpes.size(), " protegido ", jugador.has_meta("prot"))
+		await get_tree().create_timer(1.0).timeout
+		if not params.has("ver"): get_tree().quit()
+		while params.has("ver"):
+			jugador.herido(10.0, jugador.global_position + jugador.global_basis.x * 5.0)
+			jugador.herido(10.0, jugador.global_position + jugador.global_basis.z * 5.0)
+			partida.impacto.emit(true, false)
+			await get_tree().create_timer(0.3).timeout
+		return
+	if params.has("probarbots"):
+		await get_tree().create_timer(2.0).timeout
+		var db: Node = get_node("Dano")
+		var eb: = get_world_3d().direct_space_state
+		for i in 3:
+			var hd: = eb.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-15, 3.0, 4.0), Vector3(-15, 3.0, 20.0), 1))
+			if hd: db.impacto(hd, 32.0, Vector3(0, 0, 1), true)
+			await get_tree().physics_frame
+		for k in 12:
+			await get_tree().create_timer(5.0).timeout
+			var ts: Array = []
+			for c in partida.p:
+				var nn: Node = partida.p[c]["nodo"]
+				if nn is Bot and nn.has_meta("tarea"): ts.append([partida.p[c]["nombre"], nn.get_meta("tarea")["a"], snappedf((nn as Node3D).global_position.distance_to(nn.get_meta("tarea")["p"]), 0.1)])
+			print("[bots] t=%d tareas=%s vías=%s achique=%s nivel=%.2f" % [k * 5, ts, db.comp[1]["vias"].map(func(v): return [v["tam"], v["tablas"]]), db.comp[1]["achique"], db.comp[1]["nivel"]])
+		get_tree().quit()
+		return
+	if params.has("probargibs"):
+		await get_tree().create_timer(2.0).timeout
+		var dgb: Node = get_node("Dano")
+		var pgb: Partida = partida
+		var bb: Bot = null
+		for k in 40:
+			for c in pgb.p:
+				if pgb.p[c]["nodo"] is Bot and pgb.p[c]["vivo"]: bb = pgb.p[c]["nodo"]
+			if bb: break
+			await get_tree().create_timer(0.25).timeout
+		if params.has("ver"):
+			bb.set_physics_process(false)
+			jugador.aparecer(bb.global_position + Vector3(-5.0, 0.2, 0))
+			jugador.mirar_y = -PI * 0.5
+			jugador.mirar_x = -0.1
+			await get_tree().create_timer(0.6).timeout
+		var pb0: = bb.global_position + Vector3(0.6, 0.3, 0)
+		dgb.explosion(pb0, 7.0, 125.0, true)
+		pgb.explosion(pb0, jugador.cid, 7.0, 400.0)
+		await get_tree().create_timer(0.4).timeout
+		var mods: Array = bb.soldado.find_children("*", "SkeletonModifier3D", true, false).filter(func(m): return m.get_script() != null)
+		print("[gibs] vivo=%s modificadores=%d huesos=%s trozos=%d" % [bb.vivo, mods.size(), str(mods.map(func(m): return m.huesos)), dgb._trozos.size()])
+		await get_tree().create_timer(2.0).timeout
+		print("[gibs] trozos en ", dgb._trozos.map(func(q): return (q["n"].global_position as Vector3).snapped(Vector3.ONE * 0.1)))
+		if not params.has("ver"): get_tree().quit()
+		return
+	if params.has("huesos"):
+		await get_tree().create_timer(1.0).timeout
+		var sk: Skeleton3D = find_children("*", "Skeleton3D", true, false)[0]
+		var nn: Array = []
+		for i in sk.get_bone_count(): nn.append("%d:%s<%d" % [i, sk.get_bone_name(i), sk.get_bone_parent(i)])
+		print("[huesos] ", sk.get_path(), " ", nn)
+		var ms: Array = sk.get_parent().find_children("*", "MeshInstance3D", true, false).map(func(m): return m.name)
+		print("[huesos] mallas ", ms)
+		get_tree().quit()
+		return
+	if params.has("probargranada"):
+		await get_tree().create_timer(1.5).timeout
+		var dg: Node = get_node("Dano")
+		var eg: = get_world_3d().direct_space_state
+		var pg: Partida = partida
+		var iv: int = int(params.get("vidrio", "5"))
+		var vg: MeshInstance3D = dg.vidrios[iv]["nodo"]
+		var cvg: = vg.global_transform * vg.get_aabb().get_center()
+		var ng: = Vector3(1, 0, 0) if vg.get_aabb().size.x < 0.1 else Vector3(0, 0, 1)
+		var hq: = eg.intersect_ray(PhysicsRayQueryParameters3D.create(cvg + ng * 2.5, cvg + ng * 2.5 + Vector3.DOWN * 6.0, 1))
+		var hq2: = eg.intersect_ray(PhysicsRayQueryParameters3D.create(cvg - ng * 2.5, cvg - ng * 2.5 + Vector3.DOWN * 6.0, 1))
+		var ya: float = hq.position.y if not hq.is_empty() else -99.0
+		var yb: float = hq2.position.y if not hq2.is_empty() else -99.0
+		var lado: Vector3 = ng if ya > yb else -ng
+		pg.lanzar_granada(cvg + lado * 2.5, Vector3.ZERO, jugador.cid, true)
+		var rg: MeshInstance3D = dg.rompibles[3]["nodo"]
+		var crg: = rg.global_transform * rg.get_aabb().get_center()
+		pg.lanzar_granada(crg + Vector3(0, 1.2, -1.4), Vector3.ZERO, jugador.cid, true)
+		var hc: = eg.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-15, 3.0, 4), Vector3(-15, 3.0, 20), 1))
+		print("[granada] rompible en ", crg, " casco en ", hc.get("position"))
+		pg.lanzar_granada((hc.position as Vector3) + Vector3(0, 0, -0.5), Vector3.ZERO, jugador.cid, true)
+		var gs: Array = get_children().filter(func(n): return n is Granada)
+		for t in 9:
+			await get_tree().create_timer(0.3).timeout
+			print("[granada] t=%.1f " % (t * 0.3), gs.map(func(g): return (g.global_position as Vector3).snapped(Vector3.ONE * 0.01) if is_instance_valid(g) else null), " sleeping ", gs.map(func(g): return g.sleeping if is_instance_valid(g) else null))
+		await get_tree().create_timer(0.8).timeout
+		print("[granada] vidrio %d roto=%s, rompible 3 resto=%.0f roto=%s" % [iv, dg.vidrios[iv]["roto"], dg.rompibles[3]["resto"], dg.rompibles[3]["roto"]])
+		print("[granada] vías ", dg.comp.map(func(c): return [c["n"], c["vias"].map(func(v): return v["tam"])]))
+		var fo: Dictionary = dg.foto()
+		dg._estado(fo)
+		print("[granada] foto ", fo["vr"], " ", fo["rr"], " ", fo["c"].map(func(c): return c["vias"].size()))
+		print("[sonido] ", ["vidrio_1", "chorro", "casco", "bomba"].map(func(n): return Sonido.cache.get(n) != null), " largo chorro ", Sonido.cache["chorro"].get_length() if Sonido.cache.get("chorro") else 0)
+		print("[granada] vidrios rotos ", dg.vidrios.keys().filter(func(k): return dg.vidrios[k]["roto"]).size(), " rompibles rotos ", dg.rompibles.keys().filter(func(k): return dg.rompibles[k]["roto"]).size())
+		get_tree().quit()
+		return
 	if params.has("probardano"):
 		await get_tree().create_timer(1.5).timeout
 		var dn: Node = get_node("Dano")
@@ -462,7 +576,7 @@ func _pose_de_prueba() -> void:
 		return
 	if params.has("ir"):
 		# prueba de recorrido: el jugador va a cada destino siguiendo el camino de la navegación
-		await get_tree().create_timer(1.5).timeout
+		await _esperar_nav()
 		var metas: Array = []
 		for t in (params["ir"] as String).split(";"):
 			var c: = t.split(",")

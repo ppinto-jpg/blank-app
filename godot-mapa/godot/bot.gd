@@ -128,10 +128,14 @@ func ojos() -> Vector3:
 	return global_position + Vector3(0, 0.95 if soldado.agachado else 1.55, 0)
 func pecho() -> Vector3:
 	return global_position + Vector3(0, 0.75 if soldado.agachado else 1.25, 0)
+func desproteger() -> void:
+	if has_meta("prot"): remove_meta("prot"); remove_meta("dios")
 func reaparecer(p: Vector3) -> void:
 	global_position = p
 	velocity = Vector3.ZERO
 	vivo = true
+	set_meta("dios", true); set_meta("prot", true)
+	get_tree().create_timer(2.5).timeout.connect(desproteger)
 	clase = partida.clase_de(cid)
 	arma = Clases.dato(clase)["primaria"]
 	if soldado: soldado.variante(arma)
@@ -410,7 +414,7 @@ func _combatir(dt: float, t: Vector3) -> void:
 	balas -= 1
 	disparos += 1
 	_cadencia = pf["cad"]
-	soldado.disparo_visual()
+	soldado.disparo_visual(); desproteger()
 	var o: = ojos()
 	Sonido.reproducir(pf["sonido"], o, pf["vol"], pf["tono"])
 	if int(dmano["ruido"]) > 0: partida.ruido_disparo(cid, o)
@@ -447,7 +451,7 @@ func _golpe_mano(t: Vector3, d: Dictionary) -> void:
 	var dist: = pecho().distance_to(t)
 	if dist > float(d["alcance_golpe"]) + 0.2: return
 	_golpe_t = float(d["cadencia"]) * randf_range(1.3, 2.0)
-	soldado.disparo_visual()
+	soldado.disparo_visual(); desproteger()
 	var esp: String = d["especial"]
 	Sonido.reproducir("sable_golpe" if esp == "sable" else("escudo" if esp == "escudo" else "punetazo"), pecho(), -4.0)
 	if randf() < 0.55 + 0.35 * float(dif["punteria"]):

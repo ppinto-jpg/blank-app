@@ -28,10 +28,33 @@ var _escora: = 0.0
 var _asiento: = 0.0
 var _mar: MeshInstance3D
 var _sig_via: = 0
+var _lim_marcas: = 220
+var _lim_parts: = 300
+var _factor_parts: = 1.0
+var _explos: Array = []
+var _tiros_cabeza: Array = []
+var _chorros_sangre: Array = []
+var _trozos: Array = []
+const DESMEMBRAR: = preload("res://scripts/desmembrar.gd")
+
+func _sonidos() -> void:
+	for n in ["vidrio_1", "vidrio_2", "vidrio_3", "grieta", "chorro", "casco", "madera", "martillo", "bomba"]:
+		var st: = AudioStreamWAV.load_from_file("res://assets/sonidos_extra/%s.wav" % n)
+		if st == null: continue
+		if n == "chorro" or n == "bomba":
+			st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			st.loop_begin = 0
+			st.loop_end = int(st.get_length() * st.mix_rate)
+		Sonido.cache[n] = st
+	Sonido.variantes.erase("vidrio")
 
 func _ready() -> void:
 	name = "Dano"
+	var cal: String = str(Juego.calidad) if "calidad" in Juego else "alta"
+	if cal == "baja": _lim_marcas = 80; _lim_parts = 110; _factor_parts = 0.45
+	elif cal == "media": _lim_marcas = 150; _lim_parts = 200; _factor_parts = 0.7
 	_materiales()
+	_sonidos()
 	for c in datos.get("compartimentos", []):
 		var mn: = Vector3(c["mn"][0], c["mn"][1], c["mn"][2])
 		var mx: = Vector3(c["mx"][0], c["mx"][1], c["mx"][2])
@@ -48,7 +71,12 @@ func _ready() -> void:
 		var tabla: = Vector3(c["tablones"][0], c["tablones"][1], c["tablones"][2])
 		_puesto(bomba, Color(0.25, 0.55, 0.85), "BOMBA DE ACHIQUE")
 		_puesto(tabla, Color(0.62, 0.43, 0.22), "TABLONES")
-		comp.append({ "n": c["n"], "mn": mn, "mx": mx, "bomba": bomba, "tablones": tabla, "nivel": 0.0, "vias": [], "achique": false, "agua": agua })
+		var motor: = Node3D.new()
+		add_child(motor)
+		motor.global_position = bomba
+		var son_b: AudioStreamPlayer3D = Sonido.bucle("bomba", motor, -10.0)
+		if son_b: son_b.stop()
+		comp.append({ "n": c["n"], "mn": mn, "mx": mx, "bomba": bomba, "tablones": tabla, "nivel": 0.0, "vias": [], "achique": false, "agua": agua, "son_bomba": son_b })
 	for n in principal.find_children("*", "MeshInstance3D", true, false):
 		var mi: = n as MeshInstance3D
 		if mi.mesh is PlaneMesh and (mi.mesh as PlaneMesh).size.x > 1000.0: _mar = mi
@@ -60,6 +88,10 @@ func _ready() -> void:
 			rompibles[k] = { "nodo": mi, "resto": float(info.get("vida", 60)), "vida": float(info.get("vida", 60)), "tipo": info.get("tipo", "madera"), "roto": false }
 	var pt: Node = principal.get("partida")
 	if pt and pt.has_signal("baja"): pt.baja.connect(_al_baja)
+	# quien entra a una partida empezada le pide al anfitrión cómo está el buque
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		if 1 in multiplayer.get_peers(): get_tree().create_timer(0.5).timeout.connect(func(): _pedir_estado.rpc_id(1))
+		else: multiplayer.peer_connected.connect(func(id: int): if id == 1: get_tree().create_timer(0.5).timeout.connect(func(): _pedir_estado.rpc_id(1)), CONNECT_ONE_SHOT)
 
 func _puesto(p: Vector3, col: Color, texto: String) -> void:
 	var m: = MeshInstance3D.new()
@@ -181,12 +213,13 @@ func calca(tipo: String, p: Vector3, n: Vector3, tam: float, dura: = 0.0) -> Mes
 	m.rotate_object_local(Vector3.FORWARD, randf() * TAU)
 	m.scale = Vector3.ONE * tam * randf_range(0.85, 1.15)
 	marcas.append({ "n": m, "t": dura })
-	if marcas.size() > 220:
+	if marcas.size() > _lim_marcas:
 		var v: Dictionary = marcas.pop_front()
 		if is_instance_valid(v["n"]): v["n"].queue_free()
 	return m
 
 func _parts(tipo: String, p: Vector3, n: Vector3, cuantas: int, vel: float, tam: = 0.025, vida: = 0.5) -> void:
+	cuantas = maxi(1, int(round(cuantas * _factor_parts)))
 	for i in cuantas:
 		var m: = MeshInstance3D.new()
 		m.mesh = mats["cubo"]
@@ -198,7 +231,7 @@ func _parts(tipo: String, p: Vector3, n: Vector3, cuantas: int, vel: float, tam:
 		m.scale = Vector3(s, s * randf_range(0.5, 1.5), s)
 		var v: = n * vel + Vector3(randf_range(-1, 1), randf_range(0, 1.2), randf_range(-1, 1)) * vel * 0.6
 		parts.append({ "n": m, "v": v, "t": vida * randf_range(0.6, 1.3), "g": 6.0 if tipo == "chispa" else 9.8 })
-	while parts.size() > 300:
+	while parts.size() > _lim_parts:
 		var q: Dictionary = parts.pop_front()
 		if is_instance_valid(q["n"]): q["n"].queue_free()
 
@@ -241,7 +274,7 @@ func _golpe_vidrio(i: int, p: Vector3, n: Vector3, avisar: bool) -> void:
 	vidrios[i]["golpes"] += 1
 	if vidrios[i]["golpes"] == 1:
 		calca("grieta", p, n, 0.9)
-		Sonido.reproducir("impacto_chapa", p, -10.0, 1.8)
+		Sonido.reproducir("grieta", p, -6.0)
 		if avisar: _difundir({ "e": "vg", "i": i, "p": p, "n": n })
 	else:
 		romper_vidrio(i, avisar)
@@ -259,7 +292,7 @@ func romper_vidrio(i: int, avisar: bool) -> void:
 		if is_instance_valid(m) and m.global_position.distance_to(c) < 1.0 and m.material_override == mats["grieta"]:
 			m.queue_free(); marcas.remove_at(k)
 	_parts("vidrio", c, Vector3.UP * 0.3, 26, 2.2, 0.05, 1.1)
-	Sonido.reproducir("impacto_chapa", c, -2.0, 2.4)
+	Sonido.reproducir("vidrio", c, 0.0)
 	if avisar: _difundir({ "e": "vr", "i": i })
 
 func _golpe_rompible(i: int, dano: float, avisar: bool) -> void:
@@ -277,8 +310,72 @@ func romper_rompible(i: int, avisar: bool) -> void:
 	if f: f.set_deferred("disabled", true)
 	var saco: bool = rompibles[i]["tipo"] == "saco"
 	_parts("polvo" if saco else "astilla", c, Vector3.UP * 0.5, 30, 3.0, 0.08 if saco else 0.07, 1.4)
-	Sonido.reproducir("impacto_chapa", c, -3.0, 0.6)
+	if saco: Sonido.reproducir("impacto_chapa", c, -6.0, 0.45)
+	else: Sonido.reproducir("madera", c, -1.0)
 	if avisar: _difundir({ "e": "rr", "i": i })
+
+# ---------- explosiones (granadas, semtex y cohetes) ----------
+func _se_ve(desde: Vector3, hasta: Vector3, forma: CollisionShape3D) -> bool:
+	var q: = PhysicsRayQueryParameters3D.create(desde, hasta, 1)
+	var h: = get_world_3d().direct_space_state.intersect_ray(q)
+	if h.is_empty(): return true
+	if forma and _forma_de(h) == forma: return true
+	return (h.position as Vector3).distance_to(hasta) < 0.45
+
+func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool) -> void:
+	var espacio: = get_world_3d().direct_space_state
+	_explos.append({ "p": pos, "r": radio, "t": Time.get_ticks_msec() })
+	if _explos.size() > 8: _explos.pop_front()
+	# hollín en lo que tenga más cerca (piso, mamparo o techo) y una corona de esquirlas en el resto
+	var cerca: Array = []
+	for d in [Vector3.DOWN, Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var h: = espacio.intersect_ray(PhysicsRayQueryParameters3D.create(pos, pos + d * 2.2, 1))
+		if not h.is_empty(): cerca.append(h)
+	cerca.sort_custom(func(a, b): return (a.position as Vector3).distance_to(pos) < (b.position as Vector3).distance_to(pos))
+	for j in cerca.size():
+		var h: Dictionary = cerca[j]
+		var dist: = (h.position as Vector3).distance_to(pos)
+		var tam: = clampf(radio * 0.42 - dist * 0.6, 0.6, 3.0)
+		if j == 0 or dist < 1.0: calca("hollin", h.position, h.normal, tam)
+		for k in 5:
+			var r: = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * tam * 0.6
+			var p2: Vector3 = h.position + r - h.normal * r.dot(h.normal)
+			calca("chapa", p2, h.normal, 0.06)
+	_parts("chispa", pos, Vector3.UP, 18, 7.0, 0.03, 0.6)
+	_parts("polvo", pos, Vector3.UP, 14, 3.0, 0.12, 1.3)
+	if not autoritativa: return
+	# vidrios: revientan dentro del radio si la onda les llega
+	for i in vidrios.keys():
+		if vidrios[i]["roto"]: continue
+		var nodo: MeshInstance3D = vidrios[i]["nodo"]
+		var c: = nodo.global_transform * nodo.get_aabb().get_center()
+		if c.distance_to(pos) < radio * 1.1 and _se_ve(pos, c, formas.get("v%d" % i)): romper_vidrio(i, true)
+	# cajones, muebles y sacos: daño según la distancia
+	for i in rompibles.keys():
+		if rompibles[i]["roto"]: continue
+		var nodo: MeshInstance3D = rompibles[i]["nodo"]
+		var c: = nodo.global_transform * nodo.get_aabb().get_center()
+		var d: = c.distance_to(pos)
+		if d < radio and _se_ve(pos, c, formas.get("r%d" % i)):
+			_golpe_rompible(i, dano * 1.6 * (1.0 - d / radio) + 15.0, true)
+	# casco: bajo la flotación, una explosión pegada al forro abre una vía grande
+	if pos.y < CALADO + 0.5:
+		var mejor: Dictionary = { }
+		for k in 16:
+			var a: = TAU * k / 16.0
+			for inc in [0.0, -0.45]:
+				var d: = Vector3(cos(a), inc, sin(a)).normalized()
+				var h: = espacio.intersect_ray(PhysicsRayQueryParameters3D.create(pos, pos + d * 2.0, 1))
+				if h.is_empty() or (h.position as Vector3).y > CALADO - 0.15: continue
+				var f: = _forma_de(h)
+				if f == null or f.get_meta("k", "") != "casco": continue
+				if mejor.is_empty() or (h.position as Vector3).distance_to(pos) < (mejor.position as Vector3).distance_to(pos): mejor = h
+		if not mejor.is_empty():
+			var ic: = comp_en(mejor.position + (mejor.normal as Vector3) * 0.5)
+			if ic >= 0:
+				var veces: = 2 if (mejor.position as Vector3).distance_to(pos) > 1.0 else 3
+				for k in veces: _nueva_via(ic, mejor.position, mejor.normal, true)
+				calca("hollin", mejor.position, mejor.normal, 1.6)
 
 # ---------- inundación ----------
 func comp_en(p: Vector3) -> int:
@@ -307,7 +404,8 @@ func _nueva_via(ic: int, p: Vector3, n: Vector3, avisar: bool) -> void:
 	var v2: = { "id": id, "p": p, "n": n, "tam": 1, "tablas": 0 }
 	c["vias"].append(v2)
 	v2["marca"] = calca("chapa", p, n, 0.35)
-	_aviso("🌊 Vía de agua en %s" % c["n"])
+	Sonido.reproducir("casco", p, 2.0)
+	_aviso("Vía de agua en %s" % c["n"])
 	if avisar: _difundir({ "e": "via", "ic": ic, "v": _via_dic(v2) })
 
 func _via_dic(v: Dictionary) -> Dictionary:
@@ -324,6 +422,7 @@ func _autoridad() -> bool:
 	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 
 func _process(dt: float) -> void:
+	_sangre_trozos(dt)
 	if _autoridad():
 		for c in comp:
 			var maximo: float = minf(CALADO - c["mn"].y - 0.1, c["mx"].y - c["mn"].y - 0.2)
@@ -369,6 +468,10 @@ func _visual(dt: float) -> void:
 	var t: = Time.get_ticks_msec() / 1000.0
 	var vias: = []
 	for c in comp:
+		var sb: AudioStreamPlayer3D = c.get("son_bomba")
+		if sb:
+			if c["achique"] and not sb.playing: sb.play()
+			elif not c["achique"] and sb.playing: sb.stop()
 		var w: MeshInstance3D = c["agua"]
 		w.visible = c["nivel"] > 0.02
 		w.global_position.y = c["mn"].y + c["nivel"] + sin(t * 1.4) * 0.015
@@ -385,10 +488,15 @@ func _visual(dt: float) -> void:
 		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.material_override = mt
 		add_child(m)
+		m.set_meta("son", Sonido.bucle("chorro", m, -6.0))
 		chorros.append(m)
 	for k in chorros.size():
 		var m: MeshInstance3D = chorros[k]
 		m.visible = k < vias.size()
+		var son: AudioStreamPlayer3D = m.get_meta("son", null)
+		if son:
+			if not m.visible: son.stop()
+			elif not son.playing: son.play()
 		if not m.visible: continue
 		var v: Dictionary = vias[k][0]
 		var c: Dictionary = vias[k][1]
@@ -400,6 +508,7 @@ func _visual(dt: float) -> void:
 		m.global_position = p + d * largo * 0.5
 		var eje: = Vector3.UP.cross(d)
 		m.global_basis = Basis(eje.normalized(), Vector3.UP.angle_to(d)).scaled(Vector3(0.6 + f * 0.4, largo, 0.6 + f * 0.4)) if eje.length() > 0.001 else Basis().scaled(Vector3(1, largo, 1))
+		if son: son.volume_db = -16.0 if sumergida else -9.0 + f * 2.5
 		if not sumergida and randf() < dt * 30.0: _parts("gota", p + d * largo, d, 2, 2.5, 0.03, 0.4)
 
 func _escorar(dt: float) -> void:
@@ -460,7 +569,7 @@ func _jugador(dt: float) -> void:
 				if _martillo > 0.6:
 					_martillo = 0.0
 					_golpes += 1
-					Sonido.reproducir("impacto_chapa", v["p"], -4.0, 0.8)
+					Sonido.reproducir("martillo", v["p"], -4.0)
 				if _golpes >= 3:
 					_golpes = 0
 					tablones -= 1
@@ -486,6 +595,84 @@ func _bots(dt: float) -> void:
 		else:
 			a = minf(10.0, a + dt * 3.0)
 		n.set_meta("aire", a)
+	if _autoridad(): _bots_averias(dt, pt)
+
+# Los bots del anfitrión atienden las averías: prenden la bomba, buscan tablones y tapan las vías.
+# Además no eligen como destino un compartimento con el agua por la cintura.
+var _tareas_t: = 0.0
+func _bots_averias(dt: float, pt: Partida) -> void:
+	_tareas_t -= dt
+	var bots: Array = []
+	for c in pt.p:
+		if pt.p[c]["tipo"] == "bot" and pt.p[c]["vivo"]: bots.append(pt.p[c]["nodo"])
+	for b in bots:
+		var bot: Bot = b
+		var ob: = comp_en(bot.objetivo)
+		if not bot.has_meta("tarea") and ob >= 0 and comp[ob]["nivel"] > 1.0:
+			for k in 3:
+				bot.objetivo = pt.objetivo_de(bot)
+				var o2: = comp_en(bot.objetivo)
+				if o2 < 0 or comp[o2]["nivel"] < 1.0: break
+		if bot.has_meta("tarea"): _hacer_tarea(bot, dt)
+	if _tareas_t > 0.0: return
+	_tareas_t = 1.5
+	for ic in comp.size():
+		var c: Dictionary = comp[ic]
+		var abiertas: Array = c["vias"].filter(func(v): return int(v["tablas"]) < 3)
+		if abiertas.is_empty() and c["nivel"] < 0.25: continue
+		if c["nivel"] > 2.5: continue
+		var ya: = false
+		for b in bots:
+			if b.has_meta("tarea") and int(b.get_meta("tarea")["ic"]) == ic: ya = true
+		if ya: continue
+		var t: Dictionary
+		if not c["achique"] and (c["nivel"] > 0.25 or abiertas.size() > 0): t = { "ic": ic, "a": "bomba", "p": c["bomba"] }
+		elif abiertas.size() > 0: t = { "ic": ic, "a": "tablones", "p": c["tablones"], "via": abiertas[0]["id"] }
+		else: continue
+		var mejor: Bot = null
+		var dm: = 1e9
+		for b in bots:
+			var bot: Bot = b
+			if bot.has_meta("tarea") or bot._ve: continue
+			var d: = bot.global_position.distance_to(t["p"])
+			if d < dm: dm = d; mejor = bot
+		if mejor and dm < 70.0:
+			t["t"] = 70.0
+			mejor.set_meta("tarea", t)
+
+func _hacer_tarea(bot: Bot, dt: float) -> void:
+	var t: Dictionary = bot.get_meta("tarea")
+	t["t"] -= dt
+	var c: Dictionary = comp[int(t["ic"])]
+	var fin: bool = t["t"] <= 0.0
+	if t["a"] == "tapar" or t["a"] == "tablones":
+		var via = null
+		for v in c["vias"]:
+			if v["id"] == t["via"]: via = v
+		if via == null or int(via["tablas"]) >= 3: fin = true
+		elif t["a"] == "tapar": t["p"] = (via["p"] as Vector3) + (via["n"] as Vector3) * 0.7
+	elif t["a"] == "bomba" and c["achique"]: fin = true
+	if fin:
+		bot.remove_meta("tarea"); bot._objetivo_t = 0.0
+		return
+	var p: Vector3 = t["p"]
+	if bot._ve: return
+	bot.enemigo = -1; bot._vio_en = Vector3.INF
+	bot.objetivo = p
+	bot._objetivo_t = 5.0
+	var cerca: = Vector2(bot.global_position.x - p.x, bot.global_position.z - p.z).length() < 1.8 and absf(bot.global_position.y - p.y) < 2.5
+	if not cerca: return
+	t["h"] = float(t.get("h", 0.0)) + dt
+	match t["a"]:
+		"bomba":
+			if t["h"] > 0.8: _aplicar_accion({ "a": "bomba", "ic": t["ic"] }); bot.remove_meta("tarea")
+		"tablones":
+			if t["h"] > 1.0: t["a"] = "tapar"; t["h"] = 0.0
+		"tapar":
+			if t["h"] > 1.5:
+				t["h"] = 0.0
+				Sonido.reproducir("martillo", p, -6.0)
+				_aplicar_accion({ "a": "tabla", "ic": t["ic"], "id": t["via"] })
 
 func accion(m: Dictionary) -> void:
 	if not _autoridad():
@@ -503,13 +690,13 @@ func _aplicar_accion(m: Dictionary) -> void:
 	var c: Dictionary = comp[ic]
 	if m["a"] == "bomba":
 		c["achique"] = not c["achique"]
-		_aviso(("💧 Bomba de achique prendida · %s" if c["achique"] else "Bomba de achique apagada · %s") % c["n"])
+		_aviso(("Bomba de achique prendida · %s" if c["achique"] else "Bomba de achique apagada · %s") % c["n"])
 	elif m["a"] == "tabla":
 		for v in c["vias"]:
 			if v["id"] == m["id"]:
 				v["tablas"] = int(v["tablas"]) + 1
 				if int(v["tablas"]) >= 3:
-					_aviso("🔨 Vía sellada en %s" % c["n"])
+					_aviso("Vía sellada en %s" % c["n"])
 					if v.has("marca") and is_instance_valid(v["marca"]): (v["marca"] as Node3D).scale *= 0.6
 	if multiplayer.has_multiplayer_peer(): _difundir({ "e": "niv", "l": _niveles() })
 
@@ -520,6 +707,47 @@ func _aviso(t: String) -> void:
 func _difundir(e: Dictionary) -> void:
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
 		_evento.rpc(e)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _pedir_estado() -> void:
+	if not multiplayer.is_server(): return
+	_estado.rpc_id(multiplayer.get_remote_sender_id(), foto())
+
+func foto() -> Dictionary:
+	var e: = { "vg": [], "vr": [], "rr": [], "rv": { }, "c": [] }
+	for i in vidrios:
+		if vidrios[i]["roto"]: e["vr"].append(i)
+		elif vidrios[i]["golpes"] > 0: e["vg"].append(i)
+	for i in rompibles:
+		if rompibles[i]["roto"]: e["rr"].append(i)
+		elif rompibles[i]["resto"] < rompibles[i]["vida"]: e["rv"][i] = rompibles[i]["resto"]
+	for c in comp:
+		e["c"].append({ "nivel": c["nivel"], "achique": c["achique"], "vias": c["vias"].map(func(v): return _via_dic(v)) })
+	return e
+
+@rpc("authority", "call_remote", "reliable")
+func _estado(e: Dictionary) -> void:
+	for i in e["vr"]: romper_vidrio(int(i), false)
+	for i in e["vg"]:
+		var iv: = int(i)
+		if vidrios.has(iv) and not vidrios[iv]["roto"]:
+			vidrios[iv]["golpes"] = 1
+			var nodo: MeshInstance3D = vidrios[iv]["nodo"]
+			var c: = nodo.global_transform * nodo.get_aabb().get_center()
+			var n: = Vector3(1, 0, 0) if nodo.get_aabb().size.x < 0.1 else Vector3(0, 0, 1)
+			calca("grieta", c, n, 0.9)
+	for i in e["rr"]: romper_rompible(int(i), false)
+	for i in e["rv"]:
+		if rompibles.has(int(i)): rompibles[int(i)]["resto"] = float(e["rv"][i])
+	for k in mini(e["c"].size(), comp.size()):
+		var c: Dictionary = comp[k]
+		var q: Dictionary = e["c"][k]
+		c["nivel"] = float(q["nivel"]); c["achique"] = bool(q["achique"])
+		for v in q["vias"]:
+			if c["vias"].any(func(w): return w["id"] == v["id"]): continue
+			v["marca"] = calca("chapa", v["p"], v["n"], 0.35)
+			c["vias"].append(v)
+	print("[dano] estado recibido: %d vidrios rotos, %d rompibles rotos" % [e["vr"].size(), e["rr"].size()])
 
 @rpc("any_peer", "call_remote", "reliable")
 func _evento(e: Dictionary) -> void:
@@ -553,12 +781,18 @@ func _evento(e: Dictionary) -> void:
 				for q in l[i][2]:
 					for v in c["vias"]:
 						if v["id"] == q[0]: v["tam"] = q[1]; v["tablas"] = q[2]
-		"sangre": _sangre_local(e["p"], e["d"], e["f"])
+		"sangre":
+			_sangre_local(e["p"], e["d"], e["f"])
+			if e["f"] and float(e.get("x", 0.0)) >= 60.0:
+				_tiros_cabeza.append({ "p": e["p"], "d": e["d"], "t": Time.get_ticks_msec() })
 
 # ---------- daño brutal ----------
-func sangre(p: Vector3, dir: Vector3, fuerte: bool) -> void:
+func sangre(p: Vector3, dir: Vector3, fuerte: bool, dano: = 0.0) -> void:
 	_sangre_local(p, dir, fuerte)
-	_difundir({ "e": "sangre", "p": p, "d": dir, "f": fuerte })
+	if fuerte and dano >= 60.0:
+		_tiros_cabeza.append({ "p": p, "d": dir, "t": Time.get_ticks_msec() })
+		if _tiros_cabeza.size() > 6: _tiros_cabeza.pop_front()
+	_difundir({ "e": "sangre", "p": p, "d": dir, "f": fuerte, "x": dano })
 
 func _sangre_local(p: Vector3, dir: Vector3, fuerte: bool) -> void:
 	_parts("sangre", p, - dir * 0.3, 16 if fuerte else 8, 3.5 if fuerte else 2.2, 0.035, 0.6)
@@ -567,6 +801,7 @@ func _sangre_local(p: Vector3, dir: Vector3, fuerte: bool) -> void:
 	if h: calca("sangre", h.position, h.normal, 0.7 if fuerte else 0.4, 25.0)
 
 func _al_baja(_asesino: String, victima: String, cabeza: bool, _ca: Color, _cv: Color) -> void:
+	_desmembrar(victima, cabeza)
 	var pt: Partida = principal.get("partida")
 	if pt == null: return
 	for c in pt.p:
@@ -579,3 +814,111 @@ func _al_baja(_asesino: String, victima: String, cabeza: bool, _ca: Color, _cv: 
 				create_tween().tween_property(m, "scale", Vector3.ONE * (1.9 if cabeza else 1.5), 3.5)
 			_parts("sangre", n.global_position + Vector3(0, 1.0 if not cabeza else 1.6, 0), Vector3.UP, 22 if cabeza else 12, 3.0, 0.04, 0.9)
 			return
+
+
+# ---------- miembros que vuelan ----------
+func _desmembrar(victima: String, cabeza: bool) -> void:
+	var pt: Partida = principal.get("partida")
+	if pt == null: return
+	var nodo: Node3D = null
+	for c in pt.p:
+		if pt.p[c]["nombre"] == victima: nodo = pt.p[c]["nodo"]
+	if nodo == null or not ("soldado" in nodo) or nodo.get("soldado") == null: return
+	var sol: Node3D = nodo.get("soldado")
+	var sks: Array = sol.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty(): return
+	var sk: Skeleton3D = sks[0]
+	var centro: = nodo.global_position + Vector3(0, 1.0, 0)
+	var ahora: = Time.get_ticks_msec()
+	var arrancar: Array = []
+	var desde: = Vector3.ZERO
+	for x in _explos:
+		var d: = (x["p"] as Vector3).distance_to(centro)
+		if ahora - int(x["t"]) < 700 and d < float(x["r"]):
+			var opciones: = ["DEF-forearm.L", "DEF-forearm.R", "DEF-shin.L", "DEF-shin.R", "DEF-upper_arm.L", "DEF-thigh.R", "DEF-upper_arm.R", "DEF-thigh.L"]
+			opciones.shuffle()
+			var cuantos: = 3 if d < float(x["r"]) * 0.3 else (2 if d < float(x["r"]) * 0.6 else 1)
+			arrancar = opciones.slice(0, cuantos)
+			if d < float(x["r"]) * 0.25 and randf() < 0.5: arrancar.append("DEF-head")
+			desde = x["p"]
+			break
+	if arrancar.is_empty() and cabeza:
+		for x in _tiros_cabeza:
+			if ahora - int(x["t"]) < 500 and (x["p"] as Vector3).distance_to(centro) < 1.6:
+				arrancar = ["DEF-head"]
+				desde = (x["p"] as Vector3) - (x["d"] as Vector3) * 2.0
+				break
+	if arrancar.is_empty(): return
+	var mod: = DESMEMBRAR.new()
+	for n in arrancar:
+		var b: = sk.find_bone(n)
+		if b < 0: continue
+		mod.huesos.append(b)
+		var pb: = sk.global_transform * sk.get_bone_global_pose(b).origin
+		var hijo: = sk.find_bone(n.replace("forearm", "hand").replace("shin", "foot").replace("upper_arm", "forearm").replace("thigh", "shin"))
+		var largo: = 0.28
+		if hijo >= 0 and n != "DEF-head": largo = clampf(pb.distance_to(sk.global_transform * sk.get_bone_global_pose(hijo).origin) * 1.6, 0.2, 0.55)
+		var huye: = (pb - desde).normalized() if desde != Vector3.ZERO else Vector3.UP
+		_trozo(pb, huye, n == "DEF-head", largo, sol.get("color_equipo"))
+		_chorros_sangre.append({ "sk": sk, "b": sk.get_bone_parent(b), "t": 1.6 })
+	sk.add_child(mod)
+	_parts("sangre", centro, Vector3.UP, 30, 4.5, 0.04, 0.8)
+
+func _trozo(p: Vector3, dir: Vector3, es_cabeza: bool, largo: float, col) -> void:
+	var rb: = RigidBody3D.new()
+	rb.collision_layer = 0
+	rb.collision_mask = 1 | 8
+	rb.mass = 3.0
+	var cs: = CollisionShape3D.new()
+	var mi: = MeshInstance3D.new()
+	var m: = StandardMaterial3D.new()
+	m.roughness = 0.9
+	if es_cabeza:
+		var sp: = SphereShape3D.new(); sp.radius = 0.12; cs.shape = sp
+		var sm: = SphereMesh.new(); sm.radius = 0.12; sm.height = 0.26; mi.mesh = sm
+		m.albedo_color = Color(0.2, 0.22, 0.18)
+	else:
+		var cp: = CapsuleShape3D.new(); cp.radius = 0.06; cp.height = largo; cs.shape = cp
+		var cm: = CapsuleMesh.new(); cm.radius = 0.06; cm.height = largo; mi.mesh = cm
+		m.albedo_color = Color(0.3, 0.32, 0.25).lerp(col as Color, 0.25) if col is Color else Color(0.3, 0.32, 0.25)
+	mi.material_override = m
+	var punta: = MeshInstance3D.new()
+	var pm: = SphereMesh.new(); pm.radius = 0.055 if not es_cabeza else 0.08; pm.height = pm.radius * 2.0
+	punta.mesh = pm
+	punta.material_override = mats["p_sangre"]
+	punta.position = Vector3(0, -largo * 0.45 if not es_cabeza else -0.09, 0)
+	rb.add_child(cs); rb.add_child(mi); rb.add_child(punta)
+	add_child(rb)
+	rb.global_position = p
+	rb.linear_velocity = (dir + Vector3.UP * 0.8).normalized() * randf_range(5.0, 8.0)
+	rb.angular_velocity = Vector3(randf_range(-12, 12), randf_range(-12, 12), randf_range(-12, 12))
+	_trozos.append({ "n": rb, "t": 12.0, "g": 0.0 })
+	while _trozos.size() > (8 if _factor_parts < 0.5 else 16):
+		var q: Dictionary = _trozos.pop_front()
+		if is_instance_valid(q["n"]): q["n"].queue_free()
+
+func _sangre_trozos(dt: float) -> void:
+	for i in range(_chorros_sangre.size() - 1, -1, -1):
+		var c: Dictionary = _chorros_sangre[i]
+		c["t"] -= dt
+		var sk: Skeleton3D = c["sk"]
+		if c["t"] <= 0.0 or not is_instance_valid(sk) or int(c["b"]) < 0:
+			_chorros_sangre.remove_at(i); continue
+		if randf() < 0.5:
+			var pb: = sk.global_transform * sk.get_bone_global_pose(int(c["b"])).origin
+			_parts("sangre", pb, Vector3.UP * 0.4, 2, 2.5, 0.03, 0.5)
+	for i in range(_trozos.size() - 1, -1, -1):
+		var q: Dictionary = _trozos[i]
+		q["t"] -= dt
+		var rb: RigidBody3D = q["n"]
+		if not is_instance_valid(rb) or q["t"] <= 0.0:
+			if is_instance_valid(rb): rb.queue_free()
+			_trozos.remove_at(i); continue
+		q["g"] -= dt
+		if q["g"] <= 0.0 and rb.linear_velocity.length() > 1.0:
+			q["g"] = 0.08
+			_parts("sangre", rb.global_position, Vector3.ZERO, 1, 0.5, 0.025, 0.4)
+		if q["g"] > -5.0 and rb.linear_velocity.length() < 0.3 and not q.has("charco"):
+			q["charco"] = true
+			var h: = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(rb.global_position + Vector3.UP * 0.2, rb.global_position + Vector3.DOWN * 0.8, 1))
+			if h: calca("sangre", h.position, h.normal, 0.5, 25.0)

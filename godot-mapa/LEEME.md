@@ -30,14 +30,19 @@ anterior con el `PCKPacker` de Godot 4.8 (`empaquetar.gd`, lista de archivos en 
 | `shaders/mar.gdshader` | el mar no se dibuja adentro del casco (tapaba los techos de máquinas y bodegas) |
 | `shaders/buque_ag04.gdshader` | color por vértice, oclusión (UV.x) y luz propia de los interiores (UV.y) |
 | `scripts/dano.gd` (nuevo) | daño en el buque: marcas según el material (chapa, contenedor, madera, sacos), vidrios que se rajan y revientan, cajones y sacos que se rompen, vías de agua bajo la flotación con inundación por compartimento, bomba de achique y tablones (E), nado y aire, escora, sangre y charcos; se sincroniza en red con RPC propias |
-| `scripts/combate.gd` (nuevo) | marca de impacto en la mira (blanca, amarilla en la cabeza, roja en la baja), cartel de baja con puntos, dobles/triples y rachas, nombres sobre los soldados (enemigos en rojo solo si se ven), aire y ayuda de averías |
+| `scripts/combate.gd` (nuevo) | dirección del daño (arcos rojos alrededor de la mira), aviso de protección al reaparecer (2,5 s, se corta al disparar), marca de impacto en la mira (blanca, amarilla en la cabeza, roja en la baja), cartel de baja con puntos, dobles/triples y rachas, nombres sobre los soldados (enemigos en rojo solo si se ven), aire y ayuda de averías |
 | `scripts/tactil.gd` | botones al estilo de los shooters de celular: palanca flotante con carrera trabada, disparo grande y disparo izquierdo, apuntar, saltar, agacharse, recargar, cuchillo, habilidad, granadas, tarjeta del arma y disparo automático (AUTO) |
+| `scripts/dano.gd` (agregados) | explosiones de granadas, semtex y cohetes: hollín, rompen vidrios y cajones y abren vías grandes en el casco; miembros que vuelan (explosión o tiro fuerte a la cabeza); foto del estado del buque para quien entra a una partida empezada; los bots del anfitrión prenden la bomba, buscan tablones y tapan vías, y no van a compartimentos inundados; sonidos propios (vidrio, grieta, chorro, casco, madera, martillo, bomba); menos marcas y partículas en calidad baja |
+| `scripts/desmembrar.gd` (nuevo) | modificador del esqueleto que achica los huesos arrancados |
+| `scripts/granada.gd`, `scripts/proyectil.gd` | avisan la explosión a `dano.gd`; la granada rebota en las barandas |
+| `scripts/hud.gd` | pulso en el minimapa de quien dispara |
+| `assets/sonidos_extra/*.wav` | sonidos sintetizados (`sonidos_extra/generar.py`), se cargan con `AudioStreamWAV.load_from_file` |
 | `scripts/arma.gd` | los tiros del jugador avisan a `dano.gd` (marcas, roturas, vías y sangre) |
-| `scripts/bot.gd`, `scripts/jugador.gd` | chocan también con la capa 8 (barandas: frenan al cuerpo, las balas pasan entre los barrotes); el jugador nada y puede trabar la carrera |
+| `scripts/bot.gd`, `scripts/jugador.gd` | protección al reaparecer; el jugador trepa una escala solo si la mira de frente (pasar al lado ya no te sube); chocan también con la capa 8 (barandas: frenan al cuerpo, las balas pasan entre los barrotes); el jugador nada y puede trabar la carrera |
 | `data/colisiones.json` | el del mapa nuevo (mismo formato de siempre + `walls_rot`) |
 | se sacan | `data/paredes.res`, `data/navegacion.res` y el `buque.glb` viejo |
 
-**Para pasarlo al proyecto Godot**: copiar estos archivos con las mismas rutas (`main.gd`, `jugador.gd`, `bot.gd`, `arma.gd`, `tactil.gd`, `dano.gd`, `combate.gd`,
+**Para pasarlo al proyecto Godot**: copiar estos archivos con las mismas rutas (`main.gd`, `jugador.gd`, `bot.gd`, `arma.gd`, `tactil.gd`, `dano.gd`, `combate.gd`, `desmembrar.gd`, `granada.gd`, `proyectil.gd`, `hud.gd`, `assets/sonidos_extra/`,
 `mar.gdshader`, `buque_ag04.gdshader`, `colisiones.json`, `navegacion_teselas.json`, `buque_ag04.glb` en
 `assets/buque/`). Si se vuelve a exportar desde el proyecto sin estos archivos, el mapa nuevo se pierde.
 

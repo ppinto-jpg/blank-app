@@ -16,52 +16,65 @@ var _racha: = 0
 var _ultima_baja: = -10.0
 var _multi: = 0
 var _ver_t: = 0.0
+var direccion: Control
+var prot_lbl: Label
 const MENSAJES_RACHA: = { 3: "RACHA ×3", 5: "RACHA ×5 · IMPARABLE", 7: "RACHA ×7 · DOMINANDO", 10: "RACHA ×10 · LEYENDA DEL BUQUE" }
 const MENSAJES_MULTI: = { 2: "DOBLE BAJA", 3: "TRIPLE BAJA", 4: "CUÁDRUPLE BAJA", 5: "BARRIDA TOTAL" }
 
 func _ready() -> void:
 	layer = 12
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	bajo_agua = ColorRect.new()
 	bajo_agua.color = Color(0.03, 0.22, 0.3, 0.55)
 	bajo_agua.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bajo_agua.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bajo_agua.visible = false
 	add_child(bajo_agua)
+	direccion = Control.new()
+	direccion.set_anchors_preset(Control.PRESET_FULL_RECT)
+	direccion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	direccion.draw.connect(_dibujar_direccion)
+	add_child(direccion)
 	marca = Control.new()
-	marca.set_anchors_preset(Control.PRESET_CENTER)
+	marca.set_anchors_preset(Control.PRESET_FULL_RECT)
 	marca.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marca.draw.connect(_dibujar_marca)
 	add_child(marca)
 	cartel = _label(30, Color(1, 1, 1))
 	cartel.set_anchors_preset(Control.PRESET_CENTER)
-	cartel.position = Vector2(-300, 70)
-	cartel.size = Vector2(600, 44)
+	_ubicar(cartel, Vector2(-300, 70), Vector2(600, 44))
 	puntos = _label(22, Color(1, 0.86, 0.3))
 	puntos.set_anchors_preset(Control.PRESET_CENTER)
-	puntos.position = Vector2(-150, 30)
-	puntos.size = Vector2(300, 30)
+	_ubicar(puntos, Vector2(-150, 30), Vector2(300, 30))
 	racha_lbl = _label(24, Color(1, 0.55, 0.25))
 	racha_lbl.set_anchors_preset(Control.PRESET_CENTER)
-	racha_lbl.position = Vector2(-300, 112)
-	racha_lbl.size = Vector2(600, 34)
+	_ubicar(racha_lbl, Vector2(-300, 112), Vector2(600, 34))
 	ayuda = _label(19, Color(1, 1, 1))
 	ayuda.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	ayuda.position = Vector2(-320, -150)
-	ayuda.size = Vector2(640, 30)
+	_ubicar(ayuda, Vector2(-320, -150), Vector2(640, 30))
 	aire = ProgressBar.new()
 	aire.max_value = 14.0
 	aire.show_percentage = false
 	aire.set_anchors_preset(Control.PRESET_CENTER)
-	aire.position = Vector2(-90, 150)
-	aire.size = Vector2(180, 10)
+	_ubicar(aire, Vector2(-90, 150), Vector2(180, 10))
 	aire.modulate = Color(0.4, 0.8, 1.0)
 	aire.visible = false
 	add_child(aire)
+	prot_lbl = _label(18, Color(0.55, 0.9, 1.0))
+	prot_lbl.set_anchors_preset(Control.PRESET_CENTER)
+	_ubicar(prot_lbl, Vector2(-200, -90), Vector2(400, 26))
+	prot_lbl.text = "PROTEGIDO · se termina al disparar"
+	prot_lbl.visible = false
 	for l in [cartel, puntos, racha_lbl]: l.modulate.a = 0.0
 	var pt: Partida = principal.get("partida")
 	if pt:
 		pt.impacto.connect(_al_impacto)
 		pt.baja.connect(_al_baja)
+
+func _ubicar(c: Control, desde: Vector2, tam: Vector2) -> void:
+	# desplazamiento respecto del ancla (position absoluta lo mandaba a la esquina)
+	c.offset_left = desde.x; c.offset_top = desde.y
+	c.offset_right = desde.x + tam.x; c.offset_bottom = desde.y + tam.y
 
 func _label(tam: int, col: Color) -> Label:
 	var l: = Label.new()
@@ -88,6 +101,7 @@ func _al_impacto(cabeza: bool, mato: bool) -> void:
 
 func _dibujar_marca() -> void:
 	if _marca_t <= 0.0: return
+	marca.draw_set_transform(marca.size * 0.5)
 	var a: = clampf(_marca_t * 5.0, 0.0, 1.0)
 	var colores: Array[Color] = [Color(1, 1, 1, a), Color(1, 0.85, 0.2, a), Color(1, 0.22, 0.15, a)]
 	var c: Color = colores[_marca_tipo]
@@ -101,19 +115,40 @@ func _dibujar_marca() -> void:
 	if _marca_tipo == 2:
 		marca.draw_arc(Vector2.ZERO, 30.0, 0, TAU, 32, Color(1, 0.22, 0.15, a * 0.7), 2.0)
 
+# marcas rojas alrededor de la mira que apuntan hacia quien te pegó
+func _dibujar_direccion() -> void:
+	var j: Node3D = principal.get("jugador")
+	if j == null or not ("golpes" in j): return
+	var ahora: = Time.get_ticks_msec() / 1000.0
+	direccion.draw_set_transform(direccion.size * 0.5)
+	var radio: = minf(direccion.size.y * 0.16, 120.0)
+	for g in j.golpes:
+		var hace: float = ahora - float(g[1])
+		if hace > 1.6: continue
+		var a: = 1.0 - hace / 1.6
+		var hacia: Vector3 = (g[0] as Vector3) - j.global_position
+		var local: = j.global_basis.inverse() * hacia
+		var ang: = atan2(local.x, -local.z)   # 0 = adelante, positivo = derecha
+		var ancho: = 0.32 + clampf(float(g[2]) / 100.0, 0.0, 0.4)
+		var cen: = ang - PI * 0.5
+		direccion.draw_arc(Vector2.ZERO, radio, cen - ancho, cen + ancho, 18, Color(0, 0, 0, a * 0.5), 9.0)
+		direccion.draw_arc(Vector2.ZERO, radio, cen - ancho, cen + ancho, 18, Color(1, 0.12, 0.08, a * 0.9), 5.0)
+		var punta: = Vector2(cos(cen), sin(cen))
+		direccion.draw_colored_polygon(PackedVector2Array([punta * (radio + 16.0), punta * (radio + 4.0) + punta.orthogonal() * 9.0, punta * (radio + 4.0) - punta.orthogonal() * 9.0]), Color(1, 0.12, 0.08, a))
+
 # ---------- bajas y rachas ----------
 func _al_baja(asesino: String, victima: String, cabeza: bool, _ca: Color, _cv: Color) -> void:
 	var yo: = _yo()
 	if victima == yo and yo != "":
 		_racha = 0
-		_mostrar(cartel, "☠ TE BAJÓ %s" % asesino, Color(1, 0.35, 0.3), 2.5)
+		_mostrar(cartel, "TE BAJÓ %s" % asesino, Color(1, 0.35, 0.3), 2.5)
 		return
 	if asesino != yo or yo == "": return
 	var ahora: = Time.get_ticks_msec() / 1000.0
 	_multi = _multi + 1 if ahora - _ultima_baja < 4.0 else 1
 	_ultima_baja = ahora
 	_racha += 1
-	_mostrar(cartel, ("☠ TIRO A LA CABEZA · %s" if cabeza else "☠ BAJA · %s") % victima, Color(1, 1, 1), 2.2)
+	_mostrar(cartel, ("TIRO A LA CABEZA · %s" if cabeza else "BAJA · %s") % victima, Color(1, 1, 1), 2.2)
 	_mostrar(puntos, "+%d" % (150 if cabeza else 100), Color(1, 0.86, 0.3), 1.4, true)
 	var extra: = ""
 	if MENSAJES_MULTI.has(mini(_multi, 5)) and _multi >= 2: extra = MENSAJES_MULTI[mini(_multi, 5)]
@@ -183,6 +218,9 @@ func _etiquetas(dt: float) -> void:
 			et.visible = ve
 
 func _process(dt: float) -> void:
+	direccion.queue_redraw()
+	var jj: Node = principal.get("jugador")
+	prot_lbl.visible = jj != null and jj.has_meta("prot") and jj.get("vivo")
 	if _marca_t > 0.0:
 		_marca_t -= dt
 		marca.queue_redraw()

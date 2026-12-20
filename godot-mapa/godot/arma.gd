@@ -455,6 +455,7 @@ func recargar() -> void:
 	recargando = _recarga_total
 	Sonido.reproducir("recarga", global_position, -4.0, 0.7 if tipo in["bayoneta", "tommy"] else 1.0)
 func _disparar() -> void:
+	if jugador and jugador.has_method("desproteger"): jugador.desproteger()
 	var dwp: = dw()
 	espera = cadencia
 	cargador -= 1
@@ -516,7 +517,7 @@ func _disparar() -> void:
 			if not golpes.has(c): golpes[c] = [ 0.0, hit.position, false]
 			golpes[c][0] += dano
 			golpes[c][2] = golpes[c][2] or cabeza
-			if dano_mapa and i < 3: dano_mapa.sangre(hit.position, dir, cabeza)
+			if dano_mapa and i < 3: dano_mapa.sangre(hit.position, dir, cabeza, float(dwp["dano"]) * (2.0 if cabeza else 1.0))
 		elif dano_mapa:
 			dano_mapa.impacto(hit, float(dwp["dano"]), dir, i < 4)
 			if i == 0: Sonido.reproducir("impacto_chapa", hit.position, -6.0)

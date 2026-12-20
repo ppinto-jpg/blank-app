@@ -30,7 +30,8 @@ func _j() -> Jugador:
 
 func _r() -> float:
 	var s: = base.get_viewport_rect().size
-	return minf(s.x, s.y) * 0.085
+	# en pantallas poco apaisadas (tablets, 4:3) los botones se achican para no pisar la palanca
+	return minf(s.x, s.y) * 0.085 * clampf((s.x / maxf(s.y, 1.0)) / 1.78, 0.72, 1.0)
 
 func _zonas() -> Dictionary:
 	var s: = base.get_viewport_rect().size
