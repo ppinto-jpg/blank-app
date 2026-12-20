@@ -1,0 +1,43 @@
+# Mapa del buque desde el plano AG-V04 (versión Godot)
+
+El buque del juego Godot (`/godot/`) es ahora el que se arma desde el arreglo general **AG-V04** (Pedro Pinto):
+Loa 138,88 m, manga 20 m, puntal 11,83 m, doble fondo 1,33 m, plataforma de máquinas 6,70 m, cubiertas
+A 14,63 · B 17,43 · C 20,23 · botes 23,03 · puente 25,83 · techo 28,83 · castillo 14,73.
+
+Todo es geometría de cajas: lo que se ve es lo que choca. Se recorre entero por adentro:
+
+- **Casillaje**: pasillo central con camarotes a los dos lados en las cubiertas principal, A, B, C y botes;
+  escalera interior en zigzag desde la cubierta principal hasta el puente; puertas a popa, a proa y a las bandas.
+- **Escaleras exteriores de popa** (babor y estribor), de la cubierta principal a la de botes.
+- **Sala de máquinas**: tronco de escalera del casillaje a la plataforma y al fondo, escalera abierta por babor,
+  motor, generadores, cuarto de control, separadoras y taller; puerta estanca a la bodega 2.
+- **Bodegas 1 y 2 y cofferdam**: contenedores con calles, dos troncos de escalera en el cofferdam hasta la cubierta,
+  tronco de proa hasta el pañol del castillo; dos paneles de escotilla abiertos con escala.
+- **Castillo**: escaleras desde la cubierta principal, pañol, molinetes y cofa.
+
+Se probó con la física de Godot: recorridas por la navegación (cubierta → puente, camarotes, escaleras de popa,
+máquinas por el tronco ida y vuelta, máquinas → bodegas → cofferdam → cubierta) y 150 destinos al azar.
+
+## Qué se cambió en el export
+
+El repo no tiene el proyecto fuente de Godot, así que el paquete `godot/index.pck` se rearmó a partir del export
+anterior con el `PCKPacker` de Godot 4.8 (`empaquetar.gd`, lista de archivos en `armar_pck.py`):
+
+| Archivo en el juego | Cambio |
+|---|---|
+| `scripts/main.gd` | carga `assets/buque/buque_ag04.glb` en tiempo de ejecución con su shader; arma las paredes rotadas (`walls_rot`); una región de navegación por tesela (`data/navegacion_teselas.json`, celda 0,04); zonas de escala más largas donde hace falta; pruebas `?ir=`, `?explorar=`, `?camino=` |
+| `scripts/jugador.gd` | parado arriba de una escala y empujando hacia adelante, camina en vez de trepar (no te engancha al pasar por la salida) |
+| `shaders/mar.gdshader` | el mar no se dibuja adentro del casco (tapaba los techos de máquinas y bodegas) |
+| `shaders/buque_ag04.gdshader` | color por vértice, oclusión (UV.x) y luz propia de los interiores (UV.y) |
+| `data/colisiones.json` | el del mapa nuevo (mismo formato de siempre + `walls_rot`) |
+| se sacan | `data/paredes.res`, `data/navegacion.res` y el `buque.glb` viejo |
+
+**Para pasarlo al proyecto Godot**: copiar estos archivos con las mismas rutas (`main.gd`, `jugador.gd`,
+`mar.gdshader`, `buque_ag04.gdshader`, `colisiones.json`, `navegacion_teselas.json`, `buque_ag04.glb` en
+`assets/buque/`). Si se vuelve a exportar desde el proyecto sin estos archivos, el mapa nuevo se pierde.
+
+## Regenerar el mapa
+
+En `generador/`: `node build_mapa.mjs` (con `GODOT=1` genera la variante con un nodo por vidrio y por objeto
+rompible) y `node build_nav.mjs` (Recast; prueba varios tamaños de tesela hasta que los 45 tramos de escalera
+queden con malla). Necesitan `src/mundo.js` del juego Babylon y `@recast-navigation`.

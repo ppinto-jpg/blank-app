@@ -1,0 +1,448 @@
+extends Node3D
+const BUQUE: = "res://assets/buque/buque_ag04.glb"
+const COLISIONES: = "res://data/colisiones.json"
+var datos: Dictionary
+var jugador: Jugador
+var partida: Partida
+var hud: CanvasLayer
+var red: Red
+func _ready() -> void:
+	_ambiente()
+	_mar()
+	_buque()
+	datos = _leer_json(COLISIONES)
+	Colisiones.construir(self, datos)
+	_paredes_rotadas()
+	_ajustar_escalas()
+	jugador = preload("res://scripts/jugador.gd").new()
+	jugador.name = "Jugador"
+	add_child(jugador)
+	jugador.aparecer(_punto_inicial())
+	_pose_de_prueba()
+	var mapa_nav: = get_world_3d().navigation_map
+	NavigationServer3D.map_set_cell_size(mapa_nav, 0.04)
+	NavigationServer3D.map_set_cell_height(mapa_nav, 0.02)
+	NavigationServer3D.map_set_edge_connection_margin(mapa_nav, 0.3)
+	# una región por tesela de Recast: Godot las une por los bordes (edge_connection_margin)
+	var teselas: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/navegacion_teselas.json"))
+	for t in teselas:
+		var nm: = NavigationMesh.new()
+		nm.cell_size = 0.04
+		nm.cell_height = 0.02
+		nm.agent_height = 1.75
+		nm.agent_radius = 0.32
+		var vv: Array = t["v"]
+		var pv: = PackedVector3Array()
+		for i in range(0, vv.size(), 3): pv.append(Vector3(vv[i], vv[i + 1], vv[i + 2]))
+		nm.vertices = pv
+		for tri in t["p"]: nm.add_polygon(PackedInt32Array([int(tri[0]), int(tri[2]), int(tri[1])]))
+		var nav: = NavigationRegion3D.new()
+		nav.navigation_mesh = nm
+		add_child(nav)
+	var mapa: = get_world_3d().navigation_map
+	for l in datos.get("ladders", []):
+		var link: = NavigationLink3D.new()
+		link.bidirectional = true
+		link.start_position = Vector3(l["low"][0], l["low"][1], l["low"][2])
+		link.end_position = Vector3(l["high"][0], l["high"][1], l["high"][2])
+		link.travel_cost = 3.0
+		add_child(link)
+	partida = Partida.new()
+	partida.name = "Partida"
+	partida.jugador = jugador
+	partida.principal = self
+	jugador.partida = partida
+	if Juego.red != "":
+		red = Red.new()
+		red.name = "Red"
+		red.partida = partida
+		red.jugador = jugador
+		red.principal = self
+		partida.red = red
+		partida.espejo = Juego.red == "invitado"
+		if partida.espejo: Juego.bots = 0
+		add_child(red)
+		partida.aviso.connect(red.enviar_aviso)
+		red.iniciar()
+	add_child(partida)
+	hud = preload("res://scripts/hud.gd").new()
+	hud.name = "HUD"
+	add_child(hud)
+	if DisplayServer.is_touchscreen_available() or "tactil=1" in str(OS.get_cmdline_user_args()):
+		add_child(preload("res://scripts/tactil.gd").new())
+func _leer_json(ruta: String) -> Dictionary:
+	var f: = FileAccess.open(ruta, FileAccess.READ)
+	return JSON.parse_string(f.get_as_text()) if f else { }
+func _punto_inicial() -> Vector3:
+	var spots: Array = datos.get("spots", [])
+	if spots.is_empty():
+		return Vector3(0, 16, 0)
+	var s: Array = spots[randi() % spots.size()]
+	return Vector3(s[0], s[1] + 0.1, s[2])
+func _ambiente() -> void:
+	var env: = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky: = Sky.new()
+	var mat: = ProceduralSkyMaterial.new()
+	mat.sky_top_color = Color(0.16, 0.41, 0.72)
+	mat.sky_horizon_color = Color(0.71, 0.83, 0.92)
+	mat.ground_horizon_color = Color(0.71, 0.83, 0.92)
+	mat.ground_bottom_color = Color(0.08, 0.2, 0.3)
+	mat.sun_angle_max = 12.0
+	sky.sky_material = mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 1.4
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.2
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.05
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.71, 0.83, 0.92)
+	env.fog_density = 0.0018
+	env.fog_sky_affect = 0.15
+	var we: = WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sol: = DirectionalLight3D.new()
+	sol.rotation_degrees = Vector3(-52, -35, 0)
+	sol.light_energy = 1.9
+	sol.light_color = Color(1.0, 0.95, 0.88)
+	sol.shadow_enabled = true
+	sol.shadow_bias = 0.04
+	sol.shadow_normal_bias = 1.2
+	sol.shadow_blur = 1.3
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.directional_shadow_max_distance = 70.0
+	match Juego.calidad:
+		"media":
+			sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			sol.directional_shadow_max_distance = 45.0
+			get_viewport().scaling_3d_scale = 0.85
+		"baja":
+			sol.shadow_enabled = false
+			get_viewport().scaling_3d_scale = 0.7
+	sol.directional_shadow_split_1 = 0.22
+	add_child(sol)
+func _mar() -> void:
+	var m: = MeshInstance3D.new()
+	var plano: = PlaneMesh.new()
+	plano.size = Vector2(1400, 1400)
+	plano.subdivide_width = 160
+	plano.subdivide_depth = 160
+	m.mesh = plano
+	var sm: = ShaderMaterial.new()
+	sm.shader = preload("res://shaders/mar.gdshader")
+	m.material_override = sm
+	m.position = Vector3(0, datos_altura_agua(), 0)
+	add_child(m)
+func datos_altura_agua() -> float:
+	return 8.6
+func _buque() -> void:
+	# Buque armado desde el plano AG-V04 (build_mapa.mjs): color por vértice, UV.x oclusión, UV.y luz de interiores.
+	var doc: = GLTFDocument.new()
+	var est: = GLTFState.new()
+	var bytes: = FileAccess.get_file_as_bytes(BUQUE)
+	if doc.append_from_buffer(bytes, "", est) != OK:
+		push_error("no se pudo leer " + BUQUE)
+		return
+	var b: = doc.generate_scene(est)
+	b.name = "Buque"
+	add_child(b)
+	var sm: = ShaderMaterial.new()
+	sm.shader = load("res://shaders/buque_ag04.gdshader")
+	var v: = StandardMaterial3D.new()
+	v.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	v.albedo_color = Color(0.62, 0.82, 0.92, 0.3)
+	v.metallic_specular = 0.9
+	v.roughness = 0.08
+	v.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for n in b.find_children("*", "MeshInstance3D", true, false):
+		var mi: = n as MeshInstance3D
+		if mi.name.begins_with("Vidrio"):
+			mi.material_override = v
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			mi.material_override = sm
+func _paredes_rotadas() -> void:
+	var cuerpo: = StaticBody3D.new()
+	cuerpo.name = "ParedesRotadas"
+	cuerpo.collision_layer = 1
+	add_child(cuerpo)
+	for w in datos.get("walls_rot", []):
+		var o: Dictionary = w["obb"]
+		var cs: = CollisionShape3D.new()
+		var bx: = BoxShape3D.new()
+		bx.size = Vector3(o["h"][0], o["h"][1], o["h"][2]) * 2.0
+		cs.shape = bx
+		var ax: = Vector3(o["ax"][0], o["ax"][1], o["ax"][2])
+		var ay: = Vector3(o["ay"][0], o["ay"][1], o["ay"][2])
+		var az: = Vector3(o["az"][0], o["az"][1], o["az"][2])
+		cs.transform = Transform3D(Basis(ax, ay, az), Vector3(o["c"][0], o["c"][1], o["c"][2]))
+		cuerpo.add_child(cs)
+func _ajustar_escalas() -> void:
+	# las escalas que salen de la bodega por encima de la brazola tienen una zona más larga
+	var esc: = get_node_or_null("Escalas")
+	if esc == null: return
+	var lista: Array = datos.get("ladders", [])
+	var k: = 0
+	for a in esc.get_children():
+		if k >= lista.size(): break
+		var l: Dictionary = lista[k]
+		k += 1
+		if not l.has("ext"): continue
+		var cs: = a.get_child(0) as CollisionShape3D
+		var bx: = (cs.shape as BoxShape3D).duplicate() as BoxShape3D
+		bx.size.x = float(l["ext"][0]) * 2.0
+		bx.size.z = float(l["ext"][1]) * 2.0
+		cs.shape = bx
+func _pose_de_prueba() -> void:
+	var q: = ""
+	if OS.has_feature("web"):
+		q = str(JavaScriptBridge.eval("location.search", true))
+	else:
+		var a: = OS.get_cmdline_user_args()
+		if a.size() > 0: q = a[0]
+	if q.find("=") == -1:
+		return
+	var params: = { }
+	for par in q.trim_prefix("?").split("&"):
+		var kv: = par.split("=")
+		if kv.size() == 2:
+			params[kv[0]] = kv[1]
+	if params.has("dios"):
+		jugador.set_meta("dios", true)
+	if params.has("pos"):
+		await get_tree().create_timer(0.6).timeout
+		var p: = ( params["pos"] as String).split(",")
+		jugador.aparecer(Vector3(float(p[0]), float(p[1]), float(p[2])))
+		jugador.mirar_y = deg_to_rad(float(params.get("yaw", "0")))
+		jugador.mirar_x = deg_to_rad(float(params.get("pitch", "0")))
+	if params.has("recarga"):
+		await get_tree().create_timer(1.0).timeout
+		jugador.arma.cargador = 10
+		jugador.arma.recargar()
+		jugador.arma.recargando = jugador.arma.RECARGA * ( 1.0 - float(params["recarga"]))
+	if params.has("depurar"):
+		for n in find_children("*", "MeshInstance3D", true, false):
+			var mm: Material = ( n as MeshInstance3D).material_override
+			if mm is ShaderMaterial and(mm as ShaderMaterial).shader.resource_path.ends_with("buque.gdshader"):
+				(mm as ShaderMaterial).set_shader_parameter("depurar", int(params["depurar"]))
+	if params.has("salir"):
+		await get_tree().create_timer(float(params["salir"])).timeout
+		for v in partida.tabla():
+			var n: Node3D = v["nodo"]
+			var extra: = ""
+			if n is Bot: extra = " disp=%d acier=%d viendo=%.0f pos=%s obj=%s enem=%d ve=%s fin=%s" % [ ( n as Bot).disparos, ( n as Bot).aciertos, ( n as Bot).t_viendo, str(n.global_position.snapped(Vector3.ONE * 0.1)), str((n as Bot).objetivo.snapped(Vector3.ONE)), ( n as Bot).enemigo, ( n as Bot)._ve, ( n as Bot).agente.is_navigation_finished()]
+			print("[tabla] %s %s bajas=%d muertes=%d puntos=%d%s" % [ v["nombre"], v["equipo"], v["bajas"], v["muertes"], v["puntos"], extra])
+		print("[marcador] ", partida.texto_marcador(), " tiempo ", partida.texto_tiempo(), " terminada=", partida.terminada)
+		get_tree().quit()
+		return
+	if params.has("sinhud"):
+		await get_tree().process_frame
+		hud.visible = false
+		jugador.arma.visible = false
+	if params.has("arma"):
+		await get_tree().create_timer(0.3).timeout
+		jugador.arma.cambiar(params["arma"])
+	if params.has("golpe"):
+		await get_tree().create_timer(1.2).timeout
+		jugador.arma.golpear()
+	if params.has("fuego"):
+		get_tree().create_timer(float(params["fuego"])).timeout.connect(func():
+			if Armas.es_mano(jugador.arma.tipo): jugador.arma._golpe_mano()
+			else: jugador.arma._disparar())
+	if params.has("tipogr"):
+		get_tree().create_timer(0.5).timeout.connect(func(): jugador.arma.tipo_granada = params["tipogr"])
+	if params.has("granada"):
+		get_tree().create_timer(float(params["granada"])).timeout.connect(func(): jugador.arma.lanzar_granada())
+	if params.has("habil"):
+		get_tree().create_timer(float(params["habil"])).timeout.connect(func(): jugador.usar_habilidad())
+	if params.has("caminar"):
+		jugador.entrada_mover = Vector2(0, -1)
+		for i in 8:
+			get_tree().create_timer(0.5 * ( i + 1)).timeout.connect(func():
+				print("[prueba] %.1f s pos=%s vel=%.2f fps=%d apunta=%s" % [ 0.5 * ( i + 1), jugador.global_position.snapped(Vector3.ONE * 0.01), Vector2(jugador.velocity.x, jugador.velocity.z).length(), Engine.get_frames_per_second(), jugador.arma.apuntando]))
+	if params.has("ruta"):
+		await get_tree().create_timer(0.8).timeout
+		var pts: Array = []
+		for t in (params["ruta"] as String).split(";"):
+			var c: = t.split(",")
+			pts.append(Vector3(float(c[0]), float(c[1]), float(c[2])))
+		jugador.aparecer(pts[0])
+		await get_tree().create_timer(0.4).timeout
+		var i: = 1
+		var t0: = Time.get_ticks_msec()
+		var ult: = jugador.global_position
+		var quieto: = 0.0
+		while i < pts.size():
+			await get_tree().physics_frame
+			var qq: Vector3 = pts[i]
+			var d: = qq - jugador.global_position
+			var dh: = Vector2(d.x, d.z)
+			if dh.length() < 0.35 and absf(d.y) < 0.7:
+				print("[ruta] punto %d ok %s" % [i, str(jugador.global_position.snapped(Vector3.ONE * 0.01))])
+				i += 1
+				continue
+			var yaw: = atan2(-dh.x, -dh.y)
+			jugador.mirar_y = yaw
+			jugador.mirar_x = 0.0
+			jugador.entrada_mover = Vector2(0, -1)
+			quieto += get_physics_process_delta_time()
+			if quieto > 1.0:
+				if jugador.global_position.distance_to(ult) < 0.25:
+					print("[ruta] TRABADO yendo al punto %d en %s" % [i, str(jugador.global_position.snapped(Vector3.ONE * 0.01))])
+					break
+				ult = jugador.global_position
+				quieto = 0.0
+			if Time.get_ticks_msec() - t0 > 60000: break
+		jugador.entrada_mover = Vector2.ZERO
+		print("[ruta] fin en %s (%d de %d puntos)" % [str(jugador.global_position.snapped(Vector3.ONE * 0.01)), i - 1, pts.size() - 1])
+		get_tree().quit()
+		return
+	if params.has("camino"):
+		await get_tree().create_timer(1.5).timeout
+		var c2: = (params["camino"] as String).split(";")
+		var a1: = c2[0].split(","); var b1: = c2[1].split(",")
+		var mp: = get_world_3d().navigation_map
+		var cam: = NavigationServer3D.map_get_path(mp, Vector3(float(a1[0]), float(a1[1]), float(a1[2])), Vector3(float(b1[0]), float(b1[1]), float(b1[2])), true)
+		for q3 in cam: print("[camino] ", q3.snapped(Vector3.ONE * 0.01))
+		get_tree().quit()
+		return
+	if params.has("explorar"):
+		# exploración: N destinos al azar sobre la navegación, caminando con la física del jugador
+		await get_tree().create_timer(1.5).timeout
+		seed(int(params.get("semilla", "7")))
+		var mp: = get_world_3d().navigation_map
+		for w in 600:
+			if NavigationServer3D.map_get_random_point(mp, 1, false) != Vector3.ZERO: break
+			await get_tree().physics_frame
+		var esc: Array = []
+		for l in datos.get("ladders", []):
+			esc.append([Vector3(l["low"][0], l["low"][1], l["low"][2]), Vector3(l["high"][0], l["high"][1], l["high"][2])])
+		var n_ok: = 0
+		var fallas: Array = []
+		jugador.aparecer(Vector3(-50, 11.9, 0))
+		await get_tree().create_timer(0.3).timeout
+		for it in int(params["explorar"]):
+			var meta: = NavigationServer3D.map_get_random_point(mp, 1, false)
+			var cam: = NavigationServer3D.map_get_path(mp, jugador.global_position, meta, true)
+			if it < 3: print("[explorar] meta ", meta, " camino ", cam.size(), " desde ", jugador.global_position)
+			if cam.size() < 2: continue
+			var k: = 1
+			var ult: = jugador.global_position
+			var quieto: = 0.0
+			var t0: = 0.0
+			var ok: = true
+			while k < cam.size():
+				await get_tree().physics_frame
+				var dt: = get_physics_process_delta_time()
+				t0 += dt
+				var q4: Vector3 = cam[k]
+				var d4: = q4 - jugador.global_position
+				if Vector2(d4.x, d4.z).length() < 0.3 and absf(d4.y) < 1.0:
+					k += 1; continue
+				# tramo de escala: se teletransporta (el jugador real trepa)
+				var es_escala: = false
+				for e in esc:
+					if q4.distance_to(e[0]) < 1.2 or q4.distance_to(e[1]) < 1.2: es_escala = true
+				if es_escala:
+					jugador.global_position = q4 + Vector3(0, 0.1, 0); k += 1; continue
+				jugador.mirar_y = atan2(-d4.x, -d4.z)
+				jugador.entrada_mover = Vector2(0, -1)
+				quieto += dt
+				if quieto > 1.2:
+					if jugador.global_position.distance_to(ult) < 0.25:
+						ok = false; break
+					ult = jugador.global_position; quieto = 0.0
+				if t0 > 60.0: ok = false; break
+			jugador.entrada_mover = Vector2.ZERO
+			if ok: n_ok += 1
+			else:
+				fallas.append(jugador.global_position.snapped(Vector3.ONE * 0.1))
+				print("[explorar] TRABADO en %s yendo a %s" % [str(jugador.global_position.snapped(Vector3.ONE * 0.01)), str(meta.snapped(Vector3.ONE * 0.1))])
+				jugador.aparecer(meta + Vector3(0, 0.1, 0))
+				await get_tree().create_timer(0.2).timeout
+		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
+		get_tree().quit()
+		return
+	if params.has("ir"):
+		# prueba de recorrido: el jugador va a cada destino siguiendo el camino de la navegación
+		await get_tree().create_timer(1.5).timeout
+		var metas: Array = []
+		for t in (params["ir"] as String).split(";"):
+			var c: = t.split(",")
+			metas.append(Vector3(float(c[0]), float(c[1]), float(c[2])))
+		jugador.aparecer(metas[0])
+		await get_tree().create_timer(0.5).timeout
+		var mapa: = get_world_3d().navigation_map
+		for m in range(1, metas.size()):
+			var camino: = NavigationServer3D.map_get_path(mapa, jugador.global_position, metas[m], true)
+			if camino.size() == 0:
+				print("[ir] SIN CAMINO a ", metas[m]); continue
+			var k: = 1
+			var ult: = jugador.global_position
+			var quieto: = 0.0
+			var t0: = Time.get_ticks_msec()
+			var ok: = true
+			while k < camino.size():
+				await get_tree().physics_frame
+				var q2: Vector3 = camino[k]
+				var d2: = q2 - jugador.global_position
+				if Vector2(d2.x, d2.z).length() < 0.3 and absf(d2.y) < 1.0:
+					k += 1; continue
+				if absf(d2.y) > 2.5 and Vector2(d2.x, d2.z).length() < 1.0:
+					print("[ir] usa escala hacia ", q2.snapped(Vector3.ONE * 0.1)); jugador.global_position = q2 + Vector3(0, 0.1, 0); k += 1; continue
+				jugador.mirar_y = atan2(-d2.x, -d2.z)
+				jugador.entrada_mover = Vector2(0, -1)
+				quieto += get_physics_process_delta_time()
+				if quieto > 1.2:
+					if jugador.global_position.distance_to(ult) < 0.25:
+						print("[ir] TRABADO yendo a %s en %s (punto %d de %d)" % [str(metas[m]), str(jugador.global_position.snapped(Vector3.ONE * 0.01)), k, camino.size()])
+						ok = false; break
+					ult = jugador.global_position; quieto = 0.0
+				if Time.get_ticks_msec() - t0 > 45000: ok = false; print("[ir] tiempo"); break
+			jugador.entrada_mover = Vector2.ZERO
+			print("[ir] meta %d %s %s → %s" % [m, "OK" if ok else "FALLA", str(metas[m]), str(jugador.global_position.snapped(Vector3.ONE * 0.01))])
+			if not ok: break
+		get_tree().quit()
+		return
+	if params.has("apuntar"):
+		jugador.arma.set_meta("apuntar_tactil", true)
+	if params.has("foto"):
+		await get_tree().create_timer(float(params.get("espera", "4"))).timeout
+		if params.has("camara"):
+			var k: = ( params["camara"] as String).split(",")
+			var cc: = Camera3D.new()
+			add_child(cc)
+			cc.global_position = Vector3(float(k[0]), float(k[1]), float(k[2]))
+			cc.look_at(Vector3(float(k[3]), float(k[4]), float(k[5])))
+			cc.fov = float(params.get("fov", "55"))
+			cc.make_current()
+			await get_tree().process_frame
+			await get_tree().process_frame
+		if params.has("verbot"):
+			var bots: = find_children("*", "Bot", true, false)
+			if not bots.is_empty():
+				var s: Node3D = bots[int(params["verbot"]) % bots.size()]
+				for b in bots:
+					if params.has("verclase") and(b as Bot).clase == params["verclase"]: s = b
+				var c: = Camera3D.new()
+				add_child(c)
+				var fr: = - s.global_basis.z
+				c.global_position = s.global_position + fr * 2.6 + s.global_basis.x * 0.9 + Vector3(0, 1.55, 0)
+				c.look_at(s.global_position + Vector3(0, 1.15, 0))
+				c.fov = 50
+				c.make_current()
+				jugador.visible = false
+				await get_tree().process_frame
+				await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(params["foto"])
+		get_tree().quit()
