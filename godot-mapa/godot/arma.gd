@@ -149,6 +149,88 @@ func reponer() -> void:
 func otra_arma() -> String:
 	if armas.size() < 2: return tipo
 	return armas[1] if tipo == armas[0] else armas[0]
+# ---------- granada con trayectoria: se mantiene apretado para apuntar y se suelta para tirar ----------
+var preparando: = ""
+var _g_antes: = false
+var _traza: MeshInstance3D
+var _im: ImmediateMesh
+var cae_prevista: = Vector3.INF
+
+func preparar_granada(g: = "") -> void:
+	if preparando != "" or _granada_t > 0.0 or soporte == null or not jugador.vivo: return
+	if g != "": tipo_granada = g
+	if int(granadas.get(tipo_granada, 0)) <= 0: tipo_granada = _primer_granada()
+	if int(granadas.get(tipo_granada, 0)) <= 0: return
+	preparando = tipo_granada
+
+func soltar_granada() -> void:
+	if preparando == "": return
+	tipo_granada = preparando
+	preparando = ""
+	if _traza: _traza.visible = false
+	lanzar_granada()
+
+func _tiro_granada() -> Array:
+	var cam: = get_parent() as Camera3D
+	var frente: = - cam.global_basis.z
+	var origen: = cam.global_position + frente * 0.45 - cam.global_basis.y * 0.12 + cam.global_basis.x * 0.12
+	return [origen, frente * 15.0 + Vector3.UP * 3.2 + jugador.velocity * 0.6]
+
+func _dibujar_traza() -> void:
+	if _traza == null:
+		_im = ImmediateMesh.new()
+		_traza = MeshInstance3D.new()
+		_traza.mesh = _im
+		_traza.top_level = true
+		_traza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m: = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.no_depth_test = true
+		_traza.material_override = m
+		get_tree().current_scene.add_child(_traza)
+	_traza.visible = true
+	_traza.global_transform = Transform3D.IDENTITY
+	var tv: = _tiro_granada()
+	var p: Vector3 = tv[0]
+	var v: Vector3 = tv[1]
+	var espacio: = get_world_3d().direct_space_state
+	var g: = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	var pts: = PackedVector3Array([p])
+	var cae: = Vector3.INF
+	var normal: = Vector3.UP
+	var paso: = 1.0 / 30.0
+	for i in 90:
+		var nv: = (v + Vector3.DOWN * g * paso) * (1.0 - 0.25 * paso)
+		var np: = p + (v + nv) * 0.5 * paso
+		var h: = espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p, np, 1 | 8))
+		if h:
+			cae = h.position; normal = h.normal; pts.append(cae); break
+		p = np; v = nv
+		pts.append(p)
+	_im.clear_surfaces()
+	_im.surface_begin(Mesh.PRIMITIVE_LINES)
+	for i in range(0, pts.size() - 1):
+		if i % 2 == 1: continue
+		var a: = clampf(1.0 - float(i) / float(pts.size()) * 0.5, 0.4, 1.0)
+		_im.surface_set_color(Color(1, 1, 1, a * 0.9)); _im.surface_add_vertex(pts[i])
+		_im.surface_set_color(Color(1, 1, 1, a * 0.9)); _im.surface_add_vertex(pts[i + 1])
+	cae_prevista = cae
+	if cae != Vector3.INF:
+		var u: = normal.cross(Vector3.FORWARD if absf(normal.y) > 0.9 else Vector3.UP).normalized()
+		var w: = normal.cross(u)
+		var radio_exp: = {"frag": 7.0, "semtex": 6.0, "flash": 6.0, "concusion": 6.0}.get(preparando, 7.0) as float
+		for anillo in [[0.35, Color(1, 0.85, 0.3, 0.95)], [radio_exp, Color(1, 0.3, 0.2, 0.35)]]:
+			var rr: float = anillo[0]
+			var col: Color = anillo[1]
+			for k in 32:
+				var a1: = TAU * k / 32.0
+				var a2: = TAU * (k + 1) / 32.0
+				_im.surface_set_color(col); _im.surface_add_vertex(cae + normal * 0.03 + (u * cos(a1) + w * sin(a1)) * rr)
+				_im.surface_set_color(col); _im.surface_add_vertex(cae + normal * 0.03 + (u * cos(a2) + w * sin(a2)) * rr)
+	_im.surface_end()
+
 func lanzar_granada() -> void:
 	if _granada_t > 0.0 or _cambio > 0.0 or recargando > 0.0 or soporte == null or not jugador.vivo: return
 	if int(granadas.get(tipo_granada, 0)) <= 0:
@@ -159,10 +241,9 @@ func lanzar_granada() -> void:
 	if granadas[g] <= 0: tipo_granada = _primer_granada()
 	_granada_t = 0.9
 	_cambio = 0.5
-	var cam: = get_parent() as Camera3D
-	var frente: = - cam.global_basis.z
-	var origen: = cam.global_position + frente * 0.45 - cam.global_basis.y * 0.12 + cam.global_basis.x * 0.12
-	var vel: = frente * 15.0 + Vector3.UP * 3.2 + jugador.velocity * 0.6
+	var tv: = _tiro_granada()
+	var origen: Vector3 = tv[0]
+	var vel: Vector3 = tv[1]
 	var pt: = jugador.partida
 	if pt == null: return
 	if pt.espejo:
@@ -206,6 +287,10 @@ func _process(dt: float) -> void:
 	var cam: = get_parent() as Camera3D
 	cam.fov = lerp(Juego.campo_vision, float(d["fov"]), k)
 	_granada_t = maxf(0.0, _granada_t - dt)
+	if preparando != "" and jugador.vivo: _dibujar_traza()
+	else:
+		preparando = ""
+		if _traza: _traza.visible = false
 	telescopica = d.get("telescopica", false) and k > 0.85 and _cambio <= 0.0
 	brazos.visible = not telescopica
 	if telescopica and not Input.is_physical_key_pressed(KEY_SHIFT):
@@ -337,7 +422,10 @@ func _process(dt: float) -> void:
 	if jugador.vivo:
 		if Input.is_physical_key_pressed(KEY_1): cambiar(armas[0])
 		if Input.is_physical_key_pressed(KEY_2) and armas.size() > 1: cambiar(armas[1])
-		if Input.is_physical_key_pressed(KEY_G) or Input.is_physical_key_pressed(KEY_4): lanzar_granada()
+		var g_ahora: = Input.is_physical_key_pressed(KEY_G) or Input.is_physical_key_pressed(KEY_4)
+		if g_ahora and not _g_antes: preparar_granada()
+		elif not g_ahora and _g_antes: soltar_granada()
+		_g_antes = g_ahora
 		if Input.is_physical_key_pressed(KEY_V) or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE): golpear()
 	if mano:
 		if gatillo and(semi_ok or esp == "guantes" or esp == "sable") and espera <= 0.0 and _cambio <= 0.0 and not bloqueando:

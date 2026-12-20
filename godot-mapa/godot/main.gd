@@ -429,6 +429,36 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("probartraza"):
+		while partida == null: await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(1.0).timeout
+		jugador.aparecer(Vector3(-50, 11.9, 8.2))
+		await get_tree().create_timer(0.4).timeout
+		jugador.mirar_y = -PI * 0.5
+		jugador.mirar_x = deg_to_rad(float(params.get("cab", "10")))
+		await get_tree().create_timer(0.3).timeout
+		var ar = jugador.arma
+		ar.preparar_granada("frag")
+		await get_tree().create_timer(0.4).timeout
+		var prev: Vector3 = ar.cae_prevista
+		print("[traza] visible=%s prevista=%s" % [ar._traza.visible if ar._traza else false, prev])
+		if params.has("ver"): return
+		ar.soltar_granada()
+		await get_tree().physics_frame
+		var gs: Array = get_children().filter(func(n): return n is Granada)
+		var g: Granada = gs[0]
+		var mind: = 999.0
+		var v0: = g.linear_velocity
+		var primero: = Vector3.INF
+		for k in 120:
+			await get_tree().physics_frame
+			if not is_instance_valid(g): break
+			mind = minf(mind, g.global_position.distance_to(prev))
+			if primero == Vector3.INF and g.linear_velocity.dot(v0) < v0.length_squared() * 0.5 and g.linear_velocity.length() < v0.length() * 0.8 and g.global_position.y < 12.5: primero = g.global_position
+			v0 = g.linear_velocity
+		print("[traza] distancia mínima a la prevista %.2f m, primer toque %s, traza oculta=%s" % [mind, primero, not ar._traza.visible])
+		get_tree().quit()
+		return
 	if params.has("probarayuda"):
 		while partida == null: await get_tree().create_timer(0.2).timeout
 		var pa: Partida = partida

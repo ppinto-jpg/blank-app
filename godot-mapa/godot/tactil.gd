@@ -163,9 +163,9 @@ func _apretar(b: String, on: bool) -> void:
 		"recargar": if on: j.arma.recargar()
 		"arma": if on: j.arma.cambiar(j.arma.otra_arma())
 		"gr_frag", "gr_flash", "gr_concusion", "gr_semtex":
-			if on and int(j.arma.granadas.get(b.substr(3), 0)) > 0:
-				j.arma.tipo_granada = b.substr(3)
-				j.arma.lanzar_granada()
+			# mantener para ver la trayectoria, soltar para tirar
+			if on and int(j.arma.granadas.get(b.substr(3), 0)) > 0: j.arma.preparar_granada(b.substr(3))
+			elif not on: j.arma.soltar_granada()
 		"clases": if on: get_tree().current_scene.get_node("HUD")._clases_abierto = not get_tree().current_scene.get_node("HUD")._clases_abierto
 		"habil": if on: j.usar_habilidad()
 		"golpe": if on: j.arma.golpear()
