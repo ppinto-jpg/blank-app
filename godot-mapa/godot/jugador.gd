@@ -112,6 +112,8 @@ func desproteger(n: Node = self) -> void:
 	if is_instance_valid(n) and n.has_meta("prot"): n.remove_meta("prot"); n.remove_meta("dios")
 func reaparecer_en(pos: Vector3) -> void:
 	matador = null
+	var dn_s: Node = get_tree().current_scene.get_node_or_null("Dano")
+	if dn_s and partida: pos = dn_s.punto_seguro(cid, pos)
 	global_position = pos
 	velocity = Vector3.ZERO
 	vivo = true

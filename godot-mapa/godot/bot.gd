@@ -131,6 +131,8 @@ func pecho() -> Vector3:
 func desproteger() -> void:
 	if has_meta("prot"): remove_meta("prot"); remove_meta("dios")
 func reaparecer(p: Vector3) -> void:
+	var dn_s: Node = get_tree().current_scene.get_node_or_null("Dano")
+	if dn_s and partida: p = dn_s.punto_seguro(cid, p)
 	global_position = p
 	velocity = Vector3.ZERO
 	vivo = true

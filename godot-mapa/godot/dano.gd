@@ -468,6 +468,38 @@ func _actualizar_eco(dt: float) -> void:
 		_luz.visible = _luz.light_energy > 0.02
 	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Mundo"), _eco_i, _eco.wet > 0.01)
 
+# ---------- reaparición segura: no aparecer a la vista de un enemigo cercano ----------
+func _valor_aparicion(pt: Partida, c: int, q: Vector3) -> float:
+	var esp: = get_world_3d().direct_space_state
+	var dmin: = 1e9
+	var castigo: = 0.0
+	var ojo: = q + Vector3(0, 1.5, 0)
+	for k in pt.enemigos_de(c):
+		if not pt.p[k]["vivo"]: continue
+		var e: Vector3 = pt.pecho_de(k)
+		var d: = e.distance_to(ojo)
+		dmin = minf(dmin, d)
+		if d < 45.0 and esp.intersect_ray(PhysicsRayQueryParameters3D.create(ojo, e, 1)).is_empty():
+			castigo += 200.0 - d * 2.0
+	if comp_en(q) >= 0 and comp[comp_en(q)]["nivel"] > 1.0: castigo += 300.0
+	return minf(dmin, 60.0) - castigo
+
+func punto_seguro(c: int, pos: Vector3) -> Vector3:
+	var pt: Partida = principal.get("partida")
+	if pt == null or not pt.p.has(c): return pos
+	var mejor: = pos
+	var mejor_v: = _valor_aparicion(pt, c, pos)
+	if mejor_v >= 25.0:
+		if OS.get_cmdline_user_args().has("--depurar"): print("[aparicion] %s: valor %.0f ok" % [pt.p[c]["nombre"], mejor_v])
+		return pos
+	for i in 8:
+		var q: Vector3 = pt.punto_aparicion(c) + Vector3(0, 0.1, 0)
+		var v: = _valor_aparicion(pt, c, q)
+		if v > mejor_v: mejor_v = v; mejor = q
+		if mejor_v >= 25.0: break
+	if OS.get_cmdline_user_args().has("--depurar"): print("[aparicion] %s: valor %.0f -> %.0f" % [pt.p[c]["nombre"], _valor_aparicion(pt, c, pos), mejor_v])
+	return mejor
+
 # ---------- inundación ----------
 func comp_en(p: Vector3) -> int:
 	for i in comp.size():
