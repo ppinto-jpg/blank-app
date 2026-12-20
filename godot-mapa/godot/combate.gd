@@ -18,6 +18,11 @@ var _multi: = 0
 var _ver_t: = 0.0
 var direccion: Control
 var muerte_lbl: Label
+var resumen: Label
+var _aciertos: = 0
+var _cabezas: = 0
+var _racha_max: = 0
+var _resumen_hecho: = false
 var herida: TextureRect
 var _latido_t: = 0.0
 var muerte_det: Label
@@ -95,6 +100,15 @@ func _ready() -> void:
 	muerte_det.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_ubicar(muerte_det, Vector2(-360, -176), Vector2(720, 28))
 	muerte_lbl.visible = false; muerte_det.visible = false
+	resumen = _label(19, Color(1, 1, 1))
+	resumen.set_anchors_preset(Control.PRESET_CENTER)
+	_ubicar(resumen, Vector2(-320, 100), Vector2(640, 200))
+	resumen.visible = false
+	var fondo: = StyleBoxFlat.new()
+	fondo.bg_color = Color(0.03, 0.06, 0.1, 0.72)
+	fondo.set_corner_radius_all(8)
+	fondo.content_margin_top = 10; fondo.content_margin_bottom = 10
+	resumen.add_theme_stylebox_override("normal", fondo)
 	for l in [cartel, puntos, racha_lbl]: l.modulate.a = 0.0
 	var pt: Partida = principal.get("partida")
 	if pt:
@@ -124,6 +138,7 @@ func _yo() -> String:
 
 # ---------- marca de impacto ----------
 func _al_impacto(cabeza: bool, mato: bool) -> void:
+	_aciertos += 1
 	_marca_tipo = 2 if mato else (1 if cabeza else 0)
 	_marca_t = 0.45 if mato else 0.22
 	marca.queue_redraw()
@@ -205,6 +220,8 @@ func _al_baja(asesino: String, victima: String, cabeza: bool, _ca: Color, _cv: C
 	_multi = _multi + 1 if ahora - _ultima_baja < 4.0 else 1
 	_ultima_baja = ahora
 	_racha += 1
+	_racha_max = maxi(_racha_max, _racha)
+	if cabeza: _cabezas += 1
 	_mostrar(cartel, ("TIRO A LA CABEZA · %s" if cabeza else "BAJA · %s") % victima, Color(1, 1, 1), 2.2)
 	_mostrar(puntos, "+%d" % (150 if cabeza else 100), Color(1, 0.86, 0.3), 1.4, true)
 	var extra: = ""
@@ -280,6 +297,8 @@ func _process(dt: float) -> void:
 	prot_lbl.visible = jj != null and jj.has_meta("prot") and jj.get("vivo")
 	if muerte_lbl.visible and jj and jj.get("vivo"): _al_reaparecer_ocultar()
 	_vida_baja(jj, dt)
+	var ptf: Partida = principal.get("partida")
+	if ptf and ptf.terminada and not _resumen_hecho: _resumen_final(ptf)
 	if _marca_t > 0.0:
 		_marca_t -= dt
 		marca.queue_redraw()
@@ -309,3 +328,47 @@ func _vida_baja(jj: Node, dt: float) -> void:
 		Sonido.oido("latido", -16.0 + 8.0 * f, 1.0)
 	var pulso: = 0.5 + 0.5 * cos(_latido_t / periodo * TAU)
 	herida.modulate.a = f * (0.4 + 0.3 * pulso)
+
+
+# ---------- fin de partida: resumen, MVP y experiencia guardada ----------
+static func nivel_de(xp: int) -> Array:
+	# devuelve [nivel, xp dentro del nivel, xp que pide el nivel]
+	var n: = 1
+	var resto: = xp
+	var pide: = 1000
+	while resto >= pide:
+		resto -= pide; n += 1; pide = 1000 + 250 * (n - 1)
+	return [n, resto, pide]
+
+func _resumen_final(pt: Partida) -> void:
+	_resumen_hecho = true
+	var j: Node = principal.get("jugador")
+	if j == null or not pt.p.has(j.get("cid")): return
+	var yo: Dictionary = pt.p[j.get("cid")]
+	var mvp: = ""
+	var mvp_pts: = -1
+	for c in pt.p:
+		if int(pt.p[c]["puntos"]) > mvp_pts: mvp_pts = int(pt.p[c]["puntos"]); mvp = pt.p[c]["nombre"]
+	var disparos: int = j.arma.disparos_hechos if j.get("arma") else 0
+	var precision: = 100.0 * float(_aciertos) / maxf(1.0, float(disparos))
+	var gane: bool = pt.ganador == yo["nombre"] or (yo["equipo"] != "" and Juego.EQUIPOS.has(yo["equipo"]) and pt.ganador == Juego.EQUIPOS[yo["equipo"]]["nombre"])
+	var xp: = 100 + int(yo["bajas"]) * 100 + _cabezas * 50 + _racha_max * 50 + (500 if gane else 0)
+	var cfg: = ConfigFile.new()
+	cfg.load("user://progreso.cfg")
+	var antes: int = int(cfg.get_value("p", "xp", 0))
+	var ahora: = antes + xp
+	cfg.set_value("p", "xp", ahora)
+	cfg.set_value("p", "partidas", int(cfg.get_value("p", "partidas", 0)) + 1)
+	cfg.set_value("p", "mejor_racha", maxi(int(cfg.get_value("p", "mejor_racha", 0)), _racha_max))
+	cfg.save("user://progreso.cfg")
+	var na: Array = nivel_de(antes)
+	var nb: Array = nivel_de(ahora)
+	var lineas: = []
+	lineas.append("MVP: %s (%d puntos)" % [mvp, mvp_pts])
+	lineas.append("Vos: %d bajas · %d muertes · mejor racha %d · %d a la cabeza · precisión %d %%" % [int(yo["bajas"]), int(yo["muertes"]), _racha_max, _cabezas, int(round(precision))])
+	lineas.append("+%d de experiencia%s" % [xp, " (incluye 500 por ganar)" if gane else ""])
+	if int(nb[0]) > int(na[0]): lineas.append("¡SUBISTE AL NIVEL %d!" % int(nb[0]))
+	else: lineas.append("Nivel %d · %d / %d para el siguiente" % [int(nb[0]), int(nb[1]), int(nb[2])])
+	resumen.text = "\n".join(lineas)
+	resumen.visible = true
+	print("[resumen] " + " | ".join(lineas))

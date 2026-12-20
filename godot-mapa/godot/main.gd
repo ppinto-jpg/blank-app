@@ -429,6 +429,16 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("probarfin"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(2.0).timeout
+		partida.p[jugador.cid]["bajas"] = 7
+		partida.p[jugador.cid]["puntos"] = 750
+		partida.terminada = true
+		partida.ganador = partida.p[jugador.cid]["nombre"]
+		await get_tree().create_timer(0.5).timeout
+		if not params.has("ver"): get_tree().quit()
+		return
 	if params.has("probarfuego"):
 		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(2.0).timeout
