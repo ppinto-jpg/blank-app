@@ -17,6 +17,10 @@ var _ultima_baja: = -10.0
 var _multi: = 0
 var _ver_t: = 0.0
 var direccion: Control
+var muerte_lbl: Label
+var muerte_det: Label
+var _matador: Node3D = null
+var _muerte_t: = 0.0
 var prot_lbl: Label
 const MENSAJES_RACHA: = { 3: "RACHA ×3", 5: "RACHA ×5 · IMPARABLE", 7: "RACHA ×7 · DOMINANDO", 10: "RACHA ×10 · LEYENDA DEL BUQUE" }
 const MENSAJES_MULTI: = { 2: "DOBLE BAJA", 3: "TRIPLE BAJA", 4: "CUÁDRUPLE BAJA", 5: "BARRIDA TOTAL" }
@@ -65,6 +69,13 @@ func _ready() -> void:
 	_ubicar(prot_lbl, Vector2(-200, -90), Vector2(400, 26))
 	prot_lbl.text = "PROTEGIDO · se termina al disparar"
 	prot_lbl.visible = false
+	muerte_lbl = _label(28, Color(1, 0.4, 0.32))
+	muerte_lbl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_ubicar(muerte_lbl, Vector2(-360, -212), Vector2(720, 38))
+	muerte_det = _label(18, Color(1, 1, 1, 0.9))
+	muerte_det.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_ubicar(muerte_det, Vector2(-360, -176), Vector2(720, 28))
+	muerte_lbl.visible = false; muerte_det.visible = false
 	for l in [cartel, puntos, racha_lbl]: l.modulate.a = 0.0
 	var pt: Partida = principal.get("partida")
 	if pt:
@@ -136,12 +147,39 @@ func _dibujar_direccion() -> void:
 		var punta: = Vector2(cos(cen), sin(cen))
 		direccion.draw_colored_polygon(PackedVector2Array([punta * (radio + 16.0), punta * (radio + 4.0) + punta.orthogonal() * 9.0, punta * (radio + 4.0) - punta.orthogonal() * 9.0]), Color(1, 0.12, 0.08, a))
 
+# ---------- pantalla de muerte: quién, con qué, de dónde; la cámara gira hacia él ----------
+func _pantalla_muerte(asesino: String, cabeza: bool) -> void:
+	var pt: Partida = principal.get("partida")
+	var j: Node3D = principal.get("jugador")
+	_matador = null
+	var det: = []
+	if pt:
+		for c in pt.p:
+			if pt.p[c]["nombre"] == asesino and pt.p[c]["nodo"] != j:
+				_matador = pt.p[c]["nodo"]
+				var arma_m = _matador.get("arma")
+				if arma_m is String and Armas.D.has(arma_m): det.append("con " + str(Armas.d(arma_m)["nombre"]))
+				if j: det.append("a %d m" % int(round((_matador as Node3D).global_position.distance_to(j.global_position))))
+				var vm: float = pt.p[c].get("vida", 0.0)
+				var vx: float = pt.p[c].get("vida_max", 100.0)
+				if pt.p[c]["vivo"]: det.append("le quedó %d de %d de vida" % [int(ceil(vm)), int(vx)])
+	if cabeza: det.append("tiro a la cabeza")
+	muerte_lbl.text = "TE BAJÓ %s" % asesino if asesino != "el mar" else "TE LLEVÓ EL MAR"
+	muerte_det.text = "  ·  ".join(det)
+	muerte_lbl.visible = true; muerte_det.visible = true
+	_muerte_t = 0.0
+	if j and _matador: j.set("matador", _matador)
+
+func _al_reaparecer_ocultar() -> void:
+	muerte_lbl.visible = false; muerte_det.visible = false
+	_matador = null
+
 # ---------- bajas y rachas ----------
 func _al_baja(asesino: String, victima: String, cabeza: bool, _ca: Color, _cv: Color) -> void:
 	var yo: = _yo()
 	if victima == yo and yo != "":
 		_racha = 0
-		_mostrar(cartel, "TE BAJÓ %s" % asesino, Color(1, 0.35, 0.3), 2.5)
+		_pantalla_muerte(asesino, cabeza)
 		return
 	if asesino != yo or yo == "": return
 	var ahora: = Time.get_ticks_msec() / 1000.0
@@ -221,6 +259,7 @@ func _process(dt: float) -> void:
 	direccion.queue_redraw()
 	var jj: Node = principal.get("jugador")
 	prot_lbl.visible = jj != null and jj.has_meta("prot") and jj.get("vivo")
+	if muerte_lbl.visible and jj and jj.get("vivo"): _al_reaparecer_ocultar()
 	if _marca_t > 0.0:
 		_marca_t -= dt
 		marca.queue_redraw()

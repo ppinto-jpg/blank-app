@@ -94,6 +94,7 @@ var dolor: = 0.0
 var accion_presionada: = false
 var tactil_accion: = false
 var _muerto_t: = 0.0
+var matador: Node3D = null   # mientras estás caído la cámara gira hacia quien te bajó
 func herido(cuanto: float, desde: Vector3) -> void:
 	dolor = clampf(dolor + cuanto / 40.0, 0.0, 1.0)
 	golpes.append([desde, Time.get_ticks_msec() / 1000.0, cuanto])
@@ -110,6 +111,7 @@ var golpes: Array = []   # [desde, momento] para la marca de dirección del dañ
 func desproteger(n: Node = self) -> void:
 	if is_instance_valid(n) and n.has_meta("prot"): n.remove_meta("prot"); n.remove_meta("dios")
 func reaparecer_en(pos: Vector3) -> void:
+	matador = null
 	global_position = pos
 	velocity = Vector3.ZERO
 	vivo = true
@@ -205,6 +207,15 @@ func _physics_process(dt: float) -> void:
 		_muerto_t += dt
 		cabeza.position.y = lerpf(cabeza.position.y, 0.35, minf(1.0, dt * 4.0))
 		cabeza.rotation.z = lerpf(cabeza.rotation.z, 0.6, minf(1.0, dt * 3.0))
+		if is_instance_valid(matador) and _muerto_t > 0.4:
+			var d: = (matador.global_position + Vector3(0, 1.3, 0)) - camara.global_position
+			var yaw: = atan2(-d.x, -d.z)
+			var pitch: = atan2(d.y, Vector2(d.x, d.z).length())
+			mirar_y = lerp_angle(mirar_y, yaw, minf(1.0, dt * 3.0))
+			mirar_x = lerpf(mirar_x, pitch, minf(1.0, dt * 3.0))
+			rotation.y = mirar_y
+			cabeza.rotation.x = mirar_x
+			cabeza.rotation.z = lerpf(cabeza.rotation.z, 0.0, minf(1.0, dt * 2.0))
 		if not is_on_floor(): velocity.y -= GRAVEDAD * dt
 		velocity.x = 0 ; velocity.z = 0
 		move_and_slide()

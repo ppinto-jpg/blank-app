@@ -429,6 +429,28 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("probarmuerte"):
+		while partida == null: await get_tree().create_timer(0.2).timeout
+		var pm: Partida = partida
+		var bm: Bot = null
+		for k in 60:
+			for c in pm.p:
+				if pm.p[c]["nodo"] is Bot and pm.p[c]["vivo"]: bm = pm.p[c]["nodo"]
+			if bm: break
+			await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(3.0).timeout
+		bm.set_physics_process(false)
+		bm.global_position = Vector3(-30, 11.9, 8.6)
+		jugador.aparecer(Vector3(-44, 11.9, 8.2))
+		jugador.desproteger()
+		await get_tree().create_timer(0.3).timeout
+		pm.danar(jugador.cid, 500.0, bm.cid, jugador.global_position + Vector3(0, 1.6, 0), true)
+		await get_tree().create_timer(2.0).timeout
+		var cbm: Node = get_children().filter(func(n): return n is CanvasLayer and n.get_script() and str(n.get_script().resource_path).ends_with("combate.gd"))[0]
+		var dm: Vector3 = bm.global_position + Vector3(0, 1.3, 0) - jugador.camara.global_position
+		print("[muerte] '%s' | '%s' | error cámara %.1f°" % [cbm.muerte_lbl.text, cbm.muerte_det.text, rad_to_deg((-jugador.camara.global_basis.z).angle_to(dm))])
+		if not params.has("ver"): get_tree().quit()
+		return
 	if params.has("probartraza"):
 		while partida == null: await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(1.0).timeout
