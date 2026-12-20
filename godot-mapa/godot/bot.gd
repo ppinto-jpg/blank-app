@@ -331,7 +331,7 @@ func _physics_process(dt: float) -> void:
 		_paso += dt * ( h * 0.55 + 0.9)
 		if _paso >= 1.0:
 			_paso = 0.0
-			Sonido.reproducir("paso", global_position, -10.0 if h > 3.0 else -14.0, 0.92)
+			_pisada(global_position, -10.0 if h > 3.0 else -14.0, 0.92)
 func _percibir() -> void:
 	var espacio: = get_world_3d().direct_space_state
 	var mejor: = -1
@@ -460,3 +460,9 @@ func _golpe_mano(t: Vector3, d: Dictionary) -> void:
 		if esp == "escudo":
 			partida.aturdir(enemigo, 1.5)
 			partida.empujar(enemigo, ( t - pecho()).normalized() * 6.0 + Vector3.UP * 2.0)
+
+
+func _pisada(p: Vector3, vol: float, tono: float) -> void:
+	var dn: Node = get_tree().current_scene.get_node_or_null("Dano")
+	if dn: dn.paso(p, vol, tono)
+	else: Sonido.reproducir("paso", p, vol, tono)

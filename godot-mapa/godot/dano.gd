@@ -29,6 +29,10 @@ var _asiento: = 0.0
 var _mar: MeshInstance3D
 var _sig_via: = 0
 var _lim_marcas: = 220
+var _eco: AudioEffectReverb
+var _eco_i: = -1
+var _eco_t: = 0.0
+var _eco_meta: = 0.0
 var _lim_parts: = 300
 var _factor_parts: = 1.0
 var _explos: Array = []
@@ -38,7 +42,7 @@ var _trozos: Array = []
 const DESMEMBRAR: = preload("res://scripts/desmembrar.gd")
 
 func _sonidos() -> void:
-	for n in ["vidrio_1", "vidrio_2", "vidrio_3", "grieta", "chorro", "casco", "madera", "martillo", "bomba", "latido"]:
+	for n in ["vidrio_1", "vidrio_2", "vidrio_3", "grieta", "chorro", "casco", "madera", "martillo", "bomba", "latido", "paso_metal_1", "paso_metal_2", "paso_metal_3", "paso_metal_4", "paso_agua_1", "paso_agua_2", "paso_agua_3"]:
 		var st: = AudioStreamWAV.load_from_file("res://assets/sonidos_extra/%s.wav" % n)
 		if st == null: continue
 		if n == "chorro" or n == "bomba":
@@ -46,7 +50,14 @@ func _sonidos() -> void:
 			st.loop_begin = 0
 			st.loop_end = int(st.get_length() * st.mix_rate)
 		Sonido.cache[n] = st
-	Sonido.variantes.erase("vidrio")
+	Sonido.variantes.erase("vidrio"); Sonido.variantes.erase("paso_metal"); Sonido.variantes.erase("paso_agua")
+	# eco para espacios cerrados (máquinas, bodegas, interiores): segundo efecto del bus Mundo
+	var bus: = AudioServer.get_bus_index("Mundo")
+	if bus >= 0 and AudioServer.get_bus_effect_count(bus) < 2:
+		_eco = AudioEffectReverb.new()
+		_eco.room_size = 0.55; _eco.damping = 0.35; _eco.wet = 0.0; _eco.dry = 1.0; _eco.spread = 0.8
+		AudioServer.add_bus_effect(bus, _eco)
+		_eco_i = AudioServer.get_bus_effect_count(bus) - 1
 
 func _ready() -> void:
 	name = "Dano"
@@ -386,6 +397,54 @@ func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool) -> v
 				for k in veces: _nueva_via(ic, mejor.position, mejor.normal, true)
 				calca("hollin", mejor.position, mejor.normal, 1.6)
 
+# ---------- pasos según el piso y eco en espacios cerrados ----------
+func paso(p: Vector3, vol: float, tono: float) -> String:
+	var sup: = superficie(p)
+	if not is_nan(sup) and sup > p.y + 0.05:
+		Sonido.reproducir("paso_agua", p, vol + 2.0, tono); return "agua"
+	var h: = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, p + Vector3.DOWN * 0.6, 1))
+	var k: = ""
+	if h:
+		var f: = _forma_de(h)
+		if f: k = f.get_meta("k", "")
+	var metal: bool = k in ["contenedor", "casco", "maquina", "tapa"] or comp_en(p) >= 0 or (not h.is_empty() and h.collider and str(h.collider.name) == "ColisionesBuque" and _escalera(p))
+	if metal:
+		Sonido.reproducir("paso_metal", p, vol - 1.0, tono * randf_range(0.95, 1.05)); return "metal"
+	Sonido.reproducir("paso", p, vol, tono)
+	return "cubierta"
+
+func _escalera(p: Vector3) -> bool:
+	# entre cubiertas (ni piso de cubierta ni de puente): escaleras y rampas de chapa
+	for y in [1.33, 6.70, 11.83, 14.63, 17.43, 20.23, 23.03, 25.83, 14.73]:
+		if absf(p.y - y) < 0.12: return false
+	return true
+
+func _actualizar_eco(dt: float) -> void:
+	if _eco == null: return
+	_eco_t -= dt
+	if _eco_t <= 0.0:
+		_eco_t = 0.5
+		var yo: Node3D = principal.get("jugador")
+		_eco_meta = 0.0
+		if yo:
+			var p: = yo.global_position + Vector3.UP * 1.5
+			var esp: = get_world_3d().direct_space_state
+			var techo: = esp.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.UP * 12.0, 1))
+			if not techo.is_empty():
+				var paredes: = 0
+				var lejos: = 0.0
+				for d in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+					var hh: = esp.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + d * 25.0, 1))
+					if not hh.is_empty():
+						paredes += 1
+						lejos = maxf(lejos, (hh.position as Vector3).distance_to(p))
+				if paredes >= 3:
+					var grande: = comp_en(yo.global_position) >= 0 or lejos > 9.0
+					_eco_meta = 0.32 if grande else 0.14
+					_eco.room_size = 0.8 if grande else 0.35
+	_eco.wet = move_toward(_eco.wet, _eco_meta, dt * 0.6)
+	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Mundo"), _eco_i, _eco.wet > 0.01)
+
 # ---------- inundación ----------
 func comp_en(p: Vector3) -> int:
 	for i in comp.size():
@@ -432,6 +491,7 @@ func _autoridad() -> bool:
 
 func _process(dt: float) -> void:
 	_sangre_trozos(dt)
+	_actualizar_eco(dt)
 	if _autoridad():
 		for c in comp:
 			var maximo: float = minf(CALADO - c["mn"].y - 0.1, c["mx"].y - c["mn"].y - 0.2)

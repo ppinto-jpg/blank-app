@@ -429,6 +429,16 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("probarpasos"):
+		while partida == null: await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(2.0).timeout
+		var dp: Node = get_node("Dano")
+		for qp in [["cubierta ppal", Vector3(-30, 11.83, 8.6)], ["máquinas plataforma", Vector3(-51, 6.70, -5.0)], ["fondo bodega", Vector3(-15, 1.38, 0)], ["camarote", Vector3(-56.5, 14.63, -3.5)], ["puente", Vector3(-53.5, 25.83, -7.5)]]:
+			jugador.aparecer(qp[1] + Vector3(0, 0.1, 0))
+			await get_tree().create_timer(1.6).timeout
+			print("[pasos] %s: piso=%s eco=%.2f sala=%.2f" % [qp[0], dp.paso(jugador.global_position, -40.0, 1.0), dp._eco_meta, dp._eco.room_size if dp._eco else -1.0])
+		get_tree().quit()
+		return
 	if params.has("probarvida"):
 		while partida == null: await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(3.0).timeout

@@ -289,7 +289,7 @@ func _physics_process(dt: float) -> void:
 			velocity = n * 6.5 + Vector3.UP * SALTO * 1.05 + Vector3(velocity.x, 0, velocity.z) * 0.4
 			_salto_pared = 0.35
 			tactil_saltar = false
-			Sonido.reproducir("paso", global_position, -4.0, 0.8)
+			_pisada(global_position, -4.0, 0.8)
 	elif salta and _aturdido <= 0.0:
 		velocity.y = SALTO
 		tactil_saltar = false
@@ -305,7 +305,7 @@ func _physics_process(dt: float) -> void:
 		var antes: = floori(paso_t / PI)
 		paso_t += dt * h * 1.6
 		if floori(paso_t / PI) != antes and carrera <= 0.0:
-			Sonido.reproducir("paso", global_position, -14.0 if agachado else(-6.0 if h > VEL_CAMINAR + 0.5 else -10.0), 0.95)
+			_pisada(global_position, -14.0 if agachado else(-6.0 if h > VEL_CAMINAR + 0.5 else -10.0), 0.95)
 	var bob: float = sin(paso_t * 2.0) * 0.025 * clampf(h / VEL_CAMINAR, 0.0, 1.4) * ( 0.25 if arma.apuntando else 1.0)
 	cabeza.position.y = lerp(cabeza.position.y, ( OJOS - 0.55 if agachado else OJOS) + bob, min(1.0, dt * 14.0))
 	arma.balanceo = Vector2(cos(paso_t) * 0.012, absf(sin(paso_t)) * 0.01) * clampf(h / VEL_CAMINAR, 0.0, 1.4)
@@ -328,3 +328,9 @@ func _agachar(quiere: bool, dt: float) -> void:
 	var cap2: = forma.shape as CapsuleShape3D
 	cap2.height = ALTURA * ( 0.62 if agachado else 1.0)
 	forma.position.y = cap2.height * 0.5
+
+
+func _pisada(p: Vector3, vol: float, tono: float) -> void:
+	var dn: Node = get_tree().current_scene.get_node_or_null("Dano")
+	if dn: dn.paso(p, vol, tono)
+	else: Sonido.reproducir("paso", p, vol, tono)
