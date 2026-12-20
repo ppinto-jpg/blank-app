@@ -430,6 +430,43 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("navcerca"):
+		await _esperar_nav()
+		for t in str(params["navcerca"]).split(";"):
+			var c: PackedStringArray = t.split(",")
+			var p0: = Vector3(float(c[0]), float(c[1]), float(c[2]))
+			print("[navcerca] ", p0, " -> ", NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, p0))
+		get_tree().quit()
+		return
+	if params.has("probarpuertas"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(2.0).timeout
+		var dq: Node = get_node("Dano")
+		print("[puertas] hay %d (%d de madera), rompibles %d, tambores %d" % [dq.puertas.size(), dq.puertas.filter(func(x): return x["madera"]).size(), dq.rompibles.size(), dq.rompibles.values().filter(func(r): return r["tipo"] == "tambor").size()])
+		var pu0: Dictionary = dq.puertas[0]
+		for k in dq.puertas.size():
+			if dq.puertas[k]["madera"]: pu0 = dq.puertas[k]; break
+		var ip0: int = dq.puertas.find(pu0)
+		jugador.aparecer((pu0["c"] as Vector3) + (pu0["n"] as Vector3) * 1.2 - Vector3(0, 1.0, 0))
+		await get_tree().create_timer(1.0).timeout
+		print("[puertas] con el jugador cerca: ángulo %.2f, colisión apagada=%s" % [pu0["ang"], pu0["forma"].disabled])
+		jugador.aparecer((pu0["c"] as Vector3) + (pu0["n"] as Vector3) * 5.0 - Vector3(0, 1.0, 0))
+		await get_tree().create_timer(1.2).timeout
+		print("[puertas] lejos: ángulo %.2f, colisión apagada=%s" % [pu0["ang"], pu0["forma"].disabled])
+		var eq: = get_world_3d().direct_space_state
+		var hq: = eq.intersect_ray(PhysicsRayQueryParameters3D.create((pu0["c"] as Vector3) + (pu0["n"] as Vector3) * 3.0, (pu0["c"] as Vector3) - (pu0["n"] as Vector3) * 3.0, 1))
+		print("[puertas] la bala pega en la puerta=%s y la atraviesa=%s" % [hq and dq._forma_de(hq) == pu0["forma"], dq.atraviesa(hq) if hq else false])
+		for k in 4: dq.impacto(hq, 22.0, -(pu0["n"] as Vector3), true)
+		print("[puertas] tras 4 tiros: rota=%s vida=%.0f" % [pu0["rota"], pu0["vida"]])
+		var it: int = -1
+		for k in dq.rompibles:
+			if dq.rompibles[k]["tipo"] == "tambor": it = k; break
+		var nt: MeshInstance3D = dq.rompibles[it]["nodo"]
+		dq._golpe_rompible(it, 50.0, true)
+		await get_tree().create_timer(0.5).timeout
+		print("[puertas] tambor roto=%s, fuegos=%d" % [dq.rompibles[it]["roto"], dq.fuegos.size()])
+		get_tree().quit()
+		return
 	if params.has("probarfin"):
 		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(2.0).timeout

@@ -512,6 +512,8 @@ func _combatir(dt: float, t: Vector3) -> void:
 		var h: = get_world_3d().direct_space_state.intersect_ray(q)
 		if h:
 			partida.marca_bala(h.position, h.normal)
+			var dn_b: Node = get_tree().current_scene.get_node_or_null("Dano")
+			if dn_b: dn_b.golpe_bot(h, randf_range(pf["dano"][0], pf["dano"][1]))
 			if(h.position as Vector3).distance_to(t) < 4.0:
 				Sonido.reproducir("impacto_chapa", h.position, -7.0)
 func _golpe_mano(t: Vector3, d: Dictionary) -> void:

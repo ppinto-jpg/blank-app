@@ -14,6 +14,8 @@ const TC = 0.3;             // espesor de mamparos de acero / costados
 // ---------------- colores (sRGB → lineal) ----------------
 const hex = h => [0, 2, 4].map(i => Math.pow(parseInt(h.slice(1 + i, 3 + i), 16) / 255, 2.2));
 const C = {
+  tambor: hex('#b3261e'), silla: hex('#5a4634'), almohada: hex('#e8e4d8'), manta: hex('#3f5d7a'), alfombra: hex('#7a4b3a'),
+  lavabo: hex('#f2f2ee'), extintor: hex('#c8201a'), cocina: hex('#55585c'), sillon: hex('#6b2f2f'), lamparaMesa: hex('#f0d27a'),
   casco: hex('#2e4257'), fondo: hex('#8f2f25'), franja: hex('#1d2127'), cubierta: hex('#6f8068'), cubSup: hex('#9aa19c'),
   casa: hex('#ebebe6'), casaInt: hex('#d6ccb6'), piso: hex('#b39b72'), pisoSM: hex('#858a8e'), pisoBod: hex('#6d6052'),
   smPared: hex('#b8c3b6'), bodPared: hex('#9da3a6'), brazola: hex('#4f6a55'), tapa: hex('#3e5d47'), baranda: hex('#e2b93b'),
@@ -167,6 +169,11 @@ function muro(eje, fijo, a, b, y0, y1, col, o = {}) {
     let v = y0;
     for (const q of aqui) {
       mk(u0, u1, v, Math.max(v, y0 + q.y0));
+      if (q.tipo === 'puerta' && !q.__reg) {
+        q.__reg = true;
+        const ancho = q.b - q.a;
+        if (ancho > 0.7 && ancho < 1.6) PUERTAS.push({ eje, f: R2(eje === 'x' ? fijo : SX(fijo)), a: R2(eje === 'x' ? SX(q.a) : q.a), b: R2(eje === 'x' ? SX(q.b) : q.b), y: R2(y0 + q.y0), h: R2(Math.min(q.y1, y1 - y0) - q.y0 - 0.02), t: R2(o.t ?? T), acero: o.k === 'mamparo' });
+      }
       if (q.tipo === 'ventana') {
         const mn = eje === 'x' ? [u0, y0 + q.y0, fijo - 0.03] : [fijo - 0.03, y0 + q.y0, u0];
         const mx = eje === 'x' ? [u1, y0 + q.y1, fijo + 0.03] : [fijo + 0.03, y0 + q.y1, u1];
@@ -182,6 +189,7 @@ function muro(eje, fijo, a, b, y0, y1, col, o = {}) {
     mk(u0, u1, v, y1);
   }
 }
+const PUERTAS = [];
 const puerta = (a, ancho = 1.1, alto = 2.1) => ({ a, b: a + ancho, y0: 0, y1: alto, tipo: 'puerta' });
 const ventana = (a, ancho = 1.1, y0 = 1.0, y1 = 2.0) => ({ a, b: a + ancho, y0, y1, tipo: 'ventana' });
 
@@ -507,6 +515,20 @@ const ROMPIBLES = [];
   cajon(19.0, -7.8, D.ppal, 1.3); cajon(20.5, -7.8, D.ppal, 1.3); cajon(19.6, 6.6, D.ppal, 1.2);
   cajon(13.0, -8.2, D.plat, 1.0); cajon(2.5, 2.5, D.df, 1.2);
   globalThis.__cajonR = cajon;
+  // rompible con caja libre (muebles, tambores)
+  globalThis.ROMP = (mn, mx, col, tipo = 'madera', vida = 50) => {
+    const nombre = GODOT ? 'Rompible_' + ROMPIBLES.length : 'Rompibles';
+    const iv = geo(nombre).nv;
+    cajaVis(mn, mx, col, { geo: nombre });
+    const ic = caja(mn, mx, col, { k: tipo, vis: false });
+    COL.walls[ic].r = ROMPIBLES.length;
+    ROMPIBLES.push({ c: ic, v: [iv, geo(nombre).nv - iv], tipo, vida });
+  };
+  // tambores de combustible (explotan): sala de máquinas y cubierta
+  const tambor = (x, z, y) => globalThis.ROMP([x, y, z], [x + 0.58, y + 0.88, z + 0.58], C.tambor, 'tambor', 30);
+  for (const [x, z] of [[14.2, -5.6], [14.9, -5.6], [14.2, -4.9], [20.6, 4.9], [21.3, 4.9]]) tambor(x, z, D.plat);
+  for (const [x, z] of [[8.6, 3.2], [9.3, 3.2]]) tambor(x, z, D.df);
+  for (const [x, z] of [[37.2, -7.9], [37.9, -7.9], [64.0, 7.9], [93.4, -7.9]]) tambor(x, z, D.ppal);
 }
 
 // ---------------- escotillas, tapas y contenedores en cubierta ----------------
@@ -673,23 +695,58 @@ function casa(c, i) {
     camarote(a, b, -hw, -0.8, y, -1, i, k);
   }
   camarote(x0, 6.5, 0.8, hw, y, 1, i, 9);
-  camarote(10.5, c.est === 'ppal' ? 12.2 : x1, 0.8, hw, y, 1, i, 10);
+  camarote(10.5, c.est === 'ppal' ? 12.2 : x1, 0.8, hw, y, 1, i, 10, true);
   // luminarias en los techos
   for (let x = x0 + 1.5; x < x1 - 0.5; x += 3) cajaVis([x - 0.4, y + h - 0.05, -0.25], [x + 0.4, y + h, 0.25], C.lampara, { luz: 2.0, caras: 'y' });
+  // extintores y cuadros en el pasillo
+  for (const x of [x0 + 2.2, x1 - 2.6]) { cajaVis([x, y + 0.5, -0.78], [x + 0.18, y + 1.15, -0.62], C.extintor); cajaVis([x + 1.0, y + 1.3, 0.7], [x + 1.8, y + 1.85, 0.76], C.alfombra); }
 }
-function camarote(a, b, za, zb, y, lado, piso, k) {
+function camarote(a, b, za, zb, y, lado, piso, k, puertaEnA = false) {
   if (b - a < 2.0) return;
   const ext = lado < 0 ? za : zb, adentro = lado < 0 ? zb : za;
   const s = lado < 0 ? 1 : -1;   // hacia el pasillo
   const tipo = (piso + k) % 3;
-  if (piso === 0 && k === 9) {      // comedor
-    for (const xx of [a + 0.8, a + 3.0]) { caja([xx, y, ext + s * 1.5], [xx + 1.6, y + 0.75, ext + s * 3.0], C.mueble, { k: 'mueble' }); }
+  if (piso === 0 && k === 9) {      // comedor: mesas que se rompen, sillas y mostrador
+    for (const xx of [a + 0.8, a + 3.0]) {
+      const [z0, z1] = [ext + s * 1.5, ext + s * 3.0].sort((p, q) => p - q);
+      globalThis.ROMP([xx, y, z0], [xx + 1.6, y + 0.75, z1], C.mueble, 'madera', 80);
+      for (const dx of [0.2, 1.0]) for (const [u, v] of [[1.0, 1.4], [3.1, 3.5]]) {
+        const [c0, c1] = [ext + s * u, ext + s * v].sort((p, q) => p - q);
+        globalThis.ROMP([xx + dx, y, c0], [xx + dx + 0.42, y + 0.85, c1], C.silla, 'madera', 25);
+      }
+    }
+    const [m0, m1] = [adentro - s * 0.15, adentro - s * 0.75].sort((p, q) => p - q);
+    caja([a + 0.3, y, m0], [b - 0.4, y + 0.95, m1], C.cocina, { k: 'mueble' });
     return;
   }
-  // cama contra el costado exterior, escritorio y armario
-  caja([a + 0.2, y, ext + s * 0.15], [a + 2.2, y + 0.55, ext + s * 1.05], C.cama, { k: 'mueble' });
-  if (tipo !== 1) caja([b - 1.4, y, ext + s * 0.15], [b - 0.2, y + 0.75, ext + s * 0.75], C.mueble, { k: 'mueble' });
-  caja([b - 0.8, y, adentro - s * 0.15 - (s > 0 ? 0.6 : 0)], [b - 0.2, y + 2.0, adentro - s * 0.15 + (s < 0 ? 0.6 : 0)], C.mueble, { k: 'mueble' });
+  if (piso === 0 && k === 10) {     // cocina: fogones, mesada y heladera
+    const [m0, m1] = [ext + s * 0.15, ext + s * 0.8].sort((p, q) => p - q);
+    caja([a + 0.2, y, m0], [b - 0.2, y + 0.92, m1], C.cocina, { k: 'maquina' });
+    for (let xx = a + 0.4; xx < b - 0.6; xx += 0.5) cajaVis([xx, y + 0.92, m0 + 0.15], [xx + 0.3, y + 0.95, m1 - 0.15], C.oscuro);
+    const [h0, h1] = [adentro - s * 0.15, adentro - s * 0.85].sort((p, q) => p - q);
+    caja([b - 0.9, y, h0], [b - 0.2, y + 1.9, h1], C.lavabo, { k: 'mueble' });
+    return;
+  }
+  // cama contra el costado exterior (con colchón, almohada y manta), escritorio con silla y lámpara, armario, lavabo y alfombra
+  const zz = (u, v) => [ext + s * u, ext + s * v].sort((p, q) => p - q);
+  { const [z0, z1] = zz(0.15, 1.05); caja([a + 0.2, y, z0], [a + 2.2, y + 0.42, z1], C.cama, { k: 'mueble' });
+    cajaVis([a + 0.25, y + 0.42, z0 + 0.04], [a + 2.15, y + 0.55, z1 - 0.04], C.manta);
+    cajaVis([a + 0.3, y + 0.55, z0 + 0.12], [a + 0.75, y + 0.65, z1 - 0.12], C.almohada); }
+  if (tipo !== 1) {
+    const [z0, z1] = zz(0.15, 0.75);
+    globalThis.ROMP([b - 1.4, y, z0], [b - 0.2, y + 0.75, z1], C.mueble, 'madera', 60);
+    cajaVis([b - 0.55, y + 0.75, z0 + 0.12], [b - 0.4, y + 1.05, z0 + 0.27], C.lamparaMesa, { luz: 1.6 });
+    const [c0, c1] = zz(0.95, 1.4);
+    globalThis.ROMP([b - 1.05, y, c0], [b - 0.6, y + 0.85, c1], C.silla, 'madera', 25);
+  } else {
+    const [z0, z1] = zz(0.2, 1.2);
+    globalThis.ROMP([b - 1.5, y, z0], [b - 0.3, y + 0.8, z1], C.sillon, 'madera', 40);
+  }
+  // armario contra el tabique del pasillo, del lado opuesto a la puerta (que queda libre)
+  const xa = puertaEnA ? b - 0.8 : a + 0.2;
+  caja([xa, y, adentro - s * 0.15 - (s > 0 ? 0.6 : 0)], [xa + 0.6, y + 2.0, adentro - s * 0.15 + (s < 0 ? 0.6 : 0)], C.mueble, { k: 'mueble' });
+  { const [z0, z1] = zz(1.5, 2.6); cajaVis([a + 0.4, y + 0.003, z0], [a + 1.9, y + 0.012, z1], C.alfombra, { caras: 'Y' }); }
+  { const zl = adentro - s * 0.12; const [z0, z1] = [zl, zl - s * 0.4].sort((p, q) => p - q); cajaVis([a + 1.0, y + 0.8, z0], [a + 1.5, y + 0.95, z1], C.lavabo); }
 }
 CASAS.forEach((c, i) => {
   // pisos interiores (linóleo) y losas de cubierta
@@ -730,6 +787,7 @@ baranda('z', 1.08, -6.6, 6.6, D.naveg); baranda('z', 13.92, -6.6, 6.6, D.naveg);
   caja([10.8, y, -3.4], [12.9, y + 1.1, 3.4], C.consola, { k: 'mueble' });       // consola
   caja([11.6, y, -0.4], [12.2, y + 1.3, 0.4], C.oscuro, { k: 'mueble' });        // timón
   caja([5.0, y, 3.6], [7.0, y + 0.95, 5.2], C.mueble, { k: 'mueble' });          // mesa de cartas
+  for (const zc of [-2.0, 1.6]) globalThis.ROMP([10.0, y, zc], [10.55, y + 1.05, zc + 0.55], C.sillon, 'madera', 30);   // sillas del puente
   for (let x = 5; x < 13; x += 3) cajaVis([x - 0.4, y + h - 0.05, -0.25], [x + 0.4, y + h, 0.25], C.lampara, { luz: 2.0, caras: 'y' });
   // techo del puente con mástil y escala
   caja([8.6, D.techo, -0.4], [9.4, D.techo + 6.0, 0.4], C.casa, { k: 'mastil' });
@@ -793,6 +851,7 @@ const datos = {
   ship: { deckMain: D.ppal, holdFloor: D.df, eye: 1.7, calado: CALADO },
   vidrios: VIDRIOS,
   rompibles: ROMPIBLES,
+  puertas: PUERTAS,
   compartimentos: [
     { n: 'Sala de máquinas', mn: P(ER.x0, D.df, -ER.hw), mx: P(ER.x1, D.ppal - LOSA, ER.hw), bomba: P(5.0, D.df, -3.5), tablones: P(6.6, D.df, 3.0) },
     { n: 'Bodega 2', mn: P(B2.x0, D.df, -HZ), mx: P(B2.x1, D.ppal - LOSA, HZ), bomba: P(23.4, D.df, -3.0), tablones: P(23.4, D.df, 3.0) },
@@ -853,5 +912,5 @@ else {
   glb({ Buque: GEO.Buque }, 'assets_gen/buque_crudo.glb');
   glb({ Vidrios: GEO.Vidrios, Rompibles: GEO.Rompibles }, 'assets_gen/piezas.glb');
 }
-console.log('cajas', COL.walls.length, 'rampas', COL.ramps.length, 'escalas', COL.ladders.length, 'vidrios', VIDRIOS.length, 'rompibles', ROMPIBLES.length,
+console.log('cajas', COL.walls.length, 'rampas', COL.ramps.length, 'escalas', COL.ladders.length, 'vidrios', VIDRIOS.length, 'rompibles', ROMPIBLES.length, 'puertas', PUERTAS.length,
   'vértices', Object.entries(GEO).map(([k, g]) => k + ':' + g.nv).join(' '));

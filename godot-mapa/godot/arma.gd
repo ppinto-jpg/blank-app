@@ -584,34 +584,44 @@ func _disparar() -> void:
 	for i in int(dwp.get("perdigones", 1)):
 		var abre: float = abre_base + float(dwp.get("abre", 0.0)) * ( 0.75 if apuntando else 1.0)
 		var dir: = ( - cam.global_basis.z + cam.global_basis.x * randf_range(- abre, abre) + cam.global_basis.y * randf_range(- abre, abre)).normalized()
-		var q: = PhysicsRayQueryParameters3D.create(origen, origen + dir * 300.0, 1 | 2)
-		q.exclude = [ jugador.get_rid()]
-		var hit: = get_world_3d().direct_space_state.intersect_ray(q)
-		if not hit: continue
-		var col: Object = hit.collider
-		if col and col.has_meta("cid") and pt:
-			var c: int = col.get_meta("cid")
-			var alto: float = hit.position.y - ( col as Node3D).global_position.y
-			var agach: bool = ( col is Bot and(col as Bot).soldado.agachado) or(col is Remoto and(col as Remoto)._agachado)
-			var cabeza: = alto > ( 1.05 if agach else 1.47)
-			var piernas: = alto < ( 0.45 if agach else 0.85)
-			var dano: float = dwp["cabeza"] if cabeza else(dwp["piernas"] if piernas else dwp["dano"])
-			var dist: = origen.distance_to(hit.position)
-			if dwp.has("alcance"):
-				dano *= clampf(1.0 - ( dist - float(dwp["alcance"])) / 16.0, 0.12, 1.0)
+		var desde: = origen
+		var factor: = 1.0
+		for pase in 3:
+			var q: = PhysicsRayQueryParameters3D.create(desde, desde + dir * 300.0, 1 | 2)
+			q.exclude = [ jugador.get_rid()]
+			var hit: = get_world_3d().direct_space_state.intersect_ray(q)
+			if not hit: break
+			var col: Object = hit.collider
+			if col and col.has_meta("cid") and pt:
+				var c: int = col.get_meta("cid")
+				var alto: float = hit.position.y - ( col as Node3D).global_position.y
+				var agach: bool = ( col is Bot and(col as Bot).soldado.agachado) or(col is Remoto and(col as Remoto)._agachado)
+				var cabeza: = alto > ( 1.05 if agach else 1.47)
+				var piernas: = alto < ( 0.45 if agach else 0.85)
+				var dano: float = (dwp["cabeza"] if cabeza else(dwp["piernas"] if piernas else dwp["dano"])) * factor
+				var dist: = origen.distance_to(hit.position)
+				if dwp.has("alcance"):
+					dano *= clampf(1.0 - ( dist - float(dwp["alcance"])) / 16.0, 0.12, 1.0)
+				else:
+					var ac: float = dwp["alcance_caida"]
+					if dist > ac: dano *= clampf(1.0 - ( dist - ac) / ( ac * 2.0), 0.6, 1.0)
+				if not golpes.has(c): golpes[c] = [ 0.0, hit.position, false]
+				golpes[c][0] += dano
+				golpes[c][2] = golpes[c][2] or cabeza
+				if dano_mapa and i < 3: dano_mapa.sangre(hit.position, dir, cabeza, float(dwp["dano"]) * (2.0 if cabeza else 1.0))
+				break
+			elif dano_mapa:
+				dano_mapa.impacto(hit, float(dwp["dano"]) * factor, dir, i < 4)
+				if i == 0 and pase == 0: Sonido.reproducir("impacto_chapa", hit.position, -6.0)
+				# los tabiques finos, las puertas de madera y los muebles se atraviesan con menos daño
+				if not dano_mapa.atraviesa(hit): break
+				desde = (hit.position as Vector3) + dir * 0.25
+				factor *= 0.55
 			else:
-				var ac: float = dwp["alcance_caida"]
-				if dist > ac: dano *= clampf(1.0 - ( dist - ac) / ( ac * 2.0), 0.6, 1.0)
-			if not golpes.has(c): golpes[c] = [ 0.0, hit.position, false]
-			golpes[c][0] += dano
-			golpes[c][2] = golpes[c][2] or cabeza
-			if dano_mapa and i < 3: dano_mapa.sangre(hit.position, dir, cabeza, float(dwp["dano"]) * (2.0 if cabeza else 1.0))
-		elif dano_mapa:
-			dano_mapa.impacto(hit, float(dwp["dano"]), dir, i < 4)
-			if i == 0: Sonido.reproducir("impacto_chapa", hit.position, -6.0)
-		elif i < 4:
-			_marca(hit.position, hit.normal)
-			if i == 0: Sonido.reproducir("impacto_chapa", hit.position, -6.0)
+				if i < 4:
+					_marca(hit.position, hit.normal)
+					if i == 0: Sonido.reproducir("impacto_chapa", hit.position, -6.0)
+				break
 	for c in golpes:
 		pt.danar(c, golpes[c][0], jugador.cid, golpes[c][1], golpes[c][2])
 		Sonido.reproducir("impacto_cuerpo", golpes[c][1], -2.0)

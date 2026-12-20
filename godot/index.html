@@ -2,13 +2,21 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, height=device-height, user-scalable=no, initial-scale=1.0">
 		<title>OBT 12000 · Shooter a bordo</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
 	padding: 0;
 	border: 0;
+}
+
+html, body {
+	width: 100%;
+	height: 100%;
+	height: 100dvh;
+	position: fixed;
+	inset: 0;
 }
 
 body {
@@ -20,6 +28,9 @@ body {
 
 #canvas {
 	display: block;
+	position: fixed;
+	left: 0;
+	top: 0;
 }
 
 #canvas:focus {
@@ -112,7 +123,13 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":12534008,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+// En el celular la barra del navegador cambia el alto visible sin avisar: se reenvía como cambio de tamaño
+(function () {
+	const avisar = () => window.dispatchEvent(new Event('resize'));
+	if (window.visualViewport) window.visualViewport.addEventListener('resize', avisar);
+	window.addEventListener('orientationchange', () => setTimeout(avisar, 300));
+})();
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":12827320,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

@@ -29,12 +29,16 @@ var _asiento: = 0.0
 var _mar: MeshInstance3D
 var _sig_via: = 0
 var _lim_marcas: = 220
+var _ultimo_atacante: = -1
 var _eco: AudioEffectReverb
 var _eco_i: = -1
 var _eco_t: = 0.0
 var _eco_meta: = 0.0
 var _luz: OmniLight3D           # luz de relleno que acompaña al jugador en espacios cerrados
 var _luz_meta: = 0.0
+var puertas: Array = []         # {piv, hoja, forma, eje, c, ang, meta, vida, rota, madera}
+var _puertas_t: = 0.0
+var _golpes_pared: Array = []   # puntos recientes de impacto para abollar o agujerear
 var fuegos: Array = []          # {p, t, atacante, luz, son, id}
 var _sig_fuego: = 0
 var _lim_parts: = 300
@@ -104,6 +108,7 @@ func _ready() -> void:
 			var k: = int(nom.substr(9))
 			var info: Dictionary = datos.get("rompibles", [])[k] if k < datos.get("rompibles", []).size() else { "tipo": "madera", "vida": 60 }
 			rompibles[k] = { "nodo": mi, "resto": float(info.get("vida", 60)), "vida": float(info.get("vida", 60)), "tipo": info.get("tipo", "madera"), "roto": false }
+	_crear_puertas()
 	var pt: Node = principal.get("partida")
 	if pt and pt.has_signal("baja"): pt.baja.connect(_al_baja)
 	# quien entra a una partida empezada le pide al anfitrión cómo está el buque
@@ -205,7 +210,7 @@ func _materiales() -> void:
 	a.cull_mode = BaseMaterial3D.CULL_DISABLED
 	a.roughness = 0.1
 	mats["agua"] = a
-	var colores: = { "llama": Color(1.0, 0.55, 0.12), "humo": Color(0.12, 0.12, 0.12, 0.6), "chispa": Color(1, 0.8, 0.4), "astilla": Color(0.7, 0.5, 0.3), "vidrio": Color(0.75, 0.9, 1, 0.7), "sangre": Color(0.45, 0.03, 0.03), "polvo": Color(0.75, 0.68, 0.55), "gota": Color(0.7, 0.88, 0.95, 0.7) }
+	var colores: = { "escombro": Color(0.45, 0.45, 0.42), "llama": Color(1.0, 0.55, 0.12), "humo": Color(0.12, 0.12, 0.12, 0.6), "chispa": Color(1, 0.8, 0.4), "astilla": Color(0.7, 0.5, 0.3), "vidrio": Color(0.75, 0.9, 1, 0.7), "sangre": Color(0.45, 0.03, 0.03), "polvo": Color(0.75, 0.68, 0.55), "gota": Color(0.7, 0.88, 0.95, 0.7) }
 	for k in colores:
 		var m: = StandardMaterial3D.new()
 		var cc: Color = colores[k]
@@ -263,8 +268,13 @@ func marca_visual(p: Vector3, n: Vector3, k: String) -> void:
 			_parts("polvo", p, n, 9, 1.5)
 		"vidrio":
 			pass
+		"puerta_madera":
+			calca("astilla", p, n, 0.14); _parts("astilla", p, n, 8, 2.8)
+		"":
+			# tabique interior: agujero con revoque que salta
+			calca("chapa", p, n, 0.1); _parts("polvo", p, n, 6, 1.6, 0.05, 0.9); _parts("escombro", p, n, 4, 2.5, 0.04, 1.2)
 		_:
-			calca("chapa", p, n, 0.085); _parts("chispa", p, n, 5, 4.0)
+			calca("chapa", p, n, 0.11); _parts("chispa", p, n, 7, 4.5); _parts("escombro", p, n, 3, 2.0, 0.03, 1.0)
 
 # ---------- impactos (disparos del jugador local) ----------
 func _forma_de(hit: Dictionary) -> CollisionShape3D:
@@ -283,6 +293,8 @@ func impacto(hit: Dictionary, dano: float, dir: Vector3, con_marca: = true) -> v
 	if con_marca: marca_visual(p, n, k)
 	if f and f.has_meta("v"): _golpe_vidrio(int(f.get_meta("v")), p, n, true)
 	elif f and f.has_meta("r"): _golpe_rompible(int(f.get_meta("r")), dano, true)
+	elif f and f.has_meta("puerta"): golpe_puerta(int(f.get_meta("puerta")), dano, true)
+	elif con_marca: _acumular(p, n, k)
 	if k == "casco" and p.y < CALADO - 0.15:
 		var ic: = comp_en(p + n * 0.5)
 		if ic >= 0: _nueva_via(ic, p, n, true)
@@ -326,6 +338,20 @@ func romper_rompible(i: int, avisar: bool) -> void:
 	nodo.visible = false
 	var f: CollisionShape3D = formas.get("r%d" % i)
 	if f: f.set_deferred("disabled", true)
+	if rompibles[i]["tipo"] == "tambor":
+		_parts("chispa", c, Vector3.UP, 20, 6.0)
+		if avisar or _autoridad():
+			var pt_t: Partida = principal.get("partida")
+			Granada.efecto(get_tree().current_scene, c)
+			explosion(c, 6.0, 110.0, _autoridad(), _ultimo_atacante)
+			if pt_t and _autoridad(): pt_t.explosion(c, _ultimo_atacante if _ultimo_atacante >= 0 else 0, 6.0, 110.0)
+			if _autoridad():
+				_sig_fuego += 1
+				var idt: = "t%d" % _sig_fuego
+				encender(c - Vector3(0, 0.4, 0), 30.0, _ultimo_atacante, idt)
+				_difundir({ "e": "fuego", "p": c - Vector3(0, 0.4, 0), "t": 30.0, "id": idt })
+		if avisar: _difundir({ "e": "rr", "i": i })
+		return
 	var saco: bool = rompibles[i]["tipo"] == "saco"
 	_parts("polvo" if saco else "astilla", c, Vector3.UP * 0.5, 30, 3.0, 0.08 if saco else 0.07, 1.4)
 	if saco: Sonido.reproducir("impacto_chapa", c, -6.0, 0.45)
@@ -377,6 +403,12 @@ func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool, atac
 		var nodo: MeshInstance3D = vidrios[i]["nodo"]
 		var c: = nodo.global_transform * nodo.get_aabb().get_center()
 		if c.distance_to(pos) < radio * 1.1 and _se_ve(pos, c, formas.get("v%d" % i)): romper_vidrio(i, true)
+	_ultimo_atacante = atacante
+	for ip in puertas.size():
+		var pu: Dictionary = puertas[ip]
+		if pu["rota"]: continue
+		var dp: = (pu["c"] as Vector3).distance_to(pos)
+		if dp < radio and _se_ve(pos, pu["c"], pu["forma"]): golpe_puerta(ip, dano * 2.2 * (1.0 - dp / radio) + 20.0, true)
 	# cajones, muebles y sacos: daño según la distancia
 	for i in rompibles.keys():
 		if rompibles[i]["roto"]: continue
@@ -387,8 +419,10 @@ func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool, atac
 			_golpe_rompible(i, dano * 1.6 * (1.0 - d / radio) + 15.0, true)
 	# incendio: en máquinas casi siempre, en bodegas a veces
 	var icf: = comp_en(pos)
-	if icf >= 0:
-		var prob: = 0.7 if str(comp[icf]["n"]).contains("máquinas") else 0.3
+	var prob: = 0.12
+	if icf >= 0: prob = 0.7 if str(comp[icf]["n"]).contains("máquinas") else 0.3
+	elif _hay_madera_cerca(pos, 3.5): prob = 0.6
+	if true:
 		if randf() < prob:
 			var hp_: = espacio.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.3, pos + Vector3.DOWN * 3.0, 1))
 			if not hp_.is_empty():
@@ -575,6 +609,27 @@ func _fuegos(dt: float) -> void:
 			_parts("llama", q, Vector3.UP, 2, 1.8, 0.16, 0.6)
 		if randf() < dt * 10.0 * fuerza:
 			_parts("humo", p + Vector3(randf_range(-0.5, 0.5), 1.2, randf_range(-0.5, 0.5)), Vector3.UP, 1, 0.9, 0.35, 2.4)
+		# se propaga: quema muebles y puertas de madera cercanos y, a veces, salta a ellos
+		if _autoridad():
+			f["prop"] = float(f.get("prop", 3.0)) - dt
+			if f["prop"] <= 0.0:
+				f["prop"] = 3.0
+				for ir in rompibles:
+					var ro: Dictionary = rompibles[ir]
+					if ro["roto"] or not (ro["tipo"] in ["madera", "tambor"]): continue
+					var nodo_r: MeshInstance3D = ro["nodo"]
+					var cr: = nodo_r.global_transform * nodo_r.get_aabb().get_center()
+					if cr.distance_to(p) < 2.6:
+						_golpe_rompible(ir, 30.0, true)
+						if ro["roto"] and ro["tipo"] == "madera" and fuegos.size() < 14 and randf() < 0.5:
+							_sig_fuego += 1
+							var idp: = "p%d" % _sig_fuego
+							var pf: = Vector3(cr.x, nodo_r.global_transform.origin.y + nodo_r.get_aabb().position.y, cr.z)
+							encender(pf, 18.0, int(f["atacante"]), idp)
+							_difundir({ "e": "fuego", "p": pf, "t": 18.0, "id": idp })
+				for ip in puertas.size():
+					var pu: Dictionary = puertas[ip]
+					if not pu["rota"] and pu["madera"] and (pu["c"] as Vector3).distance_to(p) < 2.4: golpe_puerta(ip, 25.0, true)
 		# quema a quien esté adentro (el anfitrión decide)
 		if _autoridad() and pt:
 			f["tick"] -= dt
@@ -593,6 +648,165 @@ func _fuegos(dt: float) -> void:
 							if pt.p[c]["vida"] <= 0.0: pt._matar(c, -1, false)
 						else:
 							pt.danar(c, 5.0, quien, n.global_position, false)
+
+func _hay_madera_cerca(p: Vector3, r: float) -> bool:
+	for ir in rompibles:
+		var ro: Dictionary = rompibles[ir]
+		if ro["roto"] or ro["tipo"] != "madera": continue
+		var nodo_r: MeshInstance3D = ro["nodo"]
+		if (nodo_r.global_transform * nodo_r.get_aabb().get_center()).distance_to(p) < r: return true
+	return false
+
+# ---------- daño acumulado en paredes: varios tiros en el mismo lugar abollan o abren un boquete ----------
+func _acumular(p: Vector3, n: Vector3, k: String) -> void:
+	var cerca: = 0
+	for q in _golpes_pared:
+		if (q as Vector3).distance_to(p) < 0.35: cerca += 1
+	_golpes_pared.append(p)
+	if _golpes_pared.size() > 240: _golpes_pared.pop_front()
+	if cerca == 5:
+		if k == "":
+			calca("hollin", p, n, 0.55); calca("chapa", p, n, 0.32)
+			_parts("escombro", p, n, 14, 3.0, 0.06, 1.4); _parts("polvo", p, n, 12, 1.5, 0.12, 1.4)
+		elif k == "contenedor":
+			calca("abolladura", p, n, 0.6)
+		else:
+			calca("abolladura", p, n, 0.45); calca("chapa", p, n, 0.22); _parts("chispa", p, n, 12, 5.0)
+
+# ¿la bala sigue de largo? tabiques interiores finos, puertas de madera y muebles
+func atraviesa(hit: Dictionary) -> bool:
+	var f: = _forma_de(hit)
+	if f == null: return false
+	if f.has_meta("puerta"): return puertas[int(f.get_meta("puerta"))]["madera"]
+	var k: String = f.get_meta("k", "")
+	if f.has_meta("r"): return k == "madera"
+	if k != "" or not (f.shape is BoxShape3D): return false
+	var t: = (f.shape as BoxShape3D).size
+	return minf(t.x, minf(t.y, t.z)) <= 0.13
+
+# los tiros errados de los bots también rompen vidrios, muebles y puertas (sin marcas: esas las pone la partida)
+func golpe_bot(hit: Dictionary, dano: float) -> void:
+	if not _autoridad(): return
+	var f: = _forma_de(hit)
+	if f == null: return
+	if f.has_meta("v"): _golpe_vidrio(int(f.get_meta("v")), hit.position, hit.normal, true)
+	elif f.has_meta("r"): _golpe_rompible(int(f.get_meta("r")), dano, true)
+	elif f.has_meta("puerta"): golpe_puerta(int(f.get_meta("puerta")), dano, true)
+
+# ---------- puertas: se abren al acercarse, se rompen a tiros, explosiones y fuego ----------
+func _crear_puertas() -> void:
+	var mat_acero: = StandardMaterial3D.new()
+	mat_acero.albedo_color = Color(0.42, 0.5, 0.47); mat_acero.roughness = 0.6; mat_acero.metallic = 0.3
+	var mat_madera: = StandardMaterial3D.new()
+	mat_madera.albedo_color = Color(0.55, 0.38, 0.24); mat_madera.roughness = 0.8
+	var mat_manija: = StandardMaterial3D.new()
+	mat_manija.albedo_color = Color(0.85, 0.8, 0.6); mat_manija.metallic = 0.7
+	var cuerpo: = StaticBody3D.new()
+	cuerpo.name = "Puertas"
+	cuerpo.collision_layer = 1
+	cuerpo.collision_mask = 0
+	add_child(cuerpo)
+	for d in datos.get("puertas", []):
+		var eje: String = d["eje"]
+		var a: float = d["a"]; var b: float = d["b"]; var y: float = d["y"]; var h: float = d["h"]; var fijo: float = d["f"]
+		var ancho: = b - a - 0.04
+		if ancho < 0.5 or h < 1.5: continue
+		var esp: = 0.06 if d.get("acero", false) else 0.045
+		var madera: bool = not d.get("acero", false)
+		var bisagra: = Vector3(a + 0.02, y, fijo) if eje == "x" else Vector3(fijo, y, a + 0.02)
+		var largo: = Vector3(1, 0, 0) if eje == "x" else Vector3(0, 0, 1)
+		var piv: = Node3D.new()
+		add_child(piv)
+		piv.global_position = bisagra
+		var hoja: = MeshInstance3D.new()
+		var bm: = BoxMesh.new()
+		bm.size = Vector3(ancho, h, esp) if eje == "x" else Vector3(esp, h, ancho)
+		hoja.mesh = bm
+		hoja.material_override = mat_madera if madera else mat_acero
+		piv.add_child(hoja)
+		hoja.position = largo * ancho * 0.5 + Vector3(0, h * 0.5, 0)
+		for lado in [-1.0, 1.0]:
+			var man: = MeshInstance3D.new()
+			var mm: = BoxMesh.new()
+			mm.size = Vector3(0.12, 0.04, 0.05)
+			man.mesh = mm
+			man.material_override = mat_manija
+			hoja.add_child(man)
+			var nrm: = Vector3(0, 0, 1) if eje == "x" else Vector3(1, 0, 0)
+			man.position = largo * (ancho * 0.5 - 0.12) + Vector3(0, -h * 0.5 + 1.0, 0) + nrm * lado * (esp * 0.5 + 0.025)
+		var forma: = CollisionShape3D.new()
+		var bs: = BoxShape3D.new()
+		bs.size = bm.size
+		forma.shape = bs
+		forma.set_meta("puerta", puertas.size())
+		forma.set_meta("k", "puerta_madera" if madera else "puerta_acero")
+		cuerpo.add_child(forma)
+		forma.global_position = bisagra + largo * ancho * 0.5 + Vector3(0, h * 0.5, 0)
+		var normal: = Vector3(0, 0, 1) if eje == "x" else Vector3(1, 0, 0)
+		puertas.append({ "piv": piv, "hoja": hoja, "forma": forma, "eje": eje, "c": forma.global_position, "n": normal, "ang": 0.0, "meta": 0.0, "vida": 70.0 if madera else 260.0, "rota": false, "madera": madera })
+
+func _mover_puertas(dt: float) -> void:
+	_puertas_t -= dt
+	if _puertas_t <= 0.0:
+		_puertas_t = 0.1
+		var pt: Partida = principal.get("partida")
+		var gente: Array = []
+		if pt:
+			for c in pt.p:
+				if pt.p[c]["vivo"] and is_instance_valid(pt.p[c]["nodo"]): gente.append((pt.p[c]["nodo"] as Node3D).global_position)
+		for pu in puertas:
+			if pu["rota"]: continue
+			var cen: Vector3 = pu["c"]
+			var meta: = 0.0
+			for g in gente:
+				var dv: Vector3 = g - cen
+				if absf(dv.y + 1.0) < 1.6 and Vector2(dv.x, dv.z).length() < 1.9:
+					# abre hacia el lado contrario a quien llega
+					meta = -1.75 if dv.dot(pu["n"]) > 0.0 else 1.75
+					if pu["eje"] == "z": meta = -meta
+					break
+			if meta != 0.0 and pu["meta"] == 0.0: Sonido.reproducir("impacto_chapa" if not pu["madera"] else "paso", cen, -16.0, 0.55)
+			if meta != 0.0 and pu["meta"] != 0.0: meta = pu["meta"]   # sigue para el mismo lado
+			pu["meta"] = meta
+			(pu["forma"] as CollisionShape3D).disabled = meta != 0.0 or absf(float(pu["ang"])) > 0.12
+	for pu in puertas:
+		if pu["rota"]: continue
+		var ang: float = move_toward(float(pu["ang"]), float(pu["meta"]), dt * 4.5)
+		if ang != pu["ang"]:
+			pu["ang"] = ang
+			(pu["piv"] as Node3D).rotation.y = ang
+
+func golpe_puerta(i: int, dano: float, avisar: bool) -> void:
+	if i < 0 or i >= puertas.size() or puertas[i]["rota"]: return
+	var pu: Dictionary = puertas[i]
+	pu["vida"] -= dano
+	if pu["madera"]: _parts("astilla", pu["c"], pu["n"], 4, 2.0)
+	if pu["vida"] <= 0.0: romper_puerta(i, avisar)
+
+func romper_puerta(i: int, avisar: bool) -> void:
+	if i < 0 or i >= puertas.size() or puertas[i]["rota"]: return
+	var pu: Dictionary = puertas[i]
+	pu["rota"] = true
+	(pu["piv"] as Node3D).visible = false
+	(pu["forma"] as CollisionShape3D).set_deferred("disabled", true)
+	var c: Vector3 = pu["c"]
+	if pu["madera"]:
+		_parts("astilla", c, pu["n"], 40, 4.0, 0.09, 1.6)
+		Sonido.reproducir("madera", c, 0.0)
+	else:
+		_parts("chispa", c, pu["n"], 24, 6.0); _parts("escombro", c, pu["n"], 16, 4.0, 0.08, 1.6)
+		Sonido.reproducir("casco", c, -4.0, 1.4)
+		# la hoja de acero sale volando
+		var rb: = RigidBody3D.new()
+		rb.collision_layer = 0; rb.collision_mask = 1
+		var cs: = CollisionShape3D.new(); cs.shape = (pu["forma"] as CollisionShape3D).shape; rb.add_child(cs)
+		var mi: = MeshInstance3D.new(); mi.mesh = (pu["hoja"] as MeshInstance3D).mesh; mi.material_override = (pu["hoja"] as MeshInstance3D).material_override; rb.add_child(mi)
+		add_child(rb)
+		rb.global_position = c
+		rb.linear_velocity = (pu["n"] as Vector3) * (4.0 if randf() < 0.5 else -4.0) + Vector3.UP * 2.0
+		rb.angular_velocity = Vector3(randf_range(-3, 3), randf_range(-3, 3), randf_range(-3, 3))
+		_trozos.append({ "n": rb, "t": 20.0, "g": 99.0, "charco": true })
+	if avisar: _difundir({ "e": "pr", "i": i })
 
 # ---------- inundación ----------
 func comp_en(p: Vector3) -> int:
@@ -668,6 +882,7 @@ func _process(dt: float) -> void:
 	_sangre_trozos(dt)
 	_actualizar_eco(dt)
 	_fuegos(dt)
+	_mover_puertas(dt)
 	if _autoridad():
 		for c in comp:
 			var maximo: float = minf(CALADO - c["mn"].y - 0.1, c["mx"].y - c["mn"].y - 0.2)
@@ -959,7 +1174,9 @@ func _pedir_estado() -> void:
 	_estado.rpc_id(multiplayer.get_remote_sender_id(), foto())
 
 func foto() -> Dictionary:
-	var e: = { "vg": [], "vr": [], "rr": [], "rv": { }, "c": [] }
+	var e: = { "vg": [], "vr": [], "rr": [], "rv": { }, "c": [], "pr": [] }
+	for ip in puertas.size():
+		if puertas[ip]["rota"]: e["pr"].append(ip)
 	for i in vidrios:
 		if vidrios[i]["roto"]: e["vr"].append(i)
 		elif vidrios[i]["golpes"] > 0: e["vg"].append(i)
@@ -982,6 +1199,7 @@ func _estado(e: Dictionary) -> void:
 			var n: = Vector3(1, 0, 0) if nodo.get_aabb().size.x < 0.1 else Vector3(0, 0, 1)
 			calca("grieta", c, n, 0.9)
 	for i in e["rr"]: romper_rompible(int(i), false)
+	for i in e.get("pr", []): romper_puerta(int(i), false)
 	for i in e["rv"]:
 		if rompibles.has(int(i)): rompibles[int(i)]["resto"] = float(e["rv"][i])
 	for k in mini(e["c"].size(), comp.size()):
@@ -1027,6 +1245,7 @@ func _evento(e: Dictionary) -> void:
 					for v in c["vias"]:
 						if v["id"] == q[0]: v["tam"] = q[1]; v["tablas"] = q[2]
 		"fuego": encender(e["p"], float(e["t"]), -1, str(e["id"]))
+		"pr": romper_puerta(int(e["i"]), false)
 		"sangre":
 			_sangre_local(e["p"], e["d"], e["f"])
 			if e["f"] and float(e.get("x", 0.0)) >= 60.0:

@@ -10,7 +10,7 @@ var mira_id: = -1
 var botones: = { }
 var _ultima: = { }
 var base: Control
-var autodisparo: = true
+var autodisparo: = false   # sacado a pedido: sin disparo automático
 var sens_tactil: = 1.0
 const SENS: = [0.6, 0.8, 1.0, 1.25, 1.5, 1.8]
 var _friccion: = 0.0          # ayuda de puntería: frena la mira sobre un enemigo
@@ -29,7 +29,7 @@ func _ready() -> void:
 	add_child(base)
 	var c: = ConfigFile.new()
 	if c.load("user://tactil.cfg") == OK:
-		autodisparo = c.get_value("t", "auto", true)
+		autodisparo = false
 		sens_tactil = float(c.get_value("t", "sens", 1.0))
 
 func _j() -> Jugador:
@@ -44,7 +44,9 @@ func _zonas() -> Dictionary:
 	var s: = base.get_viewport_rect().size
 	var r: = _r()
 	var m: = maxf(r * 0.55, 16.0)
-	var c: = Vector2(s.x - m, s.y - m)
+	# margen inferior más grande: en el celular apaisado la barra del navegador y el borde redondeado tapan
+	var mb: = maxf(r * 0.8, 22.0) + s.y * 0.05
+	var c: = Vector2(s.x - m - s.x * 0.015, s.y - mb)
 	var z: = {
 		"disparar": [c + Vector2(-3.4, -2.8) * r, r * 1.3],
 		"apuntar": [c + Vector2(-1.0, -5.0) * r, r * 0.85],
@@ -55,12 +57,11 @@ func _zonas() -> Dictionary:
 		"habil": [c + Vector2(-5.5, -5.1) * r, r * 0.58],
 		"accion": [c + Vector2(-8.0, -2.4) * r, r * 0.66],
 		"fuego2": [Vector2(m + r * 1.2, s.y * 0.38), r * 0.8],
-		"arma": [Vector2(s.x * 0.5, s.y - m - r * 0.45), r * 0.62],
+		"arma": [Vector2(s.x * 0.5, s.y - mb - r * 0.2), r * 0.62],
 		"menu": [Vector2(m + r * 0.55, m + r * 1.75), r * 0.5],
 		"clases": [Vector2(m + r * 1.85, m + r * 1.75), r * 0.5],
 		"tabla": [Vector2(s.x * 0.5 + r * 4.4, m + r * 0.55), r * 0.5],
-		"auto": [Vector2(s.x * 0.5 + r * 3.1, m + r * 0.55), r * 0.5],
-		"sens": [Vector2(s.x * 0.5 + r * 5.7, m + r * 0.55), r * 0.5],
+		"sens": [Vector2(s.x * 0.5 + r * 3.1, m + r * 0.55), r * 0.5],
 	}
 	var lugares: = [Vector2(-3.5, -5.2), Vector2(-1.9, -6.7), Vector2(-5.2, -6.8), Vector2(-3.6, -8.2)]
 	var j: = _j()
@@ -76,7 +77,11 @@ func _boton_en(p: Vector2) -> String:
 	var z: = _zonas()
 	for k in z:
 		var rr: float = z[k][1]
-		if k == "arma": rr *= 1.6
+		if k == "arma":
+			# las dos tarjetas de arma: tocar cualquiera cambia a la otra
+			var d: = p - (z[k][0] as Vector2)
+			if absf(d.x) < rr * 5.2 and absf(d.y) < rr * 1.25: return k
+			continue
 		if p.distance_to(z[k][0]) < rr * 1.12:
 			return k
 	return ""
@@ -96,7 +101,9 @@ func _input(e: InputEvent) -> void:
 				_apretar(b, true)
 			elif e.position.x < s.x * 0.45 and e.position.y > s.y * 0.22:
 				palanca_id = e.index
-				palanca_origen = e.position
+				# que el aro de la palanca quede siempre entero dentro de la pantalla
+				var rr: = _r()
+				palanca_origen = Vector2(clampf(e.position.x, rr * 1.4, s.x * 0.45), clampf(e.position.y, s.y * 0.22, s.y - rr * 1.5 - s.y * 0.04))
 				j.entrada_mover = Vector2.ZERO
 			else:
 				mira_id = e.index
@@ -194,7 +201,7 @@ func _guardar() -> void:
 func _physics_process(_dt: float) -> void:
 	var j: = _j()
 	if j == null or j.arma == null: return
-	_ayuda_punteria(j, _dt)
+	_friccion = 0.0   # sin ayuda de puntería
 	var quiere: = false
 	if autodisparo and j.vivo and not Armas.es_mano(j.arma.tipo):
 		var cam: = j.camara
@@ -301,20 +308,39 @@ func _icono(k: String, p: Vector2, r: float, jj: Jugador) -> void:
 				base.draw_circle(p + Vector2(-u * 0.8, yy * u * 1.4), 2.5, BLANCO)
 				base.draw_line(p + Vector2(-u * 0.45, yy * u * 1.4), p + Vector2(u, yy * u * 1.4), BLANCO, 2.0)
 		"clases": _texto(p, "CLASE", int(r * 0.34))
-		"auto": _texto(p, "AUTO", int(r * 0.36), Color(1, 0.85, 0.3) if autodisparo else Color(1, 1, 1, 0.5))
 		"sens": _texto(p, "×%s" % str(sens_tactil), int(r * 0.34))
 
 func _tarjeta_arma(p: Vector2, r: float, jj: Jugador) -> void:
-	var ancho: = r * 4.2
-	var rect: = Rect2(p - Vector2(ancho * 0.5, r * 0.62), Vector2(ancho, r * 1.24))
-	base.draw_rect(rect, Color(0.05, 0.08, 0.12, 0.55))
-	base.draw_rect(rect, Color(1, 1, 1, 0.4), false, 2.0)
+	# como en los shooters de celular: dos tarjetas, la de la mano resaltada y la otra para tocar y cambiar
 	if jj == null or jj.arma == null: return
-	var nombre: String = str(jj.arma.tipo).capitalize()
-	var tam: = int(clampf(r * 0.42, 11.0, 22.0))
-	_texto(p + Vector2(0, -r * 0.18), nombre.to_upper(), tam)
-	var mun: = "∞" if Armas.es_mano(jj.arma.tipo) else "%d / %d" % [jj.arma.cargador, jj.arma.reserva]
-	_texto(p + Vector2(0, r * 0.3), mun + "   ⇄", int(tam * 0.85), Color(1, 0.86, 0.4))
+	var armas_j: Array = jj.arma.armas
+	var ancho: = r * 4.6
+	var alto: = r * 1.5
+	var tam: = int(clampf(r * 0.4, 11.0, 22.0))
+	for idx in mini(2, armas_j.size()):
+		var nom: String = armas_j[idx]
+		var activa: bool = nom == jj.arma.tipo
+		var cx: = p.x + (-1.0 if idx == 0 else 1.0) * (ancho * 0.5 + r * 0.12)
+		var rect: = Rect2(Vector2(cx - ancho * 0.5, p.y - alto * 0.5), Vector2(ancho, alto))
+		base.draw_rect(rect, Color(0.05, 0.08, 0.12, 0.7 if activa else 0.45))
+		base.draw_rect(rect, Color(1, 0.86, 0.4, 0.95) if activa else Color(1, 1, 1, 0.4), false, 3.0 if activa else 2.0)
+		var titulo: String = str(Armas.d(nom).get("nombre", nom)).to_upper()
+		if titulo.length() > 16: titulo = titulo.substr(0, 16)
+		_texto(Vector2(cx, p.y - alto * 0.16), titulo, tam, Color(1, 1, 1, 1.0 if activa else 0.7))
+		if activa:
+			var mun: = "∞" if Armas.es_mano(nom) else "%d / %d" % [jj.arma.cargador, jj.arma.reserva]
+			_texto(Vector2(cx, p.y + alto * 0.24), mun, int(tam * 0.9), Color(1, 0.86, 0.4))
+		else:
+			_texto(Vector2(cx, p.y + alto * 0.24), "TOCÁ PARA CAMBIAR", int(tam * 0.7), Color(0.75, 0.9, 1.0))
+	if armas_j.size() >= 2:
+		# flechas de cambio dibujadas (la fuente no tiene el símbolo)
+		var c: = p
+		var w: = r * 0.32
+		base.draw_circle(c, r * 0.42, Color(0.05, 0.08, 0.12, 0.9))
+		base.draw_line(c + Vector2(-w, -w * 0.35), c + Vector2(w, -w * 0.35), Color.WHITE, 2.5)
+		base.draw_colored_polygon(PackedVector2Array([c + Vector2(w + 5, -w * 0.35), c + Vector2(w - 3, -w * 0.35 - 6), c + Vector2(w - 3, -w * 0.35 + 6)]), Color.WHITE)
+		base.draw_line(c + Vector2(w, w * 0.35), c + Vector2(-w, w * 0.35), Color.WHITE, 2.5)
+		base.draw_colored_polygon(PackedVector2Array([c + Vector2(-w - 5, w * 0.35), c + Vector2(-w + 3, w * 0.35 - 6), c + Vector2(-w + 3, w * 0.35 + 6)]), Color.WHITE)
 
 var _redibujar: = 0.0
 func _process(dt: float) -> void:
@@ -352,47 +378,3 @@ func _icono_granada(g: String, p: Vector2, r: float, n: int) -> void:
 	var q: = p + Vector2(r * 0.6, r * 0.7)
 	base.draw_circle(q, tam * 0.65, Color(0.05, 0.08, 0.12, 0.9))
 	_texto(q, txt, tam)
-
-
-# Ayuda de puntería al estilo de los shooters de celular: cerca de un enemigo visible la mira se frena
-# (fricción) y, si te movés o arrastrás, se corre un poco hacia él (imán). Solo en táctil.
-func _ayuda_punteria(j: Jugador, dt: float) -> void:
-	_friccion = 0.0
-	_arrastre_t = maxf(0.0, _arrastre_t - dt)
-	if not j.vivo: return
-	var pt: Partida = get_tree().current_scene.get("partida")
-	if pt == null: return
-	var cam: = j.camara
-	var o: = cam.global_position
-	var fr: = - cam.global_basis.z
-	var mejor: = -1
-	var mejor_ang: = 1e9
-	var mejor_p: = Vector3.ZERO
-	var espacio: = j.get_world_3d().direct_space_state
-	for c in pt.p:
-		if c == j.cid or not pt.p[c]["vivo"] or not pt.es_enemigo(j.cid, c): continue
-		var t: Vector3 = pt.pecho_de(c)
-		var d: = t - o
-		var dist: = d.length()
-		if dist > 60.0 or dist < 0.5: continue
-		var ang: = fr.angle_to(d)
-		var limite: = deg_to_rad(clampf(160.0 / dist, 2.5, 9.0))   # cono más ancho de cerca
-		if ang > limite or ang > mejor_ang: continue
-		var q: = PhysicsRayQueryParameters3D.create(o, t, 1)
-		if not espacio.intersect_ray(q).is_empty(): continue
-		mejor = c; mejor_ang = ang; mejor_p = t
-	_imantado = mejor
-	if mejor < 0: return
-	var dist2: = (mejor_p - o).length()
-	var limite2: = deg_to_rad(clampf(160.0 / dist2, 2.5, 9.0))
-	var cerca: = 1.0 - mejor_ang / limite2
-	_friccion = 0.25 + 0.35 * cerca
-	var moviendo: bool = j.entrada_mover.length() > 0.2 or _arrastre_t > 0.0
-	if not moviendo: return
-	# corrección suave en guiñada y cabeceo hacia el pecho
-	var local: = cam.global_basis.inverse() * (mejor_p - o)
-	var err_y: = atan2(-local.x, -local.z)
-	var err_x: = atan2(local.y, Vector2(local.x, local.z).length())
-	var fuerza: = 2.2 * dt * (0.5 + cerca)
-	j.mirar_y += clampf(err_y, -1.0, 1.0) * fuerza
-	j.mirar_x = clampf(j.mirar_x + clampf(err_x, -1.0, 1.0) * fuerza * 0.6, deg_to_rad(-88), deg_to_rad(88))
