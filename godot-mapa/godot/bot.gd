@@ -203,6 +203,12 @@ func _physics_process(dt: float) -> void:
 				partida.crear_paquete("botiquin" if clase == "medico" else "caja", global_position, cid)
 				_habilidad_t = Clases.dato(clase)["espera"] + randf_range(0.0, 10.0)
 	_granada_t -= dt
+	if granadas > 0 and _granada_t <= 0.0:
+		var grupo: = _grupo_enemigo()
+		if grupo != Vector3.INF and randf() < 0.6:
+			_tirar_granada(grupo)
+			if OS.get_cmdline_user_args().has("--depurar"): print("[bots] %s granada al grupo" % nombre)
+			_granada_t = randf_range(9.0, 16.0)
 	if granadas > 0 and _granada_t <= 0.0 and enemigo != -1 and _vio_en != Vector3.INF:
 		var dg: = global_position.distance_to(_vio_en)
 		if dg > 7.0 and dg < 24.0 and randf() < ( 0.22 if not _ve else 0.1):
@@ -245,7 +251,24 @@ func _physics_process(dt: float) -> void:
 		elif Armas.d(arma).get("telescopica", false):
 			deseo = Vector3.ZERO
 			soldado.agachado = dist_e > 15.0
+		# a cubierto: recargando o con poca vida, busca algo que lo tape del enemigo
+		if not cuerpo_a_cuerpo:
+			var vq: float = float(partida.p[cid]["vida"]) / maxf(1.0, float(partida.p[cid].get("vida_max", 100.0)))
+			if _recarga > 0.0 or vq < 0.45:
+				var cub: = _cobertura(t, dt)
+				if cub != Vector3.INF:
+					if agente.target_position.distance_to(cub) > 0.5: agente.target_position = cub
+					if global_position.distance_to(cub) > 0.6 and not agente.is_navigation_finished():
+						deseo = agente.get_next_path_position() - global_position
+						rapido = true
+						soldado.agachado = false
+					else:
+						deseo = Vector3.ZERO
+						soldado.agachado = true
+			else:
+				_cub = Vector3.INF
 	else:
+		_cub = Vector3.INF
 		soldado.agachado = false
 		var destino: = objetivo
 		if enemigo != -1 and _vio_en != Vector3.INF:
@@ -357,6 +380,49 @@ func _percibir() -> void:
 		if mejor != enemigo or not veia:
 			_reaccion = randf_range(0.35, 0.75) * dif["reaccion"]
 		enemigo = mejor
+var _cub: = Vector3.INF
+var _cub_t: = 0.0
+func _cobertura(t: Vector3, dt: float) -> Vector3:
+	_cub_t -= dt
+	if _cub != Vector3.INF and _cub_t > 0.0: return _cub
+	_cub_t = 1.2
+	var mapa: = get_world_3d().navigation_map
+	var esp: = get_world_3d().direct_space_state
+	var mejor: = Vector3.INF
+	var mejor_d: = 1e9
+	for i in 14:
+		var a: = TAU * i / 14.0 + randf() * 0.3
+		var r: = randf_range(2.5, 7.5)
+		var q: = NavigationServer3D.map_get_closest_point(mapa, global_position + Vector3(cos(a), 0, sin(a)) * r)
+		if absf(q.y - global_position.y) > 1.0: continue
+		if q.distance_to(t) < global_position.distance_to(t) - 2.0: continue   # no ir hacia el enemigo
+		var h: = esp.intersect_ray(PhysicsRayQueryParameters3D.create(t, q + Vector3(0, 1.0, 0), 1))
+		if h.is_empty(): continue
+		var d: = q.distance_to(global_position)
+		if d < mejor_d: mejor_d = d; mejor = q
+	_cub = mejor
+	if OS.get_cmdline_user_args().has("--depurar") and mejor != Vector3.INF: print("[bots] %s se cubre a %.1f m" % [nombre, mejor_d])
+	return _cub
+
+# granada al grupo: si hay dos o más enemigos juntos a la vista, apunta al medio
+func _grupo_enemigo() -> Vector3:
+	var vistos: Array = []
+	var esp: = get_world_3d().direct_space_state
+	for c in partida.p:
+		if not partida.p[c]["vivo"] or not partida.es_enemigo(cid, c): continue
+		var e: Vector3 = partida.pecho_de(c)
+		var d: = e.distance_to(ojos())
+		if d < 8.0 or d > 26.0: continue
+		if not esp.intersect_ray(PhysicsRayQueryParameters3D.create(ojos(), e, 1)).is_empty(): continue
+		vistos.append(e)
+	for a in vistos:
+		var cerca: Array = vistos.filter(func(b): return (b as Vector3).distance_to(a) < 4.5)
+		if cerca.size() >= 2:
+			var m: = Vector3.ZERO
+			for b in cerca: m += b
+			return m / cerca.size()
+	return Vector3.INF
+
 func _tirar_granada(destino: Vector3) -> void:
 	var tipo: = "frag"
 	for g in["frag", "semtex", "concusion", "flash"]:

@@ -39,7 +39,7 @@ anterior con el `PCKPacker` de Godot 4.8 (`empaquetar.gd`, lista de archivos en 
 | `scripts/hud.gd` | pulso en el minimapa de quien dispara |
 | `assets/sonidos_extra/*.wav` | sonidos sintetizados (`sonidos_extra/generar.py`), se cargan con `AudioStreamWAV.load_from_file` |
 | `scripts/arma.gd` | granada: se mantiene G (o el botón de granada) para ver la trayectoria punteada, el punto de caída y el radio de la explosión, y se suelta para tirar; los tiros del jugador avisan a `dano.gd` (marcas, roturas, vías y sangre) |
-| `scripts/bot.gd`, `scripts/jugador.gd` | reaparición segura (si el punto queda a la vista de un enemigo a menos de 45 m o en un compartimento inundado, `dano.gd` busca otro); protección al reaparecer; el jugador trepa una escala solo si la mira de frente (pasar al lado ya no te sube); chocan también con la capa 8 (barandas: frenan al cuerpo, las balas pasan entre los barrotes); el jugador nada y puede trabar la carrera |
+| `scripts/bot.gd`, `scripts/jugador.gd` | los bots se cubren al recargar o con poca vida (buscan un punto cercano que los tape del enemigo y se agachan) y tiran granadas al medio de grupos de enemigos; reaparición segura (si el punto queda a la vista de un enemigo a menos de 45 m o en un compartimento inundado, `dano.gd` busca otro); protección al reaparecer; el jugador trepa una escala solo si la mira de frente (pasar al lado ya no te sube); chocan también con la capa 8 (barandas: frenan al cuerpo, las balas pasan entre los barrotes); el jugador nada y puede trabar la carrera |
 | `data/colisiones.json` | el del mapa nuevo (mismo formato de siempre + `walls_rot`) |
 | se sacan | `data/paredes.res`, `data/navegacion.res` y el `buque.glb` viejo |
 
