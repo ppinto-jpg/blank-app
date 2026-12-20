@@ -38,7 +38,7 @@ var _trozos: Array = []
 const DESMEMBRAR: = preload("res://scripts/desmembrar.gd")
 
 func _sonidos() -> void:
-	for n in ["vidrio_1", "vidrio_2", "vidrio_3", "grieta", "chorro", "casco", "madera", "martillo", "bomba"]:
+	for n in ["vidrio_1", "vidrio_2", "vidrio_3", "grieta", "chorro", "casco", "madera", "martillo", "bomba", "latido"]:
 		var st: = AudioStreamWAV.load_from_file("res://assets/sonidos_extra/%s.wav" % n)
 		if st == null: continue
 		if n == "chorro" or n == "bomba":
@@ -341,6 +341,15 @@ func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool) -> v
 			var r: = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * tam * 0.6
 			var p2: Vector3 = h.position + r - h.normal * r.dot(h.normal)
 			calca("chapa", p2, h.normal, 0.06)
+	# cerca de la explosión: oídos tapados y pitido
+	var yo: Node3D = principal.get("jugador")
+	if yo and yo.get("vivo"):
+		var dj: = yo.global_position.distance_to(pos)
+		if dj < radio * 1.4:
+			var k: = 1.0 - dj / (radio * 1.4)
+			Sonido.ensordecer(0.5 + 2.5 * k)
+			if k > 0.35: Sonido.oido("pitido", -22.0 + 12.0 * k, 1.0)
+			if yo.has_method("sacudir"): yo.sacudir(clampf(k * 1.2, 0.0, 1.0))
 	_parts("chispa", pos, Vector3.UP, 18, 7.0, 0.03, 0.6)
 	_parts("polvo", pos, Vector3.UP, 14, 3.0, 0.12, 1.3)
 	if not autoritativa: return

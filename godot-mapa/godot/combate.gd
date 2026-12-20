@@ -18,6 +18,8 @@ var _multi: = 0
 var _ver_t: = 0.0
 var direccion: Control
 var muerte_lbl: Label
+var herida: TextureRect
+var _latido_t: = 0.0
 var muerte_det: Label
 var _matador: Node3D = null
 var _muerte_t: = 0.0
@@ -34,6 +36,23 @@ func _ready() -> void:
 	bajo_agua.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bajo_agua.visible = false
 	add_child(bajo_agua)
+	# borde rojo que late cuando te queda poca vida
+	herida = TextureRect.new()
+	var gt: = GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
+	var gr: = Gradient.new()
+	gr.set_color(0, Color(0.6, 0, 0, 0.0)); gr.set_color(1, Color(0.6, 0.0, 0.0, 0.95))
+	gr.add_point(0.42, Color(0.6, 0, 0, 0.0))
+	gt.gradient = gr
+	gt.width = 256; gt.height = 256
+	herida.texture = gt
+	herida.stretch_mode = TextureRect.STRETCH_SCALE
+	herida.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	herida.set_anchors_preset(Control.PRESET_FULL_RECT)
+	herida.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	herida.modulate.a = 0.0
+	add_child(herida)
 	direccion = Control.new()
 	direccion.set_anchors_preset(Control.PRESET_FULL_RECT)
 	direccion.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -260,6 +279,7 @@ func _process(dt: float) -> void:
 	var jj: Node = principal.get("jugador")
 	prot_lbl.visible = jj != null and jj.has_meta("prot") and jj.get("vivo")
 	if muerte_lbl.visible and jj and jj.get("vivo"): _al_reaparecer_ocultar()
+	_vida_baja(jj, dt)
 	if _marca_t > 0.0:
 		_marca_t -= dt
 		marca.queue_redraw()
@@ -270,3 +290,22 @@ func _process(dt: float) -> void:
 		bajo_agua.visible = dn.bajo_agua
 		aire.visible = dn.bajo_agua or dn.aire < 13.9
 		aire.value = dn.aire
+
+
+func _vida_baja(jj: Node, dt: float) -> void:
+	var pt: Partida = principal.get("partida")
+	var f: = 0.0
+	if jj and jj.get("vivo") and pt and pt.p.has(jj.get("cid")):
+		var v: Dictionary = pt.p[jj.get("cid")]
+		var q: float = float(v["vida"]) / maxf(1.0, float(v.get("vida_max", 100.0)))
+		if q < 0.5: f = 1.0 - q / 0.5
+	if f <= 0.0:
+		herida.modulate.a = move_toward(herida.modulate.a, 0.0, dt * 2.0)
+		return
+	_latido_t -= dt
+	var periodo: = lerpf(1.1, 0.55, f)
+	if _latido_t <= 0.0:
+		_latido_t = periodo
+		Sonido.oido("latido", -16.0 + 8.0 * f, 1.0)
+	var pulso: = 0.5 + 0.5 * cos(_latido_t / periodo * TAU)
+	herida.modulate.a = f * (0.4 + 0.3 * pulso)

@@ -429,6 +429,21 @@ func _pose_de_prueba() -> void:
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
 		get_tree().quit()
 		return
+	if params.has("probarvida"):
+		while partida == null: await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(3.0).timeout
+		jugador.desproteger()
+		partida.p[jugador.cid]["vida"] = 18.0
+		get_node("Dano").explosion(jugador.global_position + Vector3(2.5, 0.3, 0), 7.0, 125.0, false)
+		await get_tree().create_timer(1.2).timeout
+		var cbv: Node = get_children().filter(func(n): return n is CanvasLayer and n.get_script() and str(n.get_script().resource_path).ends_with("combate.gd"))[0]
+		print("[vida] borde=%.2f sordo=%.2f" % [cbv.herida.modulate.a, Sonido._sordo])
+		if not params.has("ver"): get_tree().quit()
+		jugador.mirar_y += PI
+		while params.has("ver"):
+			partida.p[jugador.cid]["vida"] = 15.0
+			await get_tree().physics_frame
+		return
 	if params.has("probarmuerte"):
 		while partida == null: await get_tree().create_timer(0.2).timeout
 		var pm: Partida = partida
