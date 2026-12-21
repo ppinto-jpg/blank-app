@@ -106,6 +106,10 @@ func morir() -> void:
 	vivo = false
 	_muerto_t = 0.0
 	arma.visible = false
+	arma.set_meta("disparo_tactil", false)
+	arma.set_meta("apuntar_tactil", false)
+	arma.preparando = ""
+	arma._rafaga = 0
 	velocity = Vector3.ZERO
 var golpes: Array = []   # [desde, momento] para la marca de dirección del daño
 func desproteger(n: Node = self) -> void:

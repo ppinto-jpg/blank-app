@@ -62,3 +62,10 @@ queden con malla). Necesitan `src/mundo.js` del juego Babylon y `@recast-navigat
 - **`arma.gd`**: las balas atraviesan tabiques finos, puertas de madera y muebles (con 55 % del daño en cada pasada).
 - **`bot.gd`**: los tiros errados de los bots también rompen vidrios, muebles y puertas.
 - **`index.html`**: avisa a Godot cuando cambia el alto visible del navegador en el celular.
+
+## Granadas, cámara de la baja, armas del piso y cofa (21/12)
+
+- **`scripts/clases.gd`** (nuevo en el parche): todas las clases llevan al menos 3 granadas letales (frag o semtex), además de las tácticas.
+- **`arma.gd` / `jugador.gd`**: caído (y durante la cámara que gira hacia el que te bajó) no se dispara, aunque quede apretado el botón táctil.
+- **`dano.gd`**: al caer un soldado su arma queda en el piso, girando y con el nombre; con E se levanta y se cambia por la que tenés en la mano (la tuya queda en el piso); si ya tenés esa arma, te llevás la munición. Se sincroniza en red.
+- **Generador**: la cofa de proa tiene boca de lobo para subir por la escala; las sillas del puente ya no tapan la llegada de la escalera interior. Recorridos verificados: se llega a las cinco bodegas, a todos los camarotes, al puente y a la cofa.

@@ -36,6 +36,8 @@ var _eco_t: = 0.0
 var _eco_meta: = 0.0
 var _luz: OmniLight3D           # luz de relleno que acompaña al jugador en espacios cerrados
 var _luz_meta: = 0.0
+var armas_suelo: Array = []     # {id, tipo, mun, nodo, t}
+var _sig_suelo: = 0
 var puertas: Array = []         # {piv, hoja, forma, eje, c, ang, meta, vida, rota, madera}
 var _puertas_t: = 0.0
 var _golpes_pared: Array = []   # puntos recientes de impacto para abollar o agujerear
@@ -808,6 +810,103 @@ func romper_puerta(i: int, avisar: bool) -> void:
 		_trozos.append({ "n": rb, "t": 20.0, "g": 99.0, "charco": true })
 	if avisar: _difundir({ "e": "pr", "i": i })
 
+# ---------- armas en el piso ----------
+func _soltar_arma_de(victima: String) -> void:
+	var pt: Partida = principal.get("partida")
+	if pt == null: return
+	for c in pt.p:
+		if pt.p[c]["nombre"] != victima: continue
+		var n: Node3D = pt.p[c]["nodo"]
+		if not is_instance_valid(n): return
+		var tipo: = ""
+		var mun: Array = []
+		if n is Jugador and (n as Jugador).arma:
+			var ar = (n as Jugador).arma
+			tipo = ar.tipo; mun = [int(ar.cargador), int(ar.reserva)]
+		elif n.get("arma") is String:
+			tipo = n.get("arma")
+		if tipo == "" or not Armas.D.has(tipo) or Armas.es_mano(tipo) or tipo == "escudo": return
+		if mun.is_empty():
+			var d: = Armas.d(tipo)
+			mun = [int(d["cargador"]), int(int(d["reserva"]) * 0.5)]
+		_sig_suelo += 1
+		_crear_arma_suelo("%s-%d" % [victima, _sig_suelo], tipo, mun, n.global_position)
+		return
+
+func _crear_arma_suelo(id: String, tipo: String, mun: Array, p: Vector3) -> void:
+	var h: = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 3.0, 1))
+	var base: Vector3 = (h.position as Vector3) if not h.is_empty() else p
+	var raiz: = Node3D.new()
+	add_child(raiz)
+	raiz.global_position = base + Vector3(0, 0.22, 0)
+	var mo: = StandardMaterial3D.new(); mo.albedo_color = Color(0.12, 0.13, 0.14); mo.metallic = 0.5; mo.roughness = 0.5
+	var mm: = StandardMaterial3D.new(); mm.albedo_color = Color(0.32, 0.24, 0.16); mm.roughness = 0.8
+	var largo: = 0.75 if not (tipo in ["pistola", "revolver"]) else 0.3
+	for q in [[Vector3(largo, 0.09, 0.06), Vector3(0, 0, 0), mo], [Vector3(largo * 0.45, 0.025, 0.025), Vector3(largo * 0.62, 0.02, 0), mo], [Vector3(0.06, 0.16, 0.05), Vector3(-largo * 0.05, -0.11, 0), mo], [Vector3(0.2, 0.11, 0.05), Vector3(-largo * 0.55, -0.02, 0), mm]]:
+		var mi: = MeshInstance3D.new()
+		var bm: = BoxMesh.new(); bm.size = q[0]
+		mi.mesh = bm; mi.material_override = q[2]; mi.position = q[1]
+		raiz.add_child(mi)
+	var et: = Label3D.new()
+	et.text = str(Armas.d(tipo).get("nombre", tipo))
+	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	et.no_depth_test = false
+	et.pixel_size = 0.004
+	et.font_size = 40
+	et.outline_size = 8
+	et.modulate = Color(1, 0.86, 0.4)
+	et.position = Vector3(0, 0.45, 0)
+	raiz.add_child(et)
+	armas_suelo.append({ "id": id, "tipo": tipo, "mun": mun, "nodo": raiz, "et": et, "t": 45.0 })
+	while armas_suelo.size() > 14: _quitar_arma_suelo(0)
+
+func _quitar_arma_suelo(k: int) -> void:
+	var su: Dictionary = armas_suelo[k]
+	if is_instance_valid(su["nodo"]): su["nodo"].queue_free()
+	armas_suelo.remove_at(k)
+
+func _armas_suelo(dt: float) -> void:
+	var yo: Node3D = principal.get("jugador")
+	var tt: = Time.get_ticks_msec() / 1000.0
+	for k in range(armas_suelo.size() - 1, -1, -1):
+		var su: Dictionary = armas_suelo[k]
+		su["t"] -= dt
+		if su["t"] <= 0.0: _quitar_arma_suelo(k); continue
+		var n: Node3D = su["nodo"]
+		n.rotation.y += dt * 1.4
+		(su["et"] as Label3D).visible = yo != null and yo.global_position.distance_to(n.global_position) < 9.0
+
+func _recoger(j: Jugador, k: int) -> void:
+	var su: Dictionary = armas_suelo[k]
+	var ar = j.arma
+	var nuevo: String = su["tipo"]
+	var mun: Array = su["mun"]
+	if nuevo in ar.armas:
+		# misma arma: suma la munición
+		var m: Array = ar.municion.get(nuevo, [0, 0])
+		if ar.tipo == nuevo: ar.reserva = int(ar.reserva) + int(mun[0]) + int(mun[1])
+		else: ar.municion[nuevo] = [int(m[0]), int(m[1]) + int(mun[0]) + int(mun[1])]
+	else:
+		var viejo: String = ar.tipo
+		var idx: int = ar.armas.find(viejo)
+		if idx < 0: idx = 0
+		if not Armas.es_mano(viejo):
+			_sig_suelo += 1
+			var idv: = "%s-%d" % [str(j.cid), _sig_suelo]
+			var mv: = [int(ar.cargador), int(ar.reserva)]
+			_crear_arma_suelo(idv, viejo, mv, j.global_position + (-j.global_basis.z) * 0.6)
+			_difundir({ "e": "suelta", "id": idv, "tipo": viejo, "mun": mv, "p": j.global_position + (-j.global_basis.z) * 0.6 })
+		ar.municion.erase(viejo)
+		ar.armas[idx] = nuevo
+		ar.municion[nuevo] = [int(mun[0]), int(mun[1])]
+		ar.tipo = nuevo
+		ar.cargador = int(mun[0]); ar.reserva = int(mun[1])
+		ar.recargando = 0.0
+		ar._aplicar_modelo()
+	Sonido.reproducir("recarga", j.global_position, -6.0, 1.2)
+	_difundir({ "e": "recogida", "id": su["id"] })
+	_quitar_arma_suelo(k)
+
 # ---------- inundación ----------
 func comp_en(p: Vector3) -> int:
 	for i in comp.size():
@@ -883,6 +982,7 @@ func _process(dt: float) -> void:
 	_actualizar_eco(dt)
 	_fuegos(dt)
 	_mover_puertas(dt)
+	_armas_suelo(dt)
 	if _autoridad():
 		for c in comp:
 			var maximo: float = minf(CALADO - c["mn"].y - 0.1, c["mx"].y - c["mn"].y - 0.2)
@@ -1007,6 +1107,19 @@ func _jugador(dt: float) -> void:
 	var sube: = e and not _e_antes
 	_e_antes = e
 	var p: = j.global_position
+	# arma de un caído: E para levantarla (se cambia por la que tenés en la mano)
+	var cerca_i: = -1
+	var cerca_d: = 1.6
+	for k in armas_suelo.size():
+		var dq: = (armas_suelo[k]["nodo"] as Node3D).global_position.distance_to(p + Vector3(0, 0.3, 0))
+		if dq < cerca_d: cerca_d = dq; cerca_i = k
+	if cerca_i >= 0:
+		var su: Dictionary = armas_suelo[cerca_i]
+		var nom_n: String = str(Armas.d(su["tipo"]).get("nombre", su["tipo"]))
+		if su["tipo"] in j.arma.armas: ayuda = "E: levantar %s (te llevás su munición)" % nom_n
+		else: ayuda = "E: levantar %s (dejás %s)" % [nom_n, str(Armas.d(j.arma.tipo).get("nombre", j.arma.tipo))]
+		if sube: _recoger(j, cerca_i)
+		return
 	for ic in comp.size():
 		var c: Dictionary = comp[ic]
 		if p.distance_to(c["bomba"]) < 1.8:
@@ -1246,6 +1359,10 @@ func _evento(e: Dictionary) -> void:
 						if v["id"] == q[0]: v["tam"] = q[1]; v["tablas"] = q[2]
 		"fuego": encender(e["p"], float(e["t"]), -1, str(e["id"]))
 		"pr": romper_puerta(int(e["i"]), false)
+		"suelta": _crear_arma_suelo(str(e["id"]), str(e["tipo"]), e["mun"], e["p"])
+		"recogida":
+			for k in armas_suelo.size():
+				if armas_suelo[k]["id"] == str(e["id"]): _quitar_arma_suelo(k); break
 		"sangre":
 			_sangre_local(e["p"], e["d"], e["f"])
 			if e["f"] and float(e.get("x", 0.0)) >= 60.0:
@@ -1267,6 +1384,7 @@ func _sangre_local(p: Vector3, dir: Vector3, fuerte: bool) -> void:
 
 func _al_baja(_asesino: String, victima: String, cabeza: bool, _ca: Color, _cv: Color) -> void:
 	_desmembrar(victima, cabeza)
+	_soltar_arma_de(victima)
 	var pt: Partida = principal.get("partida")
 	if pt == null: return
 	for c in pt.p:

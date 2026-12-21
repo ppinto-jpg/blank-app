@@ -365,7 +365,7 @@ func _pose_de_prueba() -> void:
 		get_tree().quit()
 		return
 	if params.has("camino"):
-		await get_tree().create_timer(1.5).timeout
+		await _esperar_nav()
 		var c2: = (params["camino"] as String).split(";")
 		var a1: = c2[0].split(","); var b1: = c2[1].split(",")
 		var mp: = get_world_3d().navigation_map
@@ -428,6 +428,45 @@ func _pose_de_prueba() -> void:
 				jugador.aparecer(meta + Vector3(0, 0.1, 0))
 				await get_tree().create_timer(0.2).timeout
 		print("[explorar] %d llegadas, %d trabados" % [n_ok, fallas.size()])
+		get_tree().quit()
+		return
+	if params.has("probarlevantar"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		var pl: Partida = partida
+		var bl: Bot = null
+		for k in 60:
+			for c in pl.p:
+				if pl.p[c]["nodo"] is Bot and pl.p[c]["vivo"]: bl = pl.p[c]["nodo"]
+			if bl: break
+			await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(2.5).timeout
+		var dl: Node = get_node("Dano")
+		bl.set_physics_process(false)
+		bl.global_position = Vector3(-30, 11.9, 8.6)
+		bl.arma = "escopeta"
+		jugador.aparecer(Vector3(-33, 11.9, 8.6))
+		jugador.desproteger()
+		await get_tree().create_timer(0.3).timeout
+		pl.danar(bl.cid, 999.0, jugador.cid, bl.global_position + Vector3(0, 1.2, 0), false)
+		await get_tree().create_timer(0.3).timeout
+		print("[levantar] en el piso: ", dl.armas_suelo.map(func(x): return x["tipo"]), " · yo tengo ", jugador.arma.armas, " en mano ", jugador.arma.tipo)
+		jugador.aparecer(Vector3(-30, 11.9, 8.6))
+		await get_tree().create_timer(0.5).timeout
+		print("[levantar] ayuda: '%s'" % dl.ayuda)
+		jugador.tactil_accion = true
+		await get_tree().create_timer(0.2).timeout
+		jugador.tactil_accion = false
+		await get_tree().create_timer(0.3).timeout
+		print("[levantar] después: ", jugador.arma.armas, " en mano ", jugador.arma.tipo, " %d/%d" % [jugador.arma.cargador, jugador.arma.reserva], " · en el piso: ", dl.armas_suelo.map(func(x): return x["tipo"]))
+		get_tree().quit()
+		return
+	if params.has("granadasclases"):
+		await get_tree().create_timer(1.0).timeout
+		var sin: Array = []
+		for k in Clases.DATOS:
+			var g: Dictionary = Clases.dato(k)["granadas"]
+			if int(g.get("frag", 0)) + int(g.get("semtex", 0)) < 3: sin.append(k)
+		print("[granadas] clases sin 3 letales: ", sin, " · jugador: ", jugador.arma.granadas)
 		get_tree().quit()
 		return
 	if params.has("navcerca"):
@@ -556,8 +595,14 @@ func _pose_de_prueba() -> void:
 		jugador.aparecer(Vector3(-44, 11.9, 8.2))
 		jugador.desproteger()
 		await get_tree().create_timer(0.3).timeout
+		jugador.arma.set_meta("disparo_tactil", true)
+		await get_tree().create_timer(0.3).timeout
 		pm.danar(jugador.cid, 500.0, bm.cid, jugador.global_position + Vector3(0, 1.6, 0), true)
-		await get_tree().create_timer(2.0).timeout
+		var tiros0: int = jugador.arma.disparos_hechos
+		for kk in 20:
+			jugador.arma.set_meta("disparo_tactil", true)
+			await get_tree().create_timer(0.1).timeout
+		print("[muerte] tiros mientras estaba caído: %d, vida del matador %.0f" % [jugador.arma.disparos_hechos - tiros0, pm.p[bm.cid]["vida"]])
 		var cbm: Node = get_children().filter(func(n): return n is CanvasLayer and n.get_script() and str(n.get_script().resource_path).ends_with("combate.gd"))[0]
 		var dm: Vector3 = bm.global_position + Vector3(0, 1.3, 0) - jugador.camara.global_position
 		print("[muerte] '%s' | '%s' | error cámara %.1f°" % [cbm.muerte_lbl.text, cbm.muerte_det.text, rad_to_deg((-jugador.camara.global_basis.z).angle_to(dm))])

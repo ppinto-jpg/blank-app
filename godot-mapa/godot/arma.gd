@@ -416,7 +416,8 @@ func _process(dt: float) -> void:
 	soporte.global_transform = tr
 	if brazos.hoja: brazos.hoja.scale.x = 1.0 + sin(t * 40.0) * 0.08
 	var gatillo: = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and jugador.vivo
-	gatillo = ( gatillo or(get_meta("disparo_tactil", false) as bool)) and not jugador.aturdido()
+	# caído (y durante la cámara de la baja) no se dispara, ni con el botón táctil apretado
+	gatillo = ( gatillo or(get_meta("disparo_tactil", false) as bool)) and not jugador.aturdido() and jugador.vivo
 	var semi_ok: bool = d["auto"] or not _gatillo_antes
 	_gatillo_antes = gatillo
 	if jugador.vivo:
@@ -427,7 +428,9 @@ func _process(dt: float) -> void:
 		elif not g_ahora and _g_antes: soltar_granada()
 		_g_antes = g_ahora
 		if Input.is_physical_key_pressed(KEY_V) or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE): golpear()
-	if mano:
+	if not jugador.vivo:
+		_rafaga = 0
+	elif mano:
 		if gatillo and(semi_ok or esp == "guantes" or esp == "sable") and espera <= 0.0 and _cambio <= 0.0 and not bloqueando:
 			_golpe_mano()
 	else:
@@ -543,6 +546,7 @@ func recargar() -> void:
 	recargando = _recarga_total
 	Sonido.reproducir("recarga", global_position, -4.0, 0.7 if tipo in["bayoneta", "tommy"] else 1.0)
 func _disparar() -> void:
+	if not jugador.vivo: return
 	if jugador and jugador.has_method("desproteger"): jugador.desproteger()
 	var dwp: = dw()
 	espera = cadencia

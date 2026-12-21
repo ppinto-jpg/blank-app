@@ -648,9 +648,14 @@ const G1 = grua(37.4, -5.4), G2 = grua(94.1, 5.4);
   // equipos de proa: molinetes, bitas, mástil con cofa
   for (const s of [-1, 1]) { caja([127.0, D.castillo, s * 2.0 - 1.0], [129.4, D.castillo + 1.4, s * 2.0 + 1.0], C.verde, { k: 'maquina' }); caja([124.5, D.castillo, s * 4.6 - 0.4], [125.3, D.castillo + 0.7, s * 4.6 + 0.4], C.oscuro, { k: 'maquina' }); }
   caja([125.6, D.castillo, -0.35], [126.3, D.castillo + 8.0, 0.35], C.casa, { k: 'mastil' });
-  caja([124.9, D.castillo + 8.0, -1.0], [127.0, D.castillo + 8.15, 1.0], C.casa, { k: 'piso' });
-  baranda('x', -1.0, 124.9, 127.0, D.castillo + 8.15); baranda('x', 1.0, 124.9, 127.0, D.castillo + 8.15); baranda('z', 124.9, -1.0, 1.0, D.castillo + 8.15); baranda('z', 127.0, -1.0, 1.0, D.castillo + 8.15);
-  escala(125.5, 0, D.castillo, D.castillo + 8.15, -1, 0, 'Cofa', { salida: [126.0, D.castillo + 8.15, 0.5] });
+  // cofa: plataforma con boca de lobo (agujero) por donde pasa el que sube la escala
+  const yc = D.castillo + 8.0;
+  caja([124.3, yc, 0.5], [127.0, yc + 0.15, 1.1], C.casa, { k: 'piso' });
+  caja([124.3, yc, -1.1], [127.0, yc + 0.15, -0.5], C.casa, { k: 'piso' });
+  caja([125.6, yc, -0.5], [127.0, yc + 0.15, 0.5], C.casa, { k: 'piso' });
+  caja([124.3, yc, -0.5], [124.6, yc + 0.15, 0.5], C.casa, { k: 'piso' });
+  baranda('x', -1.1, 124.3, 127.0, yc + 0.15); baranda('x', 1.1, 124.3, 127.0, yc + 0.15); baranda('z', 124.3, -1.1, 1.1, yc + 0.15); baranda('z', 127.0, -1.1, 1.1, yc + 0.15);
+  escala(125.5, 0, D.castillo, yc + 0.15, -1, 0, 'Cofa', { salida: [125.1, yc + 0.15, 0.85] });
   // estantes del pañol
   for (const s of [-1, 1]) caja([125.0, D.ppal, s * 5.0 - 0.4], [128.5, D.ppal + 2.0, s * 5.0 + 0.4], C.mueble, { k: 'mueble' });
 }
@@ -787,7 +792,7 @@ baranda('z', 1.08, -6.6, 6.6, D.naveg); baranda('z', 13.92, -6.6, 6.6, D.naveg);
   caja([10.8, y, -3.4], [12.9, y + 1.1, 3.4], C.consola, { k: 'mueble' });       // consola
   caja([11.6, y, -0.4], [12.2, y + 1.3, 0.4], C.oscuro, { k: 'mueble' });        // timón
   caja([5.0, y, 3.6], [7.0, y + 0.95, 5.2], C.mueble, { k: 'mueble' });          // mesa de cartas
-  for (const zc of [-2.0, 1.6]) globalThis.ROMP([10.0, y, zc], [10.55, y + 1.05, zc + 0.55], C.sillon, 'madera', 30);   // sillas del puente
+  for (const zc of [-2.9, -1.4]) globalThis.ROMP([10.1, y, zc], [10.6, y + 1.05, zc + 0.5], C.sillon, 'madera', 30);   // sillas del puente (lejos de la llegada de la escalera)
   for (let x = 5; x < 13; x += 3) cajaVis([x - 0.4, y + h - 0.05, -0.25], [x + 0.4, y + h, 0.25], C.lampara, { luz: 2.0, caras: 'y' });
   // techo del puente con mástil y escala
   caja([8.6, D.techo, -0.4], [9.4, D.techo + 6.0, 0.4], C.casa, { k: 'mastil' });
@@ -843,7 +848,7 @@ const datos = {
   ],
   lados: { puente: [SX(-3), SX(30)], proa: [SX(85), SX(138)], bombaAtaca: [SX(80), SX(138)], bombaDefiende: [SX(-3), SX(55)] },
   posts: [
-    { n: 'Cofa del mástil', p: P(126.0, D.castillo + 8.15, 0.5) },
+    { n: 'Cofa del mástil', p: P(125.1, D.castillo + 8.15, 0.85) },
     { n: 'Grúa 1', p: P(37.4, D.ppal + 6.0, -5.0) }, { n: 'Grúa 2', p: P(94.1, D.ppal + 6.0, 5.8) },
     { n: 'Techo del puente', p: P(9.0, D.techo, 3.0) },
   ],
