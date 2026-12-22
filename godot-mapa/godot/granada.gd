@@ -79,100 +79,125 @@ func explotar() -> void:
 			Granada.onda(get_tree().current_scene, pos)
 			if partida: partida.concusion(pos, atacante, autoritativa)
 		_:
-			Granada.efecto(get_tree().current_scene, pos)
+			Granada.efecto(get_tree().current_scene, pos, tipo)
 			var dn: Node = get_tree().current_scene.get_node_or_null("Dano")
-			if dn: dn.explosion(pos, 6.0 if tipo == "semtex" else RADIO, 140.0 if tipo == "semtex" else DANO, autoritativa, atacante)
+			if dn: dn.explosion(pos, 6.0 if tipo == "semtex" else RADIO, 140.0 if tipo == "semtex" else DANO, autoritativa, atacante, 2.9 if tipo == "semtex" else 2.4)
 			if autoritativa and partida: partida.explosion(pos, atacante, 6.0 if tipo == "semtex" else RADIO, 140.0 if tipo == "semtex" else DANO)
 	queue_free()
-static func efecto(escena: Node, pos: Vector3) -> void:
+static func _mat_fx(col: Color, suma: bool, particula: = true) -> StandardMaterial3D:
+	var m: = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if suma: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES if particula else BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.albedo_texture = _textura_humo()
+	return m
+static func _chorro(raiz: Node3D, cant: int, vida: float, vmin: float, vmax: float, grav: float, malla: Mesh, colores: Array, esc: Vector2, crece: Vector2, abre: = 180.0, explosivo: = 1.0) -> CPUParticles3D:
+	var c: = CPUParticles3D.new()
+	c.amount = maxi(4, cant)
+	c.lifetime = vida
+	c.one_shot = true
+	c.explosiveness = explosivo
+	c.direction = Vector3.UP
+	c.spread = abre
+	c.initial_velocity_min = vmin
+	c.initial_velocity_max = vmax
+	c.gravity = Vector3(0, grav, 0)
+	c.damping_min = vmax * 0.35 if grav > -2.0 else 0.0
+	c.damping_max = c.damping_min * 1.6
+	c.scale_amount_min = esc.x
+	c.scale_amount_max = esc.y
+	c.angular_velocity_min = -90.0
+	c.angular_velocity_max = 90.0
+	var cu: = Curve.new() ; cu.max_value = 4.0 ; cu.add_point(Vector2(0, crece.x)) ; cu.add_point(Vector2(1, crece.y))
+	c.scale_amount_curve = cu
+	c.draw_order = CPUParticles3D.DRAW_ORDER_LIFETIME
+	var g: = Gradient.new()
+	g.set_color(0, colores[0]) ; g.set_color(1, colores[-1])
+	for k in range(1, colores.size() - 1): g.add_point(float(k) / (colores.size() - 1), colores[k])
+	c.color_ramp = g
+	c.mesh = malla
+	raiz.add_child(c)
+	c.emitting = true
+	return c
+# Explosión por tipo: frag = fogonazo naranja y lluvia de esquirlas; semtex = blanca azulada, seca, con doble onda;
+# cohete = bola de fuego grande con hongo de humo; tambor = como el cohete pero más oscura.
+static func efecto(escena: Node, pos: Vector3, tipo: = "frag") -> void:
+	var esc: float = { "frag": 1.0, "semtex": 1.15, "cohete": 1.7, "tambor": 1.6 }.get(tipo, 1.0)
+	var fria: = tipo == "semtex"
+	var q: float = { "baja": 0.4, "media": 0.7 }.get(Juego.calidad, 1.0)
 	var raiz: = Node3D.new()
 	escena.add_child(raiz)
 	raiz.global_position = pos
 	var luz: = OmniLight3D.new()
-	luz.light_color = Color(1.0, 0.7, 0.35)
-	luz.omni_range = 11.0
-	luz.light_energy = 9.0
+	luz.light_color = Color(0.75, 0.88, 1.0) if fria else Color(1.0, 0.7, 0.35)
+	luz.omni_range = 15.0 * esc
+	luz.light_energy = 16.0 * esc
 	raiz.add_child(luz)
+	# fogonazo
 	var bola: = MeshInstance3D.new()
-	var sm: = QuadMesh.new() ; sm.size = Vector2(2.6, 2.6)
+	var sm: = QuadMesh.new() ; sm.size = Vector2(3.4, 3.4)
 	bola.mesh = sm
-	var bm: = StandardMaterial3D.new()
-	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.albedo_color = Color(1.0, 0.75, 0.35, 0.9)
-	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	bm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	bm.albedo_texture = _textura_humo()
+	var bm: = _mat_fx(Color(0.9, 0.96, 1.0, 1.0) if fria else Color(1.0, 0.88, 0.6, 1.0), true, false)
 	bola.material_override = bm
 	bola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bola.scale = Vector3.ONE * 0.3
+	bola.scale = Vector3.ONE * 0.4
 	raiz.add_child(bola)
-	var ch: = CPUParticles3D.new()
-	ch.amount = 48
-	ch.lifetime = 0.7
-	ch.one_shot = true
-	ch.explosiveness = 1.0
-	ch.direction = Vector3.UP
-	ch.spread = 180.0
-	ch.initial_velocity_min = 6.0
-	ch.initial_velocity_max = 14.0
-	ch.gravity = Vector3(0, -12, 0)
-	ch.scale_amount_min = 0.4
-	ch.scale_amount_max = 1.0
-	var qm: = QuadMesh.new() ; qm.size = Vector2(0.09, 0.09)
-	var cm: = StandardMaterial3D.new()
-	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cm.albedo_color = Color(1.0, 0.8, 0.4)
-	cm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	cm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	cm.albedo_texture = _textura_humo()
-	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	qm.material = cm
-	ch.mesh = qm
-	raiz.add_child(ch)
-	ch.emitting = true
-	var hu: = CPUParticles3D.new()
-	hu.amount = 28
-	hu.lifetime = 2.6
-	hu.one_shot = true
-	hu.explosiveness = 0.9
-	hu.direction = Vector3.UP
-	hu.spread = 70.0
-	hu.initial_velocity_min = 0.8
-	hu.initial_velocity_max = 2.6
-	hu.gravity = Vector3(0, 0.6, 0)
-	hu.damping_min = 1.0
-	hu.damping_max = 2.0
-	hu.scale_amount_min = 2.0
-	hu.scale_amount_max = 3.6
-	var curva: = Curve.new() ; curva.add_point(Vector2(0, 0.4)) ; curva.add_point(Vector2(1, 1.0))
-	hu.scale_amount_curve = curva
-	var grad: = Gradient.new()
-	grad.set_color(0, Color(0.3, 0.28, 0.26, 0.9))
-	grad.set_color(1, Color(0.35, 0.35, 0.35, 0.0))
-	hu.color_ramp = grad
-	var qh: = QuadMesh.new() ; qh.size = Vector2(1, 1)
-	var hm: = StandardMaterial3D.new()
-	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hm.vertex_color_use_as_albedo = true
-	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	hm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	hm.albedo_texture = _textura_humo()
-	qh.material = hm
-	hu.mesh = qh
-	raiz.add_child(hu)
-	hu.emitting = true
-	Sonido.reproducir("explosion", pos, 6.0, randf_range(0.9, 1.05))
+	# onda de choque: anillo que se abre en el piso (y otro parado en el semtex)
+	var ondas: Array = []
+	for k in (2 if fria else 1):
+		var o: = MeshInstance3D.new()
+		var t: = TorusMesh.new() ; t.inner_radius = 0.86 ; t.outer_radius = 1.0 ; t.rings = 40 ; t.ring_segments = 4
+		o.mesh = t
+		var om: = StandardMaterial3D.new()
+		om.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		om.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		om.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		om.albedo_color = Color(0.7, 0.85, 1.0, 0.7) if fria else Color(1.0, 0.75, 0.45, 0.55)
+		o.material_override = om
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.scale = Vector3(0.3, 0.12, 0.3)
+		if k == 1: o.rotation = Vector3(PI / 2, randf() * PI, 0)
+		raiz.add_child(o)
+		ondas.append([o, om])
+	var qm: = QuadMesh.new() ; qm.size = Vector2(1, 1) ; qm.material = _mat_fx(Color.WHITE, true)
+	var qh: = QuadMesh.new() ; qh.size = Vector2(1, 1) ; qh.material = _mat_fx(Color.WHITE, false)
+	# humo primero (queda por detrás del fuego) y crece cuando el fuego se apaga
+	_chorro(raiz, int(30 * esc * q), 3.4, 1.2, 4.2 * esc, 0.7, qh, [Color(0.12, 0.1, 0.09, 0.0), Color(0.14, 0.12, 0.11, 0.85), Color(0.24, 0.23, 0.22, 0.6), Color(0.4, 0.4, 0.4, 0)], Vector2(2.4, 4.4) * esc, Vector2(0.45, 1.5), 90.0, 0.95)
+	if esc > 1.4: _chorro(raiz, int(26 * q), 4.2, 3.0, 7.5, 1.4, qh, [Color(0.1, 0.08, 0.07, 0.0), Color(0.09, 0.08, 0.07, 0.95), Color(0.18, 0.17, 0.16, 0.6), Color(0.35, 0.35, 0.35, 0)], Vector2(3.0, 5.0), Vector2(0.4, 1.6), 14.0, 0.6)
+	# bola de fuego: cuerpo opaco que pasa de amarillo a rojo y a hollín, y un núcleo que encandila
+	var fuego: Array = [Color(0.95, 0.98, 1, 1), Color(0.45, 0.7, 1, 1), Color(0.16, 0.26, 0.6, 0.85), Color(0.08, 0.08, 0.12, 0)] if fria else [Color(1, 0.93, 0.55, 1), Color(1, 0.55, 0.1, 1), Color(0.8, 0.2, 0.03, 0.9), Color(0.12, 0.05, 0.03, 0)]
+	_chorro(raiz, int(34 * esc * q), 0.75 * sqrt(esc), 1.0, 6.0 * esc, 2.2, qh, fuego, Vector2(1.7, 3.2) * esc, Vector2(0.4, 1.35))
+	_chorro(raiz, int(14 * esc * q), 0.42 * esc, 0.5, 3.0 * esc, 1.0, qm, [Color(1, 1, 1, 1), fuego[1], Color(0, 0, 0, 0)], Vector2(1.6, 2.8) * esc, Vector2(0.6, 1.2))
+	# chispas y esquirlas encendidas
+	var ch: = BoxMesh.new() ; ch.size = Vector3(0.025, 0.025, 0.025) * (1.0 if fria else 1.4)
+	var chm: = StandardMaterial3D.new() ; chm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED ; chm.vertex_color_use_as_albedo = true
+	ch.material = chm
+	_chorro(raiz, int((120 if tipo == "frag" else 80) * q), 1.1, 9.0, 22.0, -14.0, ch, [Color(1, 1, 0.9), Color(1, 0.75, 0.3), Color(0.5, 0.15, 0.03)] if not fria else [Color(1, 1, 1), Color(0.6, 0.85, 1), Color(0.15, 0.25, 0.5)], Vector2(0.6, 1.6), Vector2(1, 0.2))
+	# escombros que caen
+	var es: = BoxMesh.new() ; es.size = Vector3(0.09, 0.05, 0.07)
+	var esm: = StandardMaterial3D.new() ; esm.albedo_color = Color(0.17, 0.16, 0.15) ; esm.roughness = 1.0
+	es.material = esm
+	_chorro(raiz, int(30 * esc * q), 1.7, 4.0, 11.0 * esc, -11.0, es, [Color.WHITE, Color.WHITE], Vector2(0.5, 1.8), Vector2(1, 0.8), 75.0)
+	Sonido.reproducir("explosion", pos, 7.0 + 3.0 * (esc - 1.0), randf_range(1.15, 1.25) if fria else randf_range(0.9, 1.0) / sqrt(esc))
+	if esc > 1.4: Sonido.reproducir("explosion", pos, 2.0, 0.5)
 	var tw: = raiz.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(bola, "scale", Vector3.ONE * 2.4, 0.18).set_ease(Tween.EASE_OUT)
-	tw.tween_property(bm, "albedo_color:a", 0.0, 0.25)
-	tw.tween_property(luz, "light_energy", 0.0, 0.35)
-	raiz.get_tree().create_timer(3.0).timeout.connect(raiz.queue_free)
+	tw.tween_property(bola, "scale", Vector3.ONE * 2.6 * esc, 0.16).set_ease(Tween.EASE_OUT)
+	tw.tween_property(bm, "albedo_color:a", 0.0, 0.26)
+	tw.tween_property(luz, "light_energy", 0.0, 0.5 * esc)
+	for o in ondas:
+		tw.tween_property(o[0], "scale", Vector3(6.0 * esc, 0.5, 6.0 * esc), 0.38).set_ease(Tween.EASE_OUT)
+		tw.tween_property(o[1], "albedo_color:a", 0.0, 0.38)
+	raiz.get_tree().create_timer(4.6).timeout.connect(raiz.queue_free)
 	var j: = escena.get_node_or_null("Jugador")
 	if j and j.has_method("sacudir"):
+		var alcance: = 25.0 * esc
 		var d: float = ( j as Node3D).global_position.distance_to(pos)
-		if d < 25.0: j.sacudir(clampf(1.0 - d / 25.0, 0.0, 1.0))
+		if d < alcance: j.sacudir(clampf((1.0 - d / alcance) * esc, 0.0, 1.0))
 static func destello(escena: Node, pos: Vector3) -> void:
 	var luz: = OmniLight3D.new()
 	luz.light_color = Color(1, 1, 1)

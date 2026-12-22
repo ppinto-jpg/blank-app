@@ -11,17 +11,17 @@ var botones: = { }
 var _ultima: = { }
 var base: Control
 var autodisparo: = false   # sacado a pedido: sin disparo automático
-var sens_tactil: = 1.0
 const SENS: = [0.6, 0.8, 1.0, 1.25, 1.5, 1.8]
 var _friccion: = 0.0          # ayuda de puntería: frena la mira sobre un enemigo
 var _imantado: = -1
 var _arrastre_t: = 0.0
 var _auto_on: = false
 var correr_trabado: = false
-var _fuego_manual: = 0
 
+var _ver_toque: = false
 func _ready() -> void:
 	layer = 11
+	if OS.has_feature("web"): _ver_toque = "vertoque" in str(JavaScriptBridge.eval("location.search", true))
 	base = Control.new()
 	base.set_anchors_preset(Control.PRESET_FULL_RECT)
 	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,7 +30,13 @@ func _ready() -> void:
 	var c: = ConfigFile.new()
 	if c.load("user://tactil.cfg") == OK:
 		autodisparo = false
-		sens_tactil = float(c.get_value("t", "sens", 1.0))
+		# antes había dos sensibilidades que se multiplicaban: ahora hay una sola, la del menú
+		var vieja: = float(c.get_value("t", "sens", 1.0))
+		if vieja != 1.0:
+			Juego.sensibilidad = clampf(Juego.sensibilidad * vieja, 0.3, 3.0)
+			Juego.guardar()
+			c.set_value("t", "sens", 1.0)
+			c.save("user://tactil.cfg")
 
 func _j() -> Jugador:
 	return get_tree().current_scene.get_node_or_null("Jugador")
@@ -48,22 +54,23 @@ func _zonas() -> Dictionary:
 	var mb: = maxf(r * 0.8, 22.0) + s.y * 0.05
 	var c: = Vector2(s.x - m - s.x * 0.015, s.y - mb)
 	var z: = {
-		"disparar": [c + Vector2(-3.4, -2.8) * r, r * 1.3],
-		"apuntar": [c + Vector2(-1.0, -5.0) * r, r * 0.85],
-		"saltar": [c + Vector2(-1.0, -3.0) * r, r * 0.75],
-		"agachar": [c + Vector2(-1.0, -1.1) * r, r * 0.72],
-		"recargar": [c + Vector2(-5.7, -1.3) * r, r * 0.62],
-		"golpe": [c + Vector2(-6.0, -3.2) * r, r * 0.58],
-		"habil": [c + Vector2(-5.5, -5.1) * r, r * 0.58],
-		"accion": [c + Vector2(-8.0, -2.4) * r, r * 0.66],
-		"fuego2": [Vector2(m + r * 1.2, s.y * 0.38), r * 0.8],
+		# el disparo queda en la esquina y el resto lo rodea: a la izquierda queda libre para mirar
+		"disparar": [c + Vector2(-2.5, -2.3) * r, r * 1.15],
+		"apuntar": [c + Vector2(-0.8, -4.5) * r, r * 0.82],
+		"saltar": [c + Vector2(-0.25, -2.6) * r, r * 0.7],
+		"agachar": [c + Vector2(-0.45, -0.6) * r, r * 0.68],
+		"recargar": [c + Vector2(-4.5, -0.8) * r, r * 0.58],
+		"golpe": [c + Vector2(-4.9, -2.4) * r, r * 0.55],
+		"habil": [c + Vector2(-4.4, -4.0) * r, r * 0.55],
+		"accion": [c + Vector2(-6.2, -1.2) * r, r * 0.62],
+		"fuego2": [Vector2(m + r * 1.2, s.y * 0.43), r * 0.75],
 		"arma": [Vector2(s.x * 0.5, s.y - mb - r * 0.2), r * 0.62],
-		"menu": [Vector2(m + r * 0.55, m + r * 1.75), r * 0.5],
-		"clases": [Vector2(m + r * 1.85, m + r * 1.75), r * 0.5],
+		"menu": [Vector2(10 + s.y * 0.44 + r * 0.75, 8 + r * 0.55), r * 0.5],
+		"clases": [Vector2(10 + s.y * 0.44 + r * 0.75, 8 + r * 1.85), r * 0.5],
 		"tabla": [Vector2(s.x * 0.5 + r * 4.4, m + r * 0.55), r * 0.5],
 		"sens": [Vector2(s.x * 0.5 + r * 3.1, m + r * 0.55), r * 0.5],
 	}
-	var lugares: = [Vector2(-3.5, -5.2), Vector2(-1.9, -6.7), Vector2(-5.2, -6.8), Vector2(-3.6, -8.2)]
+	var lugares: = [Vector2(-2.7, -4.7), Vector2(-1.3, -6.1), Vector2(-3.0, -6.2), Vector2(-4.5, -5.6)]
 	var j: = _j()
 	var i: = 0
 	if j and j.arma:
@@ -74,7 +81,10 @@ func _zonas() -> Dictionary:
 	return z
 
 func _boton_en(p: Vector2) -> String:
+	# gana el botón más cercano y vale exactamente el círculo dibujado, nada más
 	var z: = _zonas()
+	var mejor: = ""
+	var mejor_d: = 1e9
 	for k in z:
 		var rr: float = z[k][1]
 		if k == "arma":
@@ -82,9 +92,32 @@ func _boton_en(p: Vector2) -> String:
 			var d: = p - (z[k][0] as Vector2)
 			if absf(d.x) < rr * 5.2 and absf(d.y) < rr * 1.25: return k
 			continue
-		if p.distance_to(z[k][0]) < rr * 1.12:
-			return k
-	return ""
+		var dist: = p.distance_to(z[k][0])
+		if dist <= rr and dist < mejor_d: mejor = k; mejor_d = dist
+	return mejor
+
+# dispara solo mientras haya un dedo que empezó dentro del botón y sigue dentro
+func _hay_dedo_en_fuego() -> bool:
+	for i in botones:
+		if botones[i] == "disparar" or botones[i] == "fuego2": return true
+	return false
+
+func _panel_abierto(j: Jugador) -> bool:
+	var h: = get_tree().current_scene.get_node_or_null("HUD")
+	return not j.vivo or (h != null and h._clases_abierto)
+
+func _soltar_todo() -> void:
+	var j: = _j()
+	if j == null: return
+	for i in botones.keys(): _soltar_indice(i, j)
+	_ultima.clear()
+	mira_id = -1
+	if palanca_id != -1: _soltar_palanca(j)
+	base.queue_redraw()
+
+func _notification(q: int) -> void:
+	# al cambiar de aplicación o girar el teléfono el navegador puede no avisar que se levantó el dedo
+	if (q == NOTIFICATION_APPLICATION_FOCUS_OUT or q == NOTIFICATION_WM_WINDOW_FOCUS_OUT or q == NOTIFICATION_APPLICATION_PAUSED) and is_inside_tree(): _soltar_todo()
 
 func _input(e: InputEvent) -> void:
 	var j: = _j()
@@ -96,6 +129,12 @@ func _input(e: InputEvent) -> void:
 			_soltar_indice(e.index, j)
 			_ultima[e.index] = e.position
 			var b: = _boton_en(e.position)
+			# con el selector de clases abierto (o caído) los toques son del panel, no de los botones de abajo
+			var hm: = get_tree().current_scene.get_node_or_null("HUD")
+			if b == "" and hm and (hm.minimapa as Control).get_global_rect().has_point(e.position):
+				hm.alternar_mapa()
+				return
+			if _panel_abierto(j) and not (b in ["menu", "clases", "tabla"]): return
 			if b != "":
 				botones[e.index] = b
 				_apretar(b, true)
@@ -135,10 +174,19 @@ func _input(e: InputEvent) -> void:
 			var antes: Vector2 = _ultima.get(e.index, e.position)
 			_ultima[e.index] = e.position
 			var dd: Vector2 = (e as InputEventScreenDrag).position - antes
+			# si el dedo se va del botón de disparo deja de tirar y pasa a ser solo cámara
+			var bt: String = botones.get(e.index, "")
+			if bt == "disparar" or bt == "fuego2":
+				var zb: Array = _zonas()[bt]
+				if e.position.distance_to(zb[0]) > float(zb[1]):
+					botones.erase(e.index)
+					_apretar(bt, false)
+					mira_id = e.index
+					base.queue_redraw()
 			if dd.length() > s.x * 0.2: return
 			var k: = 3.2 / maxf(1.0, s.x)
 			_arrastre_t = 0.15
-			j.mirar(dd * k * Juego.sensibilidad * sens_tactil * (0.5 if j.arma.apuntando else 1.0) * (1.0 - _friccion))
+			j.mirar(dd * k * Juego.sensibilidad * (0.5 if j.arma.apuntando else 1.0) * (1.0 - _friccion))
 
 func _soltar_palanca(j: Jugador) -> void:
 	palanca_id = -1
@@ -159,12 +207,9 @@ func _apretar(b: String, on: bool) -> void:
 	var j: = _j()
 	match b:
 		"disparar", "fuego2":
-			_fuego_manual += 1 if on else -1
-			_fuego_manual = maxi(0, _fuego_manual)
-			j.arma.set_meta("disparo_tactil", _fuego_manual > 0)
+			j.arma.set_meta("disparo_tactil", on or _hay_dedo_en_fuego())
 		"apuntar":
-			if on and j.arma.dw()["especial"] == "bayoneta": j.arma._estocada()
-			elif on: j.arma.set_meta("apuntar_tactil", not (j.arma.get_meta("apuntar_tactil", false) as bool))
+			if on: j.arma.set_meta("apuntar_tactil", not (j.arma.get_meta("apuntar_tactil", false) as bool))
 		"saltar": if on: j.tactil_saltar = true
 		"agachar": if on: j.tactil_agachar = not j.tactil_agachar
 		"recargar": if on: j.arma.recargar()
@@ -187,14 +232,15 @@ func _apretar(b: String, on: bool) -> void:
 				_guardar()
 		"sens":
 			if on:
-				var i: = SENS.find(sens_tactil)
-				sens_tactil = SENS[(i + 1) % SENS.size()]
-				_guardar()
+				var sig: float = SENS[0]
+				for v in SENS:
+					if v > Juego.sensibilidad + 0.01: sig = v; break
+				Juego.sensibilidad = sig
+				Juego.guardar()
 
 func _guardar() -> void:
 	var c: = ConfigFile.new()
 	c.set_value("t", "auto", autodisparo)
-	c.set_value("t", "sens", sens_tactil)
 	c.save("user://tactil.cfg")
 
 # Disparo automático: si la mira está sobre un enemigo visible, dispara solo.
@@ -202,6 +248,7 @@ func _physics_process(_dt: float) -> void:
 	var j: = _j()
 	if j == null or j.arma == null: return
 	_friccion = 0.0   # sin ayuda de puntería
+	if OS.has_feature("web") and Engine.get_physics_frames() % 20 == 0 and _ver_toque: print("[toque] botones=%s disparos=%d mirar_y=%.2f zona=%s" % [botones.values(), j.arma.disparos_hechos, j.mirar_y, _zonas()["disparar"]])
 	var quiere: = false
 	if autodisparo and j.vivo and not Armas.es_mano(j.arma.tipo):
 		var cam: = j.camara
@@ -216,7 +263,7 @@ func _physics_process(_dt: float) -> void:
 	if quiere != _auto_on:
 		_auto_on = quiere
 		base.queue_redraw()
-	j.arma.set_meta("disparo_tactil", _fuego_manual > 0 or _auto_on)
+	j.arma.set_meta("disparo_tactil", _hay_dedo_en_fuego() or _auto_on)
 
 # ---------- dibujo ----------
 const BLANCO: = Color(1, 1, 1, 0.92)
@@ -308,7 +355,7 @@ func _icono(k: String, p: Vector2, r: float, jj: Jugador) -> void:
 				base.draw_circle(p + Vector2(-u * 0.8, yy * u * 1.4), 2.5, BLANCO)
 				base.draw_line(p + Vector2(-u * 0.45, yy * u * 1.4), p + Vector2(u, yy * u * 1.4), BLANCO, 2.0)
 		"clases": _texto(p, "CLASE", int(r * 0.34))
-		"sens": _texto(p, "×%s" % str(sens_tactil), int(r * 0.34))
+		"sens": _texto(p, "×%s" % str(snappedf(Juego.sensibilidad, 0.01)), int(r * 0.34))
 
 func _tarjeta_arma(p: Vector2, r: float, jj: Jugador) -> void:
 	# como en los shooters de celular: dos tarjetas, la de la mano resaltada y la otra para tocar y cambiar

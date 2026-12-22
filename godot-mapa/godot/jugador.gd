@@ -185,7 +185,29 @@ func _unhandled_input(e: InputEvent) -> void:
 func mirar(d: Vector2) -> void:
 	mirar_y -= d.x
 	mirar_x = clamp(mirar_x - d.y, deg_to_rad(-88), deg_to_rad(88))
+var _traba_t: = 0.0
+var _traba_p: = Vector3.INF
+var destrabes: = 0
+# si queda calzado en el aire entre dos cosas (ni pisa ni cae), lo devuelve al lugar caminable más cercano
+func _destrabar(dt: float) -> void:
+	if not vivo or is_on_floor() or en_escala or not is_nan(agua) or global_position.distance_to(_traba_p) > 0.04:
+		_traba_t = 0.0
+		_traba_p = global_position
+		return
+	_traba_t += dt
+	if _traba_t < 0.7: return
+	_traba_t = 0.0
+	var q: = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, global_position)
+	if q != Vector3.ZERO and q.distance_to(global_position) < 4.0:
+		global_position = q + Vector3(0, 0.1, 0)
+		velocity = Vector3.ZERO
+		destrabes += 1
 func _physics_process(dt: float) -> void:
+	_destrabar(dt)
+	# red de seguridad: nadie se cae del mapa
+	if global_position.y < 0.4:
+		var seg: = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, Vector3(global_position.x, maxf(global_position.y, 1.4), global_position.z))
+		if seg != Vector3.ZERO: global_position = seg + Vector3(0, 0.15, 0); velocity = Vector3.ZERO
 	if partida and partida.p.has(cid):
 		vida = partida.p[cid]["vida"]
 	adrenalina = maxf(0.0, adrenalina - dt)

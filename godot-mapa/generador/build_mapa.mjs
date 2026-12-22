@@ -428,7 +428,7 @@ const BORDA = x => mangaCub(x) - 0.2;
   caja([4.6, D.df, -1.0], [8.4, 2.6, 1.0], C.maquinaOsc, { k: 'maquina' });          // reductor / eje
   caja([0.2, 2.2, -0.35], [4.6, 2.9, 0.35], C.oscuro, { col: false });
   // generadores en la plataforma
-  for (const zc of [-4.6, 0.0]) { caja([18.6, D.plat, zc - 1.0], [21.9, D.plat + 2.0, zc + 1.0], C.maquina, { k: 'maquina' }); caja([18.9, D.plat + 2.0, zc - 0.6], [20.6, D.plat + 2.5, zc + 0.6], C.maquinaOsc, { k: 'maquina' }); }
+  for (const zc of [-4.6, 0.0]) { caja([19.15, D.plat, zc - 1.0], [22.38, D.plat + 2.0, zc + 1.0], C.maquina, { k: 'maquina' }); caja([19.45, D.plat + 2.0, zc - 0.6], [21.15, D.plat + 2.5, zc + 0.6], C.maquinaOsc, { k: 'maquina' }); }
   // tanques y bombas abajo
   caja([18.8, D.df, -7.6], [21.8, 4.6, -4.8], C.tubo, { k: 'tanque' });
   caja([18.8, D.df, 3.0], [21.8, 4.6, 5.6], C.tubo, { k: 'tanque' });
@@ -444,9 +444,9 @@ const BORDA = x => mangaCub(x) - 0.2;
     interior([x0c, y, z0c], [x1c, y + h, z1c], 1.0);
     if (mueble) mueble(x0c, x1c, z0c, z1c, y);
   };
-  cuarto(3.7, 7.4, -8.25, -4.6, 1, 'Control', (a, b, za, zb, y) => { caja([a + 0.2, y, za + 0.1], [b - 0.2, y + 1.0, za + 0.8], C.consola, { k: 'mueble' }); });
-  cuarto(3.7, 7.4, 4.6, 8.25, -1, 'Separadoras', (a, b, za, zb, y) => { caja([a + 0.4, y, zb - 1.3], [a + 1.4, y + 1.5, zb - 0.3], C.verde, { k: 'maquina' }); caja([a + 2.0, y, zb - 1.3], [a + 3.0, y + 1.5, zb - 0.3], C.verde, { k: 'maquina' }); });
-  cuarto(18.6, 22.2, 5.8, 8.25, -1, 'Taller', (a, b, za, zb, y) => { caja([a + 0.2, y, zb - 0.8], [b - 0.2, y + 0.95, zb - 0.1], C.mueble, { k: 'mueble' }); });
+  cuarto(3.7, 7.4, -8.25, -4.6, 1, 'Control', (a, b, za, zb, y) => { caja([a + 0.08, y, za - 0.04], [b - 0.08, y + 1.0, za + 0.7], C.consola, { k: 'mueble' }); });
+  cuarto(3.7, 7.4, 4.6, 8.25, -1, 'Separadoras', (a, b, za, zb, y) => { caja([a + 0.08, y, zb - 1.2], [a + 1.2, y + 1.5, zb + 0.04], C.verde, { k: 'maquina' }); caja([a + 2.5, y, zb - 1.2], [b - 0.08, y + 1.5, zb + 0.04], C.verde, { k: 'maquina' }); });
+  cuarto(18.6, 22.2, 5.8, 8.25, -1, 'Taller', (a, b, za, zb, y) => { caja([a + 0.08, y, zb - 0.7], [b - 0.08, y + 0.95, zb + 0.04], C.mueble, { k: 'mueble' }); });
   // escalera abierta plataforma ↔ fondo (babor)
   escalera({ eje: 'x', u0: 18.4, dir: -1, v0: -7.9, w: 1.1, L: 1.0, run: 6.0, y0: D.df, subidas: [D.plat - D.df], paredes: false });
   baranda('x', -6.73, 11.4, 17.4, D.plat);
@@ -526,7 +526,7 @@ const ROMPIBLES = [];
   };
   // tambores de combustible (explotan): sala de máquinas y cubierta
   const tambor = (x, z, y) => globalThis.ROMP([x, y, z], [x + 0.58, y + 0.88, z + 0.58], C.tambor, 'tambor', 30);
-  for (const [x, z] of [[14.2, -5.6], [14.9, -5.6], [14.2, -4.9], [20.6, 4.9], [21.3, 4.9]]) tambor(x, z, D.plat);
+  for (const [x, z] of [[14.2, -5.6], [14.79, -5.6], [14.2, -5.01], [21.0, 5.13], [21.6, 5.13]]) tambor(x, z, D.plat);
   for (const [x, z] of [[8.6, 3.2], [9.3, 3.2]]) tambor(x, z, D.df);
   for (const [x, z] of [[37.2, -7.9], [37.9, -7.9], [64.0, 7.9], [93.4, -7.9]]) tambor(x, z, D.ppal);
 }
@@ -626,6 +626,7 @@ const G1 = grua(37.4, -5.4), G2 = grua(94.1, 5.4);
     const r = e.rect; caja([r[0] - 0.1, D.ppal + 2.5, r[2] - 0.1], [r[1] + 0.1, D.ppal + 2.7, r[3] + 0.1], C.casa, { k: 'techo' });
   }
   // tronco de proa: baja desde el pañol del castillo a la bodega 1 (puerta en el mamparo de proa)
+  losa(D.df, [B1.x1, 123.95, -2.75, 2.75], C.pisoSM, { t: 0.3 });   // piso del pie del tronco de proa: faltaba y se caía del mapa
   const e = escalera({ eje: 'z', u0: -2.77, dir: 1, v0: 121.25, w: 1.3, L: 1.2, run: 3.13, y0: D.df, subidas: [2.625, 2.625, 2.625, 2.625], extra: 0,
     puertas: [{ cara: 'u0', y: D.ppal, a: 121.3, b: 122.45 }, { cara: 'v0', y: D.df, a: 0.08, b: 1.15 }] });
 }
@@ -696,11 +697,12 @@ function casa(c, i) {
   // muebles por cuarto
   for (let k = 0; k + 1 < babor.length; k++) {
     const a = babor[k], b = babor[k + 1];
-    if (a < CASING[1] && b > CASING[0]) { if (i === 0) { caja([a + 0.3, y, -2.6], [a + 1.0, y + 1.9, -1.0], C.mueble, { k: 'mueble' }); } continue; }
+    if (a < CASING[1] && b > CASING[0]) { if (i === 0) { caja([a + 0.06, y, -2.5], [a + 0.76, y + 1.9, -0.86], C.mueble, { k: 'mueble' }); } continue; }
     camarote(a, b, -hw, -0.8, y, -1, i, k);
   }
   camarote(x0, 6.5, 0.8, hw, y, 1, i, 9);
   camarote(10.5, c.est === 'ppal' ? 12.2 : x1, 0.8, hw, y, 1, i, 10, true);
+  if (c.est === 'ppal') camarote(12.2, x1, 0.8, hw, y, 1, i, 10);   // cocina
   // luminarias en los techos
   for (let x = x0 + 1.5; x < x1 - 0.5; x += 3) cajaVis([x - 0.4, y + h - 0.05, -0.25], [x + 0.4, y + h, 0.25], C.lampara, { luz: 2.0, caras: 'y' });
   // extintores y cuadros en el pasillo
@@ -712,46 +714,48 @@ function camarote(a, b, za, zb, y, lado, piso, k, puertaEnA = false) {
   const s = lado < 0 ? 1 : -1;   // hacia el pasillo
   const tipo = (piso + k) % 3;
   if (piso === 0 && k === 9) {      // comedor: mesas que se rompen, sillas y mostrador
-    for (const xx of [a + 0.8, a + 3.0]) {
+    for (const xx of [a + 0.06, a + 2.55]) {
       const [z0, z1] = [ext + s * 1.5, ext + s * 3.0].sort((p, q) => p - q);
-      globalThis.ROMP([xx, y, z0], [xx + 1.6, y + 0.75, z1], C.mueble, 'madera', 80);
-      for (const dx of [0.2, 1.0]) for (const [u, v] of [[1.0, 1.4], [3.1, 3.5]]) {
+      globalThis.ROMP([xx, y, z0], [xx + 1.4, y + 0.75, z1], C.mueble, 'madera', 80);
+      for (const dx of [0.18, 0.8]) for (const [u, v] of [[1.09, 1.49], [3.01, 3.41]]) {
         const [c0, c1] = [ext + s * u, ext + s * v].sort((p, q) => p - q);
         globalThis.ROMP([xx + dx, y, c0], [xx + dx + 0.42, y + 0.85, c1], C.silla, 'madera', 25);
       }
     }
-    const [m0, m1] = [adentro - s * 0.15, adentro - s * 0.75].sort((p, q) => p - q);
-    caja([a + 0.3, y, m0], [b - 0.4, y + 0.95, m1], C.cocina, { k: 'mueble' });
+    const [m0, m1] = [adentro - s * 0.06, adentro - s * 0.66].sort((p, q) => p - q);
+    caja([a + 0.06, y, m0], [b - 1.75, y + 0.95, m1], C.cocina, { k: 'mueble' });   // termina antes de la puerta
     return;
   }
   if (piso === 0 && k === 10) {     // cocina: fogones, mesada y heladera
-    const [m0, m1] = [ext + s * 0.15, ext + s * 0.8].sort((p, q) => p - q);
-    caja([a + 0.2, y, m0], [b - 0.2, y + 0.92, m1], C.cocina, { k: 'maquina' });
+    const [m0, m1] = [ext + s * 0.08, ext + s * 0.75].sort((p, q) => p - q);
+    caja([a + 0.06, y, m0], [b - 0.08, y + 0.92, m1], C.cocina, { k: 'maquina' });
     for (let xx = a + 0.4; xx < b - 0.6; xx += 0.5) cajaVis([xx, y + 0.92, m0 + 0.15], [xx + 0.3, y + 0.95, m1 - 0.15], C.oscuro);
-    const [h0, h1] = [adentro - s * 0.15, adentro - s * 0.85].sort((p, q) => p - q);
-    caja([b - 0.9, y, h0], [b - 0.2, y + 1.9, h1], C.lavabo, { k: 'mueble' });
+    const [h0, h1] = [adentro - s * 0.06, adentro - s * 0.76].sort((p, q) => p - q);
+    caja([a + 0.06, y, h0], [a + 0.86, y + 1.9, h1], C.lavabo, { k: 'mueble' });
     return;
   }
   // cama contra el costado exterior (con colchón, almohada y manta), escritorio con silla y lámpara, armario, lavabo y alfombra
   const zz = (u, v) => [ext + s * u, ext + s * v].sort((p, q) => p - q);
-  { const [z0, z1] = zz(0.15, 1.05); caja([a + 0.2, y, z0], [a + 2.2, y + 0.42, z1], C.cama, { k: 'mueble' });
-    cajaVis([a + 0.25, y + 0.42, z0 + 0.04], [a + 2.15, y + 0.55, z1 - 0.04], C.manta);
-    cajaVis([a + 0.3, y + 0.55, z0 + 0.12], [a + 0.75, y + 0.65, z1 - 0.12], C.almohada); }
+  { const [z0, z1] = zz(0.08, 1.0); caja([a + 0.06, y, z0], [a + 2.06, y + 0.42, z1], C.cama, { k: 'mueble' });
+    cajaVis([a + 0.1, y + 0.42, z0 + 0.04], [a + 2.02, y + 0.55, z1 - 0.04], C.manta);
+    cajaVis([a + 0.15, y + 0.55, z0 + 0.12], [a + 0.6, y + 0.65, z1 - 0.12], C.almohada); }
   if (tipo !== 1) {
-    const [z0, z1] = zz(0.15, 0.75);
-    globalThis.ROMP([b - 1.4, y, z0], [b - 0.2, y + 0.75, z1], C.mueble, 'madera', 60);
+    const [z0, z1] = zz(0.08, 0.7);
+    globalThis.ROMP([b - 1.3, y, z0], [b - 0.06, y + 0.75, z1], C.mueble, 'madera', 60);
     cajaVis([b - 0.55, y + 0.75, z0 + 0.12], [b - 0.4, y + 1.05, z0 + 0.27], C.lamparaMesa, { luz: 1.6 });
-    const [c0, c1] = zz(0.95, 1.4);
+    const [c0, c1] = zz(0.71, 1.12);
     globalThis.ROMP([b - 1.05, y, c0], [b - 0.6, y + 0.85, c1], C.silla, 'madera', 25);
   } else {
-    const [z0, z1] = zz(0.2, 1.2);
-    globalThis.ROMP([b - 1.5, y, z0], [b - 0.3, y + 0.8, z1], C.sillon, 'madera', 40);
+    const [z0, z1] = zz(0.08, 1.0);
+    globalThis.ROMP([b - 1.3, y, z0], [b - 0.06, y + 0.8, z1], C.sillon, 'madera', 40);
   }
+  // mesa de luz: ocupa el hueco entre la cama y el escritorio, así no queda una ranura donde trabarse
+  { const [z0, z1] = zz(0.08, 0.7), g = (b - 1.3) - (a + 2.06); if (g > 0.04 && g < 0.95) caja([a + 2.06, y, z0], [b - 1.3, y + 0.5, z1], C.mueble, { k: 'mueble' }); }
   // armario contra el tabique del pasillo, del lado opuesto a la puerta (que queda libre)
-  const xa = puertaEnA ? b - 0.8 : a + 0.2;
-  caja([xa, y, adentro - s * 0.15 - (s > 0 ? 0.6 : 0)], [xa + 0.6, y + 2.0, adentro - s * 0.15 + (s < 0 ? 0.6 : 0)], C.mueble, { k: 'mueble' });
+  const xa = puertaEnA ? b - 0.66 : a + 0.06, xl = puertaEnA ? b - 1.25 : a + 0.75;
+  caja([xa, y, adentro - s * 0.06 - (s > 0 ? 0.6 : 0)], [xa + 0.6, y + 2.0, adentro - s * 0.06 + (s < 0 ? 0.6 : 0)], C.mueble, { k: 'mueble' });
   { const [z0, z1] = zz(1.5, 2.6); cajaVis([a + 0.4, y + 0.003, z0], [a + 1.9, y + 0.012, z1], C.alfombra, { caras: 'Y' }); }
-  { const zl = adentro - s * 0.12; const [z0, z1] = [zl, zl - s * 0.4].sort((p, q) => p - q); cajaVis([a + 1.0, y + 0.8, z0], [a + 1.5, y + 0.95, z1], C.lavabo); }
+  { const zl = adentro - s * 0.12; const [z0, z1] = [zl, zl - s * 0.4].sort((p, q) => p - q); cajaVis([xl, y + 0.8, z0], [xl + 0.5, y + 0.95, z1], C.lavabo); }
 }
 CASAS.forEach((c, i) => {
   // pisos interiores (linóleo) y losas de cubierta
@@ -789,10 +793,10 @@ baranda('z', 1.08, -6.6, 6.6, D.naveg); baranda('z', 13.92, -6.6, 6.6, D.naveg);
   muro('z', x1, -hw, hw, y, y + h, C.casa, { aberturas: vf, k: 'mamparo', t: 0.2 });
   muro('z', x0, -hw, hw, y, y + h, C.casa, { aberturas: [puerta(2.1, 1.2), ventana(-2.0, 1.2)], k: 'mamparo', t: 0.2 });
   for (const s of [-1, 1]) muro('x', s * hw, x0, x1, y, y + h, C.casa, { aberturas: [ventana(5.0, 1.3, 0.95, 2.35), ventana(7.2, 1.3, 0.95, 2.35), puerta(10.9, 1.2)], k: 'mamparo', t: 0.2 });
-  caja([10.8, y, -3.4], [12.9, y + 1.1, 3.4], C.consola, { k: 'mueble' });       // consola
-  caja([11.6, y, -0.4], [12.2, y + 1.3, 0.4], C.oscuro, { k: 'mueble' });        // timón
-  caja([5.0, y, 3.6], [7.0, y + 0.95, 5.2], C.mueble, { k: 'mueble' });          // mesa de cartas
-  for (const zc of [-2.9, -1.4]) globalThis.ROMP([10.1, y, zc], [10.6, y + 1.05, zc + 0.5], C.sillon, 'madera', 30);   // sillas del puente (lejos de la llegada de la escalera)
+  caja([11.55, y, -3.4], [13.38, y + 1.1, 3.4], C.consola, { k: 'mueble' });      // consola contra el frente: deja 1 m libre por delante de la escalera
+  caja([11.7, y, -0.4], [12.3, y + 1.3, 0.4], C.oscuro, { k: 'mueble' });        // timón
+  caja([5.0, y, 4.75], [7.0, y + 0.95, 5.88], C.mueble, { k: 'mueble' });          // mesa de cartas
+  for (const zc of [-2.9, -1.4]) globalThis.ROMP([11.0, y, zc], [11.5, y + 1.05, zc + 0.5], C.sillon, 'madera', 30);   // sillas del puente (lejos de la llegada de la escalera)
   for (let x = 5; x < 13; x += 3) cajaVis([x - 0.4, y + h - 0.05, -0.25], [x + 0.4, y + h, 0.25], C.lampara, { luz: 2.0, caras: 'y' });
   // techo del puente con mástil y escala
   caja([8.6, D.techo, -0.4], [9.4, D.techo + 6.0, 0.4], C.casa, { k: 'mastil' });
@@ -824,7 +828,7 @@ for (const s of [-1, 1]) for (const xx of [3.0, 9.5]) caja([xx, D.botes, s * 7.8
 for (const zz of [-6.0, 6.0]) caja([19.0, D.ppal, zz - 0.6], [20.2, D.ppal + 1.8, zz + 0.6], C.casa, { k: 'respiradero' });
 contenedor(19.2, 22.2, 2.2, 4.6, D.ppal, 3);
 // sacos de arena (cobertura en cubierta)
-for (const [x, z] of [[37.4, 3.0], [65.8, 0.0], [94.1, -3.0], [118.2, 0.3]]) for (let i = 0; i < 3; i++) globalThis.__cajonR(x - 0.7 + i * 0.47, z - 0.3, D.ppal, 0.9, 'saco', C.saco);
+for (const [x, z] of [[36.85, 3.0], [65.8, 0.0], [93.65, -3.0], [118.2, 0.3]]) for (let i = 0; i < (z ? 2 : 3); i++) globalThis.__cajonR(x - 0.7 + i * 0.47, z - 0.3, D.ppal, 0.9, 'saco', C.saco);
 
 // ---------------- losas y huecos ----------------
 cerrarLosas();

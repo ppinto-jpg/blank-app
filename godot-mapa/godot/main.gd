@@ -469,6 +469,131 @@ func _pose_de_prueba() -> void:
 		print("[granadas] clases sin 3 letales: ", sin, " · jugador: ", jugador.arma.granadas)
 		get_tree().quit()
 		return
+	if params.has("vermanos"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.5).timeout
+		jugador.aparecer(Vector3(-20, 11.95, 9.0)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.0
+		var am2 = jugador.arma
+		for h in get_children():
+			if h is CanvasLayer: h.visible = false
+		var cc2: = Camera3D.new(); cc2.fov = 40; cc2.near = 0.02; add_child(cc2)
+		var lz: = OmniLight3D.new(); lz.light_energy = 2.0; lz.omni_range = 3.0; cc2.add_child(lz)
+		var pruebas: Array = JSON.parse_string(FileAccess.get_file_as_string("/tmp/manos.json"))
+		for pr in pruebas:
+			var t: String = pr["arma"]
+			am2.armas = [t, "fusil" if t != "fusil" else "pistola"]; am2.tipo = t; am2.cargador = 5; am2.recargando = 0.0
+			for k in pr.get("ag", {}):
+				var vv: Array = pr["ag"][k]
+				var g: String = pr["grupo"]
+				if k in ["der", "izq"]: Soldado.AGARRE[g][k] = Vector3(vv[0], vv[1], vv[2])
+				else: Soldado.AGARRE[g][k] = [Vector3(vv[0], vv[1], vv[2]), Vector3(vv[3], vv[4], vv[5])]
+			am2.brazos.arma_actual = ""
+			am2._aplicar_modelo()
+			await get_tree().create_timer(0.5).timeout
+			var nodo: Node3D = am2.brazos.arma_nodo()
+			var foco: Vector3 = nodo.global_transform * Vector3(pr.get("foco", [0, -0.03, 0.03])[0], pr.get("foco", [0, -0.03, 0.03])[1], pr.get("foco", [0, -0.03, 0.03])[2])
+			var dd: float = pr.get("dist", 0.5)
+			cc2.make_current()
+			var vistas: = { "atras": Vector3(0, 0.35, 1), "izq": Vector3(-1, 0.1, 0.1), "der": Vector3(1, 0.1, 0.1), "frente": Vector3(-0.3, 0.1, -1) }
+			for v in vistas:
+				cc2.look_at_from_position(foco + nodo.global_basis * ((vistas[v] as Vector3).normalized() * dd), foco)
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("/tmp/manos/%s_%s.png" % [pr["n"], v])
+			jugador.camara.make_current()
+		get_tree().quit()
+		return
+	if params.has("probarboquete"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await _esperar_nav()
+		var db: Node = get_node("Dano")
+		var pw: = Vector3(-60.0, 15.6, -2.2)
+		var esb: = get_world_3d().direct_space_state
+		var hb: = esb.intersect_ray(PhysicsRayQueryParameters3D.create(pw, pw + Vector3(4, 0, 0), 1))
+		if not hb: hb = esb.intersect_ray(PhysicsRayQueryParameters3D.create(pw, pw + Vector3(-4, 0, 0), 1))
+		print("[boq] pared en ", hb.get("position"), " n ", hb.get("normal"), " k '", db._forma_de(hb).get_meta("k", ""), "'")
+		var nb: Vector3 = hb.normal
+		var antes: Vector3 = (hb.position as Vector3) + nb * 1.0 - Vector3(0, 0.9, 0)
+		var tiros: = 0
+		while db.boquetes.is_empty() and tiros < 60:
+			var hh: = esb.intersect_ray(PhysicsRayQueryParameters3D.create(hb.position + nb, hb.position - nb, 1))
+			db.impacto(hh, 26.0, -nb, true); tiros += 1
+		print("[boq] tiros de fusil hasta el primer boquete: %d, medida %s" % [tiros, db.boquetes[0]["s"] * 2.0 if db.boquetes.size() else null])
+		db.explosion(hb.position + nb * 0.5 - Vector3(0, 1.0, 0), 7.0, 125.0, true, -1, 2.4)
+		await get_tree().create_timer(0.3).timeout
+		print("[boq] tras granada: ", db.boquetes.map(func(q): return [q["c"].snapped(Vector3.ONE * 0.1), (q["s"] * 2.0).snapped(Vector3.ONE * 0.1)]))
+		jugador.aparecer(antes); jugador.mirar_y = atan2(nb.x, nb.z)
+		if params.has("ver"):
+			jugador.aparecer(antes + nb * 1.6)
+			await get_tree().create_timer(2.5).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("/tmp/boq.png")
+		await get_tree().create_timer(0.3).timeout
+		jugador.entrada_mover = Vector2(0, -1)
+		await get_tree().create_timer(1.6).timeout
+		jugador.entrada_mover = Vector2.ZERO
+		var pas: float = (jugador.global_position - (hb.position as Vector3)).dot(-nb)
+		print("[boq] el jugador quedó %.2f m del otro lado de la pared (positivo = pasó)" % pas)
+		var fo: Dictionary = db.foto()
+		print("[boq] en la foto para quien entra tarde: ", fo["bq"].size())
+		get_tree().quit()
+		return
+	if params.has("probarletal"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(3.0).timeout
+		var ps: Partida = partida
+		var bs2: Array = []
+		for c in ps.p:
+			if ps.p[c]["nodo"] is Bot: bs2.append(ps.p[c]["nodo"])
+		for cs3 in [["francotirador", "bala", 40.0], ["cerrojo", "bala", 40.0], ["bayoneta", "bala", 30.0], ["bayoneta", "estocada", 2.2], ["cohete", "bala", 22.0]]:
+			for k in 2:
+				var bb2: Bot = bs2[k]
+				if not ps.p[bb2.cid]["vivo"]: bb2.reaparecer(Vector3.ZERO); ps.p[bb2.cid]["vivo"] = true
+				ps.p[bb2.cid]["vida"] = 150.0; ps.p[bb2.cid]["blindaje"] = 0.0
+				bb2.set_physics_process(false); bb2.desproteger()
+				bb2.global_position = Vector3(-42.0 + float(cs3[2]) + k * 1.3, 11.9, 9.0)
+			jugador.aparecer(Vector3(-42, 11.9, 9.0)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = -0.025 if cs3[0] != "cohete" else -0.03
+			var a3 = jugador.arma
+			a3.armas = [cs3[0], "pistola"]; a3.tipo = cs3[0]; a3.cargador = 1; a3.espera = 0.0; a3._cambio = 0.0; a3.recargando = 0.0; a3._aplicar_modelo()
+			a3.set_meta("apuntar_tactil", cs3[1] == "bala")
+			await get_tree().create_timer(0.6).timeout
+			if cs3[1] == "bala": a3._disparar()
+			else: a3.golpear()
+			await get_tree().create_timer(1.2).timeout
+			print("[letal] %s %s a %.0f m: primero vivo=%s, el de atrás vivo=%s" % [cs3[0], cs3[1], cs3[2], ps.p[bs2[0].cid]["vivo"], ps.p[bs2[1].cid]["vivo"]])
+			a3.set_meta("apuntar_tactil", false)
+			await get_tree().create_timer(0.3).timeout
+		get_tree().quit()
+		return
+	if params.has("verexplo"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(1.0).timeout
+		jugador.aparecer(Vector3(-20, 11.95, 9.0)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.02
+		await get_tree().create_timer(1.0).timeout
+		for t in ["frag", "semtex", "cohete"]:
+			Granada.efecto(self, Vector3(-9, 12.1, 9.0), t)
+			for m in 3:
+				await get_tree().create_timer([0.05, 0.16, 0.7][m]).timeout
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("/tmp/miras/%s_%d.png" % [t, m])
+			await get_tree().create_timer(5.0).timeout
+		get_tree().quit()
+		return
+	if params.has("vermiras"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(1.0).timeout
+		jugador.aparecer(Vector3(-20, 11.95, 9.0)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.0
+		var am = jugador.arma
+		for t in (str(params["vermiras"]).split(",") if str(params["vermiras"]) != "1" else PackedStringArray(Armas.LISTA)):
+			if Armas.es_mano(t): continue
+			am.armas = [t, "pistola"]; am.tipo = t; am.cargador = 5; am.recargando = 0.0; am._cambio = 0.0
+			am._aplicar_modelo()
+			am.set_meta("apuntar_tactil", params.get("cadera", "") == "")
+			await get_tree().create_timer(0.6).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("/tmp/miras/%s.png" % t)
+		get_tree().quit()
+		return
 	if params.has("navcerca"):
 		await _esperar_nav()
 		for t in str(params["navcerca"]).split(";"):

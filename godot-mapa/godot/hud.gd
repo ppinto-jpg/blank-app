@@ -33,8 +33,6 @@ var _punto_k: = -1.0
 var clases_panel: PanelContainer
 var clases_btns: = { }
 var clases_desc: Label
-const MAPA_X0: = -80.0
-const MAPA_Z0: = -16.0
 const MAPA_ESC: = 1.6
 func _ready() -> void:
 	layer = 10
@@ -250,56 +248,154 @@ func _borde() -> void:
 	borde_rojo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	borde_rojo.modulate.a = 0.0
 	add_child(borde_rojo)
+# ---------- minimapa: plano de la cubierta en la que estás, centrado en vos y girado hacia donde mirás ----------
+# Un toque (o la M) lo agranda y muestra la cubierta entera.
+const NIVELES: = [[1.33, "Doble fondo"], [6.7, "Plataforma SM"], [11.83, "Cub. principal"], [14.63, "Cubierta A"], [17.43, "Cubierta B"], [20.23, "Cubierta C"], [23.03, "Cub. de botes"], [25.83, "Puente"], [28.83, "Techo"]]
+const PXM: = 8.0               # píxeles por metro del plano dibujado
+const LARGO_M: = 148.0
+const ANCHO_M: = 28.0
+var _planos: = { }
+var _dcol: Dictionary = { }
+var mapa_grande: = false
+var _m_antes: = false
 func _mapa_base() -> void:
 	var f: = FileAccess.open("res://data/colisiones.json", FileAccess.READ)
-	if f == null: return
-	var d: Dictionary = JSON.parse_string(f.get_as_text())
-	var w: = int(160 * MAPA_ESC * 2) ; var h: = int(32 * MAPA_ESC * 2)
-	var img: = Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.05, 0.1, 0.16, 0.0))
-	var k: = MAPA_ESC * 2.0
-	for fl in d.get("floors", []):
+	if f: _dcol = JSON.parse_string(f.get_as_text())
+func _nivel_de(y: float) -> int:
+	var n: = 0
+	for i in NIVELES.size():
+		if y >= float(NIVELES[i][0]) - 0.9: n = i
+	return n
+func _plano(n: int) -> ImageTexture:
+	if _planos.has(n): return _planos[n]
+	var y: float = NIVELES[n][0]
+	var img: = Image.create(int(LARGO_M * PXM), int(ANCHO_M * PXM), false, Image.FORMAT_RGBA8)
+	var caja: = func(x0: float, x1: float, z0: float, z1: float, c: Color) -> void:
+		img.fill_rect(Rect2i(int((x0 + LARGO_M * 0.5) * PXM), int((z0 + ANCHO_M * 0.5) * PXM), maxi(1, int(ceil((x1 - x0) * PXM))), maxi(1, int(ceil((z1 - z0) * PXM)))), c)
+	for fl in _dcol.get("floors", []):
 		var b: Array = fl["b"]
-		if float(fl["y"]) < 11.0: continue
-		img.fill_rect(Rect2i(int((b[0] - MAPA_X0) * k), int((b[2] - MAPA_Z0) * k), int((b[1] - b[0]) * k) + 1, int((b[3] - b[2]) * k) + 1), Color(0.16, 0.24, 0.32, 0.8))
-	for wl in d.get("walls", []):
+		var dy: float = float(fl["y"]) - y
+		if absf(dy) < 0.6: caja.call(b[0], b[1], b[2], b[3], Color(0.2, 0.3, 0.38, 0.95))
+		elif dy < 0.0 and dy > -6.0: caja.call(b[0], b[1], b[2], b[3], Color(0.1, 0.16, 0.21, 0.8))
+	for fl in _dcol.get("floors", []):
+		if absf(float(fl["y"]) - y) < 0.6: caja.call(fl["b"][0], fl["b"][1], fl["b"][2], fl["b"][3], Color(0.2, 0.3, 0.38, 0.95))
+	for r in _dcol.get("ramps", []):
+		var lo: float = minf(r["a"][1], r["b"][1])
+		if lo > y + 1.5 or lo < y - 3.2: continue
+		var w: float = r["w"]
+		var enx: bool = absf(r["a"][0] - r["b"][0]) > absf(r["a"][2] - r["b"][2])
+		var x0: float = minf(r["a"][0], r["b"][0]) ; var x1: float = maxf(r["a"][0], r["b"][0])
+		var z0: float = minf(r["a"][2], r["b"][2]) ; var z1: float = maxf(r["a"][2], r["b"][2])
+		if enx: z0 -= w ; z1 += w
+		else: x0 -= w ; x1 += w
+		var t: = 0.0
+		while t < (x1 - x0 if enx else z1 - z0):
+			if enx: caja.call(x0 + t, x0 + t + 0.22, z0, z1, Color(1.0, 0.8, 0.3, 0.9))
+			else: caja.call(x0, x1, z0 + t, z0 + t + 0.22, Color(1.0, 0.8, 0.3, 0.9))
+			t += 0.45
+	for wl in _dcol.get("walls", []):
 		var b: Array = wl["b"]
-		if b[3] < 11.5 or b[2] > 22.0: continue
-		img.fill_rect(Rect2i(int((b[0] - MAPA_X0) * k), int((b[4] - MAPA_Z0) * k), maxi(1, int((b[1] - b[0]) * k)), maxi(1, int((b[5] - b[4]) * k))), Color(0.75, 0.82, 0.9, 0.9))
-	_mapa_tex = ImageTexture.create_from_image(img)
-func _a_mapa(p: Vector3) -> Vector2:
-	return Vector2((p.x - MAPA_X0) * MAPA_ESC, ( p.z - MAPA_Z0) * MAPA_ESC)
+		if b[3] < y + 0.5 or b[2] > y + 1.2: continue
+		var k: String = wl.get("k", "")
+		var c: = Color(0.88, 0.93, 0.98, 1.0)
+		if k == "contenedor": c = Color(0.36, 0.5, 0.62, 1.0)
+		elif k in ["mueble", "maquina", "tanque", "madera", "saco", "grua"]: c = Color(0.46, 0.56, 0.64, 1.0)
+		elif k == "vidrio": c = Color(0.5, 0.85, 1.0, 1.0)
+		elif k == "tambor": c = Color(0.9, 0.3, 0.25, 1.0)
+		caja.call(b[0], b[1], b[4], b[5], c)
+	for pu in _dcol.get("puertas", []):
+		if absf(float(pu["y"]) - y) > 0.8: continue
+		if pu["eje"] == "x": caja.call(pu["a"], pu["b"], pu["f"] - 0.1, pu["f"] + 0.1, Color(0.45, 0.9, 0.5, 1.0))
+		else: caja.call(pu["f"] - 0.1, pu["f"] + 0.1, pu["a"], pu["b"], Color(0.45, 0.9, 0.5, 1.0))
+	_planos[n] = ImageTexture.create_from_image(img)
+	return _planos[n]
+func _ubicar_minimapa() -> void:
+	var s: = get_viewport().get_visible_rect().size
+	var tactil: = DisplayServer.is_touchscreen_available()
+	minimapa.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	minimapa.clip_contents = true
+	if mapa_grande:
+		var w: = minf(s.x * 0.92, (s.y * 0.7) * LARGO_M / 34.0)
+		minimapa.size = Vector2(w, w * 34.0 / LARGO_M)
+		minimapa.position = Vector2((s.x - w) * 0.5, s.y * 0.16)
+	elif tactil:
+		minimapa.size = Vector2(s.y * 0.44, s.y * 0.3)
+		minimapa.position = Vector2(10, 8)
+	else:
+		minimapa.size = Vector2(s.y * 0.42, s.y * 0.3)
+		minimapa.position = s - minimapa.size - Vector2(14, 14)
+func alternar_mapa() -> void:
+	mapa_grande = not mapa_grande
 func _dibujar_minimapa() -> void:
-	var r: = Rect2(Vector2.ZERO, minimapa.size)
-	minimapa.draw_rect(r, Color(0.02, 0.05, 0.09, 0.55))
-	if _mapa_tex: minimapa.draw_texture_rect(_mapa_tex, r, false)
+	_ubicar_minimapa()
+	var tam: = minimapa.size
+	var cen: = tam * 0.5
+	minimapa.draw_rect(Rect2(Vector2.ZERO, tam), Color(0.02, 0.05, 0.09, 0.82 if mapa_grande else 0.66))
 	var pt: = _partida()
-	if pt == null or not pt.p.has(pt.jugador.cid): return
+	if pt == null or not pt.p.has(pt.jugador.cid) or _dcol.is_empty(): return
 	var yo: Dictionary = pt.p[pt.jugador.cid]
+	var j: = pt.jugador
+	var n: = _nivel_de(j.global_position.y)
+	var fr: = - j.global_basis.z
+	var rumbo: = atan2(fr.x, - fr.z)
+	var esc: float = tam.x / LARGO_M if mapa_grande else tam.x / 34.0
+	var t: = Transform2D(0.0, cen) if mapa_grande else Transform2D(- rumbo, cen)
+	var foco: = Vector2.ZERO if mapa_grande else Vector2(j.global_position.x, j.global_position.z)
+	var a_mapa: = func(p: Vector3) -> Vector2: return t * ((Vector2(p.x, p.z) - foco) * esc)
+	# plano
+	minimapa.draw_set_transform_matrix(t * Transform2D(0.0, Vector2(esc, esc), 0.0, - foco * esc))
+	minimapa.draw_texture_rect(_plano(n), Rect2(- LARGO_M * 0.5, - ANCHO_M * 0.5, LARGO_M, ANCHO_M), false)
+	var dn: Node = get_tree().current_scene.get_node_or_null("Dano")
+	if dn:
+		for b in dn.boquetes:
+			if absf((b["c"] as Vector3).y - float(NIVELES[n][0]) - 1.0) < 1.6: minimapa.draw_rect(Rect2(b["c"].x - b["s"].x, b["c"].z - b["s"].z, b["s"].x * 2.0, b["s"].z * 2.0), Color(1.0, 0.55, 0.15))
+	minimapa.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var borde: = func(q: Vector2) -> Vector2: return q.clamp(Vector2(8, 8), tam - Vector2(8, 8))
 	for b in pt.bases:
 		var col: Color = Juego.EQUIPOS[b["dueno"]]["color"] if b["dueno"] != "" else Color(0.9, 0.9, 0.9)
-		minimapa.draw_circle(_a_mapa(b["pos"]), 5.0, col)
+		minimapa.draw_circle(borde.call(a_mapa.call(b["pos"])), 6.0, col)
 	for s in pt.sitios:
-		minimapa.draw_string(ThemeDB.fallback_font, _a_mapa(s["pos"]) + Vector2(-5, 5), s["id"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.45, 0.35))
+		minimapa.draw_string(ThemeDB.fallback_font, (borde.call(a_mapa.call(s["pos"])) as Vector2) + Vector2(-5, 5), s["id"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.45, 0.35))
 	var ahora: = Time.get_ticks_msec() / 1000.0
 	for c in pt.p:
 		var v: Dictionary = pt.p[c]
-		if c == pt.jugador.cid or not v["vivo"]: continue
+		if c == j.cid or not v["vivo"]: continue
 		var aliado: bool = yo["equipo"] != "" and v["equipo"] == yo["equipo"]
-		if not aliado and ahora - v.get("disparo", -10.0) > 1.2 and not pt.jugador.marcados.has(c): continue
-		var pm: = _a_mapa(pt.pecho_de(c))
-		minimapa.draw_circle(pm, 3.0, pt.color_de(c) if aliado else Color(1, 0.25, 0.2))
 		var hace: float = ahora - v.get("disparo", -10.0)
+		if not aliado and hace > 1.2 and not j.marcados.has(c): continue
+		var pp: Vector3 = pt.pecho_de(c)
+		var pm: Vector2 = a_mapa.call(pp)
+		var col: Color = pt.color_de(c) if aliado else Color(1, 0.25, 0.2)
+		if not Rect2(Vector2.ZERO, tam).has_point(pm):
+			if aliado: continue
+			pm = borde.call(pm)
+		var dn2: = _nivel_de(pp.y - 1.2) - n
+		if dn2 == 0:
+			minimapa.draw_circle(pm, 5.5, Color(0, 0, 0, 0.6))
+			minimapa.draw_circle(pm, 4.2, col)
+		else:
+			# en otra cubierta: flecha hacia arriba o hacia abajo
+			var h: = -6.0 if dn2 > 0 else 6.0
+			minimapa.draw_colored_polygon(PackedVector2Array([pm + Vector2(0, h), pm + Vector2(-5, - h * 0.5), pm + Vector2(5, - h * 0.5)]), col)
 		if hace < 0.8:
-			var colp: Color = pt.color_de(c) if aliado else Color(1, 0.3, 0.25)
+			var colp: = col
 			colp.a = 1.0 - hace / 0.8
-			minimapa.draw_arc(pm, 4.0 + hace * 14.0, 0.0, TAU, 20, colp, 1.5)
-	var j: = pt.jugador
-	var pj: = _a_mapa(j.global_position)
-	var fr: = - j.global_basis.z
-	var a: = Vector2(fr.x, fr.z).normalized()
-	var pts: = PackedVector2Array([pj + a * 8.0, pj + a.rotated(2.5) * 5.0, pj + a.rotated(-2.5) * 5.0])
-	minimapa.draw_colored_polygon(pts, Color(1, 1, 0.4))
+			minimapa.draw_arc(pm, 6.0 + hace * 18.0, 0.0, TAU, 20, colp, 2.0)
+	var pj: Vector2 = a_mapa.call(j.global_position)
+	var ad: = Vector2(fr.x, fr.z).normalized() if mapa_grande else Vector2.UP
+	# cono de visión y flecha
+	minimapa.draw_colored_polygon(PackedVector2Array([pj, pj + ad.rotated(-0.6) * tam.y * 0.42, pj + ad.rotated(0.6) * tam.y * 0.42]), Color(1, 1, 0.6, 0.12))
+	minimapa.draw_colored_polygon(PackedVector2Array([pj + ad * 11.0, pj + ad.rotated(2.5) * 9.0, pj + ad.rotated(-2.5) * 9.0]), Color(0, 0, 0, 0.7))
+	minimapa.draw_colored_polygon(PackedVector2Array([pj + ad * 9.0, pj + ad.rotated(2.5) * 6.5, pj + ad.rotated(-2.5) * 6.5]), Color(1, 1, 0.4))
+	# nombre de la cubierta y rumbo a proa
+	var letra: = int(clampf(tam.y * 0.11, 11.0, 18.0))
+	minimapa.draw_rect(Rect2(0, tam.y - letra - 7, tam.x, letra + 7), Color(0, 0, 0, 0.5))
+	minimapa.draw_string(ThemeDB.fallback_font, Vector2(6, tam.y - 6), NIVELES[n][1], HORIZONTAL_ALIGNMENT_LEFT, -1, letra, Color(1, 1, 1, 0.95))
+	if not mapa_grande:
+		var pr: Vector2 = Vector2.RIGHT.rotated(- rumbo)
+		var bp: = cen + pr * (minf(tam.x, tam.y) * 0.5 - 12.0)
+		minimapa.draw_string(ThemeDB.fallback_font, bp + Vector2(-5, 5), "P", HORIZONTAL_ALIGNMENT_LEFT, -1, letra, Color(1, 0.86, 0.4))
+	minimapa.draw_rect(Rect2(Vector2.ONE, tam - Vector2(2, 2)), Color(0.7, 0.85, 1.0, 0.5), false, 1.5)
 func _dibujar_mira() -> void:
 	var c: = Color(1, 1, 1, 0.92)
 	for d in[Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
@@ -323,7 +419,7 @@ func _al_baja(asesino: String, victima: String, cabeza: bool, ca: Color, cv: Col
 	l.scroll_active = false
 	l.custom_minimum_size = Vector2(400, 0)
 	l.add_theme_font_size_override("normal_font_size", 17)
-	l.text = "[right][color=#%s]%s[/color] %s [color=#%s]%s[/color][/right]" % [ ca.to_html(false), asesino, "⦿" if cabeza else "▸", cv.to_html(false), victima]
+	l.text = "[right][color=#%s]%s[/color] %s [color=#%s]%s[/color][/right]" % [ ca.to_html(false), asesino, "» cabeza »" if cabeza else "»", cv.to_html(false), victima]
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bajas_box.add_child(l)
 	if bajas_box.get_child_count() > 5: bajas_box.get_child(0).queue_free()
@@ -342,7 +438,7 @@ func _process(dt: float) -> void:
 	if Armas.es_mano(j.arma.tipo): balas.text = "∞"
 	vida.text = "+ %d" % int(ceil(j.vida))
 	if pt and pt.p.has(pt.jugador.cid) and pt.p[pt.jugador.cid].get("blindaje", 0.0) > 0.5:
-		vida.text += " ◆ %d" % int(pt.p[pt.jugador.cid]["blindaje"])
+		vida.text += " ESC %d" % int(pt.p[pt.jugador.cid]["blindaje"])
 	vida.add_theme_color_override("font_color", Color(0.45, 0.95, 0.6) if j.vida > 50 else(Color(1, 0.8, 0.3) if j.vida > 25 else Color(1, 0.35, 0.3)))
 	cartel.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not DisplayServer.is_touchscreen_available() and not(pt and pt.terminada)
 	salir_btn.visible = cartel.visible
@@ -361,11 +457,14 @@ func _process(dt: float) -> void:
 	if j.adrenalina > 0.0 or j.carrera > 0.0: hab = "[F] %s ACTIVA" % dc["habilidad"]
 	if dc["habilidad"] == "": hab = ""
 	if j.clase == "sith" and j._rayos_t > 0.0: hab = "[F] RAYOS"
-	var gr: = "● %d %s [H]" % [ int(j.arma.granadas.get(j.arma.tipo_granada, 0)), Clases.NOMBRE_GRANADA.get(j.arma.tipo_granada, "")] if j.arma.total_granadas() > 0 else ""
+	var gr: = "· %d %s [H]" % [ int(j.arma.granadas.get(j.arma.tipo_granada, 0)), Clases.NOMBRE_GRANADA.get(j.arma.tipo_granada, "")] if j.arma.total_granadas() > 0 else ""
 	var guardia: = " ▣ GUARDIA" if j.arma.bloqueando else ""
-	equipo_lbl.text = "%s · %s  ◆ %d  %s  %s%s" % [ dc["nombre"], j.arma.dw()["nombre"], int(bl), gr, hab, guardia]
+	equipo_lbl.text = "%s · %s  ESC %d  %s  %s%s" % [ dc["nombre"], j.arma.dw()["nombre"], int(bl), gr, hab, guardia]
 	_marca_t = maxf(0.0, _marca_t - dt)
 	marca.queue_redraw()
+	var m_ahora: = Input.is_physical_key_pressed(KEY_M)
+	if m_ahora and not _m_antes: alternar_mapa()
+	_m_antes = m_ahora
 	minimapa.queue_redraw()
 	_aviso_t -= dt
 	avisos.modulate.a = clampf(_aviso_t, 0.0, 1.0)

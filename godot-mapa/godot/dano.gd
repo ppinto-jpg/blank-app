@@ -296,7 +296,9 @@ func impacto(hit: Dictionary, dano: float, dir: Vector3, con_marca: = true) -> v
 	if f and f.has_meta("v"): _golpe_vidrio(int(f.get_meta("v")), p, n, true)
 	elif f and f.has_meta("r"): _golpe_rompible(int(f.get_meta("r")), dano, true)
 	elif f and f.has_meta("puerta"): golpe_puerta(int(f.get_meta("puerta")), dano, true)
-	elif con_marca: _acumular(p, n, k)
+	elif f:
+		if con_marca: _acumular(p, n, k)
+		_gastar_pared(f, p, n, dano)
 	if k == "casco" and p.y < CALADO - 0.15:
 		var ic: = comp_en(p + n * 0.5)
 		if ic >= 0: _nueva_via(ic, p, n, true)
@@ -344,7 +346,7 @@ func romper_rompible(i: int, avisar: bool) -> void:
 		_parts("chispa", c, Vector3.UP, 20, 6.0)
 		if avisar or _autoridad():
 			var pt_t: Partida = principal.get("partida")
-			Granada.efecto(get_tree().current_scene, c)
+			Granada.efecto(get_tree().current_scene, c, "tambor")
 			explosion(c, 6.0, 110.0, _autoridad(), _ultimo_atacante)
 			if pt_t and _autoridad(): pt_t.explosion(c, _ultimo_atacante if _ultimo_atacante >= 0 else 0, 6.0, 110.0)
 			if _autoridad():
@@ -368,7 +370,7 @@ func _se_ve(desde: Vector3, hasta: Vector3, forma: CollisionShape3D) -> bool:
 	if forma and _forma_de(h) == forma: return true
 	return (h.position as Vector3).distance_to(hasta) < 0.45
 
-func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool, atacante: = -1) -> void:
+func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool, atacante: = -1, rompe: = 2.6) -> void:
 	var espacio: = get_world_3d().direct_space_state
 	_explos.append({ "p": pos, "r": radio, "t": Time.get_ticks_msec() })
 	if _explos.size() > 8: _explos.pop_front()
@@ -399,6 +401,7 @@ func explosion(pos: Vector3, radio: float, dano: float, autoritativa: bool, atac
 	_parts("chispa", pos, Vector3.UP, 18, 7.0, 0.03, 0.6)
 	_parts("polvo", pos, Vector3.UP, 14, 3.0, 0.12, 1.3)
 	if not autoritativa: return
+	_boquetes_por_explosion(pos, rompe)
 	# vidrios: revientan dentro del radio si la onda les llega
 	for i in vidrios.keys():
 		if vidrios[i]["roto"]: continue
@@ -676,15 +679,15 @@ func _acumular(p: Vector3, n: Vector3, k: String) -> void:
 			calca("abolladura", p, n, 0.45); calca("chapa", p, n, 0.22); _parts("chispa", p, n, 12, 5.0)
 
 # ¿la bala sigue de largo? tabiques interiores finos, puertas de madera y muebles
-func atraviesa(hit: Dictionary) -> bool:
+func atraviesa(hit: Dictionary, grosor: = 0.15) -> bool:
 	var f: = _forma_de(hit)
 	if f == null: return false
 	if f.has_meta("puerta"): return puertas[int(f.get_meta("puerta"))]["madera"]
 	var k: String = f.get_meta("k", "")
 	if f.has_meta("r"): return k == "madera"
-	if k != "" or not (f.shape is BoxShape3D): return false
+	if not (k == "" or (k == "mamparo" and grosor > 0.2)) or not (f.shape is BoxShape3D): return false
 	var t: = (f.shape as BoxShape3D).size
-	return minf(t.x, minf(t.y, t.z)) <= 0.13
+	return minf(t.x, minf(t.y, t.z)) <= grosor
 
 # los tiros errados de los bots también rompen vidrios, muebles y puertas (sin marcas: esas las pone la partida)
 func golpe_bot(hit: Dictionary, dano: float) -> void:
@@ -694,6 +697,180 @@ func golpe_bot(hit: Dictionary, dano: float) -> void:
 	if f.has_meta("v"): _golpe_vidrio(int(f.get_meta("v")), hit.position, hit.normal, true)
 	elif f.has_meta("r"): _golpe_rompible(int(f.get_meta("r")), dano, true)
 	elif f.has_meta("puerta"): golpe_puerta(int(f.get_meta("puerta")), dano, true)
+	else: _gastar_pared(f, hit.position, hit.normal, dano)
+
+# ---------- boquetes: la pared se abre de verdad (se ve, pasan las balas y, si es grande, se pasa caminando) ----------
+const MAX_BOQUETES: = 40
+var boquetes: Array = []        # {c: centro, s: medios, x: la pared mira a lo largo de X}
+var _gasto: Array = []          # {p, x, d} daño de bala acumulado por zona
+var _mat_roto: ShaderMaterial
+
+func _eje_pared(f: CollisionShape3D) -> int:
+	# 1 = pared fina en X, 0 = fina en Z, -1 = no se puede abrir (casco, tanques, contenedores, brazolas...)
+	if f == null or not (f.shape is BoxShape3D) or f.has_meta("r") or f.has_meta("v") or f.has_meta("puerta"): return -1
+	if not (f.get_meta("k", "") in ["", "mamparo"]): return -1
+	var t: = (f.shape as BoxShape3D).size
+	if t.x <= 0.31 and t.x < t.z: return 1
+	if t.z <= 0.31: return 0
+	return -1
+
+func _piso_en(p: Vector3) -> float:
+	var h: = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 3.5, 1))
+	return (h.position as Vector3).y if not h.is_empty() else p.y - 1.0
+
+func _gastar_pared(f: CollisionShape3D, p: Vector3, n: Vector3, dano: float) -> void:
+	var eje: = _eje_pared(f)
+	if eje < 0: return
+	var aguanta: = 150.0 if f.get_meta("k", "") == "" else 420.0
+	var z: Dictionary = {}
+	for q in _gasto:
+		if q["x"] == eje and (q["p"] as Vector3).distance_to(p) < 0.42: z = q; break
+	if z.is_empty():
+		z = { "p": p, "x": eje, "d": 0.0 }
+		_gasto.append(z)
+		if _gasto.size() > 60: _gasto.pop_front()
+	z["d"] += minf(dano, 90.0)
+	if z["d"] < aguanta: return
+	_gasto.erase(z)
+	var c: Vector3 = z["p"]
+	# se alinea con otro boquete vecino, así varios juntos forman un paso
+	for b in boquetes:
+		var bc: Vector3 = b["c"]
+		if b["x"] == eje and absf(bc.x - c.x if eje == 1 else bc.z - c.z) < 0.3 and absf(bc.z - c.z if eje == 1 else bc.x - c.x) < 0.4 and absf(bc.y - c.y) < 1.8:
+			if eje == 1: c.z = bc.z
+			else: c.x = bc.x
+	var alto: = 0.36
+	var piso: = _piso_en(c + n * 0.4)
+	var y0: = c.y - alto
+	if y0 - piso < 0.35: y0 = piso + 0.01
+	var y1: = c.y + alto
+	var fc: = f.global_position
+	var g: = 0.22
+	c = Vector3(fc.x, (y0 + y1) * 0.5, c.z) if eje == 1 else Vector3(c.x, (y0 + y1) * 0.5, fc.z)
+	abrir_boquete(c, Vector3(g, (y1 - y0) * 0.5, 0.36) if eje == 1 else Vector3(0.36, (y1 - y0) * 0.5, g), eje, true)
+
+func _boquetes_por_explosion(pos: Vector3, alcance: float) -> void:
+	var sol: Node = principal.get_node_or_null("MapaSolido")
+	if sol == null: return
+	var cand: Array = []
+	for cs in sol.get_children():
+		var f: = cs as CollisionShape3D
+		if f == null or f.disabled: continue
+		var eje: = _eje_pared(f)
+		if eje < 0: continue
+		var h: = (f.shape as BoxShape3D).size * 0.5
+		var q: = pos.clamp(f.global_position - h, f.global_position + h)
+		var d: = q.distance_to(pos)
+		if d > alcance or not _se_ve(pos, q, f): continue
+		cand.append([d, f, q, eje])
+	cand.sort_custom(func(a, b): return a[0] < b[0])
+	var hechos: = 0
+	for c in cand:
+		if hechos >= 3: break
+		var f: CollisionShape3D = c[1]
+		if not is_instance_valid(f) or f.is_queued_for_deletion(): continue
+		var q: Vector3 = c[2]
+		var eje: int = c[3]
+		if boquetes.any(func(b): return b["x"] == eje and (b["s"] as Vector3).y > 0.8 and (b["c"] as Vector3).distance_to(Vector3(q.x, (b["c"] as Vector3).y, q.z)) < 0.5 and absf((b["c"] as Vector3).y - q.y) < 1.4): continue
+		var fuerza: float = 1.0 - float(c[0]) / alcance
+		var ancho: = lerpf(0.42, 1.05, fuerza) * (0.8 if f.get_meta("k", "") == "mamparo" else 1.0)
+		var piso: = _piso_en(pos + Vector3(0, 0.05, 0))
+		var y0: = q.y - ancho
+		var y1: = q.y + ancho
+		if y0 - piso < 0.6: y0 = piso + 0.01; y1 = maxf(y1, piso + lerpf(1.3, 2.15, clampf(fuerza * 1.8, 0.0, 1.0)))
+		var fc: = f.global_position
+		var cen: = Vector3(fc.x, (y0 + y1) * 0.5, q.z) if eje == 1 else Vector3(q.x, (y0 + y1) * 0.5, fc.z)
+		abrir_boquete(cen, Vector3(0.22, (y1 - y0) * 0.5, ancho) if eje == 1 else Vector3(ancho, (y1 - y0) * 0.5, 0.22), eje, true)
+		hechos += 1
+
+func abrir_boquete(c: Vector3, s: Vector3, eje: int, avisar: bool) -> void:
+	if boquetes.size() >= MAX_BOQUETES: return
+	var sol: Node = principal.get_node_or_null("MapaSolido")
+	if sol == null: return
+	var mn: = c - s
+	var mx: = c + s
+	for cs in sol.get_children():
+		var f: = cs as CollisionShape3D
+		if f == null or f.is_queued_for_deletion() or _eje_pared(f) != eje: continue
+		var h: = (f.shape as BoxShape3D).size * 0.5
+		var a: = f.position - h
+		var b: = f.position + h
+		if a.x >= mx.x or b.x <= mn.x or a.y >= mx.y or b.y <= mn.y or a.z >= mx.z or b.z <= mn.z: continue
+		var k: String = f.get_meta("k", "")
+		var i0: = 2 if eje == 1 else 0      # eje a lo largo de la pared
+		var partes: Array = []
+		if mn[i0] - a[i0] > 0.05: var q1: = b; q1[i0] = mn[i0]; partes.append([a, q1])
+		if b[i0] - mx[i0] > 0.05: var q2: = a; q2[i0] = mx[i0]; partes.append([q2, b])
+		var la: = a; la[i0] = maxf(a[i0], mn[i0])
+		var lb: = b; lb[i0] = minf(b[i0], mx[i0])
+		if mn.y - a.y > 0.05: partes.append([la, Vector3(lb.x, mn.y, lb.z)])
+		if b.y - mx.y > 0.05: partes.append([Vector3(la.x, mx.y, la.z), lb])
+		for q in partes:
+			var n: = CollisionShape3D.new()
+			var bx: = BoxShape3D.new(); bx.size = (q[1] as Vector3) - (q[0] as Vector3)
+			n.shape = bx
+			n.position = ((q[0] as Vector3) + (q[1] as Vector3)) * 0.5
+			n.set_meta("k", k)
+			sol.add_child(n)
+		f.disabled = true
+		f.queue_free()
+	boquetes.append({ "c": c, "s": s, "x": eje })
+	_pintar_boquetes()
+	var nrm: = Vector3(1, 0, 0) if eje == 1 else Vector3(0, 0, 1)
+	var area: = s.y * (s.z if eje == 1 else s.x)
+	for lado in [-1.0, 1.0]:
+		_parts("escombro", c, nrm * lado, int(10 + 16 * area), 3.5, 0.09, 1.6)
+		_parts("polvo", c, nrm * lado, int(8 + 8 * area), 1.6, 0.16, 1.8)
+	# planchas arrancadas
+	for k in mini(5, 1 + int(area * 5.0)):
+		var rb: = RigidBody3D.new()
+		rb.collision_layer = 0; rb.collision_mask = 1; rb.mass = 6.0
+		var t: = Vector3(randf_range(0.15, 0.4), randf_range(0.15, 0.45), 0.03)
+		var csh: = CollisionShape3D.new(); var bs: = BoxShape3D.new(); bs.size = t; csh.shape = bs; rb.add_child(csh)
+		var mi: = MeshInstance3D.new(); var bm: = BoxMesh.new(); bm.size = t; mi.mesh = bm
+		mi.material_override = mats["p_escombro"]; rb.add_child(mi)
+		add_child(rb)
+		rb.global_position = c + Vector3(randf_range(-s.x, s.x) * 0.7, randf_range(-s.y, s.y) * 0.7, randf_range(-s.z, s.z) * 0.7)
+		rb.linear_velocity = nrm * randf_range(-5.0, 5.0) + Vector3.UP * randf_range(1.0, 3.5)
+		rb.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-8, 8), randf_range(-8, 8))
+		_trozos.append({ "n": rb, "t": 14.0, "g": 99.0, "charco": true })
+	Sonido.reproducir("casco", c, -2.0, 1.3)
+	for i in vidrios:
+		if vidrios[i]["roto"]: continue
+		var nv: MeshInstance3D = vidrios[i]["nodo"]
+		if AABB(mn, s * 2.0).grow(0.05).intersects(nv.global_transform * nv.get_aabb()): romper_vidrio(i, false)
+	for i in puertas.size():
+		if not puertas[i]["rota"] and AABB(mn, s * 2.0).has_point(puertas[i]["c"]): romper_puerta(i, false)
+	# si entra una persona, los bots también lo pueden usar
+	var ancho: = (s.z if eje == 1 else s.x) * 2.0
+	if ancho >= 0.8 and s.y * 2.0 >= 1.7:
+		var mapa: = get_world_3d().navigation_map
+		var pie: = Vector3(c.x, c.y - s.y + 0.05, c.z)
+		var p1: = NavigationServer3D.map_get_closest_point(mapa, pie + nrm * 0.8)
+		var p2: = NavigationServer3D.map_get_closest_point(mapa, pie - nrm * 0.8)
+		if p1.distance_to(pie + nrm * 0.8) < 0.6 and p2.distance_to(pie - nrm * 0.8) < 0.6:
+			var ln: = NavigationLink3D.new()
+			add_child(ln)
+			ln.set_global_start_position(p1)
+			ln.set_global_end_position(p2)
+	if avisar: _difundir({ "e": "bq", "c": c, "s": s, "x": eje })
+
+func _pintar_boquetes() -> void:
+	if _mat_roto == null:
+		_mat_roto = ShaderMaterial.new()
+		_mat_roto.shader = load("res://shaders/buque_ag04_roto.gdshader")
+		var bq: Node = principal.get_node_or_null("Buque")
+		if bq:
+			for n in bq.find_children("*", "MeshInstance3D", true, false):
+				if not n.name.begins_with("Vidrio") and not n.name.begins_with("Rompible"): (n as MeshInstance3D).material_override = _mat_roto
+	var cs: = PackedVector4Array()
+	var ss: = PackedVector4Array()
+	for b in boquetes:
+		cs.append(Vector4(b["c"].x, b["c"].y, b["c"].z, 0)); ss.append(Vector4(b["s"].x, b["s"].y, b["s"].z, 0))
+	cs.resize(MAX_BOQUETES); ss.resize(MAX_BOQUETES)
+	_mat_roto.set_shader_parameter("hc", cs)
+	_mat_roto.set_shader_parameter("hs", ss)
+	_mat_roto.set_shader_parameter("n_huecos", boquetes.size())
 
 # ---------- puertas: se abren al acercarse, se rompen a tiros, explosiones y fuego ----------
 func _crear_puertas() -> void:
@@ -1287,7 +1464,7 @@ func _pedir_estado() -> void:
 	_estado.rpc_id(multiplayer.get_remote_sender_id(), foto())
 
 func foto() -> Dictionary:
-	var e: = { "vg": [], "vr": [], "rr": [], "rv": { }, "c": [], "pr": [] }
+	var e: = { "vg": [], "vr": [], "rr": [], "rv": { }, "c": [], "pr": [], "bq": boquetes.duplicate(true) }
 	for ip in puertas.size():
 		if puertas[ip]["rota"]: e["pr"].append(ip)
 	for i in vidrios:
@@ -1313,6 +1490,7 @@ func _estado(e: Dictionary) -> void:
 			calca("grieta", c, n, 0.9)
 	for i in e["rr"]: romper_rompible(int(i), false)
 	for i in e.get("pr", []): romper_puerta(int(i), false)
+	for q in e.get("bq", []): abrir_boquete(q["c"], q["s"], q["x"], false)
 	for i in e["rv"]:
 		if rompibles.has(int(i)): rompibles[int(i)]["resto"] = float(e["rv"][i])
 	for k in mini(e["c"].size(), comp.size()):
@@ -1332,6 +1510,7 @@ func _evento(e: Dictionary) -> void:
 			if vidrios.has(int(e["i"])) and not vidrios[int(e["i"])]["roto"]:
 				vidrios[int(e["i"])]["golpes"] = 1
 				calca("grieta", e["p"], e["n"], 0.9)
+		"bq": abrir_boquete(e["c"], e["s"], e["x"], false)
 		"vr": romper_vidrio(int(e["i"]), false)
 		"rr": romper_rompible(int(e["i"]), false)
 		"via":

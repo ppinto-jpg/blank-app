@@ -69,3 +69,14 @@ queden con malla). Necesitan `src/mundo.js` del juego Babylon y `@recast-navigat
 - **`arma.gd` / `jugador.gd`**: caído (y durante la cámara que gira hacia el que te bajó) no se dispara, aunque quede apretado el botón táctil.
 - **`dano.gd`**: al caer un soldado su arma queda en el piso, girando y con el nombre; con E se levanta y se cambia por la que tenés en la mano (la tuya queda en el piso); si ya tenés esa arma, te llevás la munición. Se sincroniza en red.
 - **Generador**: la cofa de proa tiene boca de lobo para subir por la escala; las sillas del puente ya no tapan la llegada de la escalera interior. Recorridos verificados: se llega a las cinco bodegas, a todos los camarotes, al puente y a la cofa.
+
+## Toque, boquetes, miras y minimapa (22/12)
+
+- **`tactil.gd`**: el disparo vale solo dentro del círculo dibujado; si el dedo sale del botón deja de tirar y sigue como cámara; con el selector de clases abierto los toques no llegan a los botones de abajo. Una sola sensibilidad (la del menú).
+- **`menu.gd`** (nuevo en el parche): los sliders no respondían al toque (la lista desplazable se quedaba con el arrastre); ahora muestran su valor y se guardan al instante.
+- **`dano.gd` + `buque_ag04_roto.gdshader`**: boquetes reales en tabiques y mamparos (no en casco, tanques ni contenedores): recorte visual en el sombreador y colisión partida en cajas; los abren explosiones y tiros repetidos; se sincronizan (evento `bq` y foto del estado); si entra una persona se crea un `NavigationLink3D` para los bots. Máximo 40.
+- **`armas.gd`, `arma.gd`, `soldado.gd`, `partida.gd`** (nuevos en el parche salvo `arma.gd`): francotirador, cerrojo y mosquete matan de un tiro y atraviesan (`penetra`); estocada letal con el botón de cuchillo o V; el mosquete apunta con alza y guion; miras despejadas; pistola a dos manos; cohete con 8 m de radio.
+- **`granada.gd`**: explosiones por tipo (frag, semtex, cohete, tambor).
+- **`hud.gd`**: minimapa por cubierta, centrado y girado; M o un toque lo agranda.
+- **Generador**: piso del pie del tronco de proa (faltaba), consola del puente corrida, generadores corridos, comedor y cocina accesibles, muebles contra la pared. `ranuras.py` busca lugares que traban y `agujeros.py` lugares sin piso.
+- **`jugador.gd` / `bot.gd`**: destrabe automático y red de seguridad bajo el buque.

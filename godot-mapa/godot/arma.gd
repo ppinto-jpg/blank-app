@@ -279,8 +279,7 @@ func _process(dt: float) -> void:
 	espera = max(0.0, espera - dt)
 	var derecho: = ( Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or(get_meta("apuntar_tactil", false) as bool)) and jugador.vivo
 	bloqueando = derecho and mano and esp in["sable", "guantes", "escudo"] and _corte <= 0.0
-	apuntando = derecho and not mano and esp != "bayoneta" and recargando <= 0.0
-	if esp == "bayoneta" and derecho and not _derecho_antes: _estocada()
+	apuntando = derecho and not mano and recargando <= 0.0 and _golpe <= 0.0
 	_derecho_antes = derecho
 	_apuntar = move_toward(_apuntar, 1.0 if apuntando else 0.0, dt * 6.0)
 	var k: = _apuntar * _apuntar * ( 3.0 - 2.0 * _apuntar)
@@ -524,15 +523,15 @@ func _impacto_golpe(cam: Camera3D) -> void:
 	var esp: String = dw()["especial"]
 	var origen: = cam.global_position
 	var frente: = - cam.global_basis.z
-	var alcance: = 2.7 if esp == "bayoneta" else 2.3
+	var alcance: float = float(dw()["alcance_golpe"]) if esp == "bayoneta" else 2.3
 	for c in jugador.partida.enemigos_de(jugador.cid):
 		var tp: Vector3 = jugador.partida.pecho_de(c)
 		var a: = tp - origen
 		if a.length() > alcance or frente.dot(a.normalized()) < 0.55: continue
 		var n: Node3D = jugador.partida.p[c]["nodo"]
 		var espalda: = ( - n.global_basis.z).dot(a.normalized()) > 0.3
-		var dano: = 75.0 if esp == "bayoneta" else 55.0
-		jugador.partida.danar(c, 150.0 if espalda else dano, jugador.cid, tp, false)
+		var dano: = 500.0 if esp == "bayoneta" else 55.0   # estocada letal
+		jugador.partida.danar(c, maxf(dano, 150.0) if espalda else dano, jugador.cid, tp, false)
 		Sonido.reproducir("impacto_cuerpo", tp, 0.0, 0.8)
 		return
 	var q: = PhysicsRayQueryParameters3D.create(origen, origen + frente * 1.8, 1)
@@ -590,9 +589,11 @@ func _disparar() -> void:
 		var dir: = ( - cam.global_basis.z + cam.global_basis.x * randf_range(- abre, abre) + cam.global_basis.y * randf_range(- abre, abre)).normalized()
 		var desde: = origen
 		var factor: = 1.0
-		for pase in 3:
+		var penetra: = int(dwp.get("penetra", 0))
+		var ya: Array[RID] = [jugador.get_rid()]
+		for pase in (penetra if penetra > 0 else 3):
 			var q: = PhysicsRayQueryParameters3D.create(desde, desde + dir * 300.0, 1 | 2)
-			q.exclude = [ jugador.get_rid()]
+			q.exclude = ya
 			var hit: = get_world_3d().direct_space_state.intersect_ray(q)
 			if not hit: break
 			var col: Object = hit.collider
@@ -613,14 +614,18 @@ func _disparar() -> void:
 				golpes[c][0] += dano
 				golpes[c][2] = golpes[c][2] or cabeza
 				if dano_mapa and i < 3: dano_mapa.sangre(hit.position, dir, cabeza, float(dwp["dano"]) * (2.0 if cabeza else 1.0))
-				break
+				if penetra == 0: break
+				# bala pesada: sigue y le pega también al que está atrás
+				ya.append((col as CollisionObject3D).get_rid())
+				desde = hit.position
+				factor *= 0.8
 			elif dano_mapa:
 				dano_mapa.impacto(hit, float(dwp["dano"]) * factor, dir, i < 4)
 				if i == 0 and pase == 0: Sonido.reproducir("impacto_chapa", hit.position, -6.0)
 				# los tabiques finos, las puertas de madera y los muebles se atraviesan con menos daño
-				if not dano_mapa.atraviesa(hit): break
+				if not dano_mapa.atraviesa(hit, 0.34 if penetra > 0 else 0.15): break
 				desde = (hit.position as Vector3) + dir * 0.25
-				factor *= 0.55
+				factor *= 0.8 if penetra > 0 else 0.55
 			else:
 				if i < 4:
 					_marca(hit.position, hit.normal)

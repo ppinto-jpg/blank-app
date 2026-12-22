@@ -80,9 +80,10 @@ func _impacto(h: Dictionary) -> void:
 		return
 	match tipo:
 		"cohete":
-			Granada.efecto(get_tree().current_scene, pos)
+			pos += (h.normal as Vector3) * 0.2
+			Granada.efecto(get_tree().current_scene, pos, "cohete")
 			var dn: Node = get_tree().current_scene.get_node_or_null("Dano")
-			if dn: dn.explosion(pos, 5.0, 110.0, autoritativa, atacante)
+			if dn: dn.explosion(pos, 8.0, 260.0, autoritativa, atacante, 3.4)
 			if partida: partida.explosion_cohete(pos, atacante, autoritativa)
 		"virote":
 			if c != -1:
