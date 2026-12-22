@@ -7,6 +7,7 @@ import { Sonido } from './sonido.js';
 import { Bot } from './bot.js';
 import { Granada } from './granada.js';
 import { Proyectil } from './proyectil.js';
+import { esHoja, usarPoder, verPoder, blanco } from './hojas.js';
 import { luces, part, rayos, empujeVisual, Etiqueta } from './efectos.js';
 import { pintarPieza, pm } from './soldado.js';
 import { matArma, matBase, matBrillo } from './materiales.js';
@@ -30,24 +31,42 @@ export class Partida {
   sumarBot(nombre, equipo, clase) { const b = new Bot(this, { dif: DIFICULTAD[Juego.dificultad], equipo, nombre, clase }); b.cid = this._agregar('bot', nombre, equipo, b); this.p.get(b.cid).clase = clase; return b; }
   _agregar(tipo, nombre, equipo, nodo) { const c = this._sig++; this.p.set(c, { id: c, nombre, equipo, nodo, vivo: false, vida: 100, bajas: 0, muertes: 0, puntos: 0, reaparece: 0, ultimo_dano: 0, tipo, clase: 'asalto', vida_max: 100, blindaje: 0, disparo: -100, ventajas: [] }); return c; }
   clase_de(c) { return this.p.has(c) ? this.p.get(c).clase || 'asalto' : 'asalto'; }
-  elegir_clase(c, k) { if (this.p.has(c) && Clases.DATOS[k]) this.p.get(c).clase = k; }
+  elegir_clase(c, k) { if (this.p.has(c) ) this.p.get(c).clase = Clases.normal(k); }
   color_de(c) { const q = this.p.get(c); if (!q) return C(0.8, 0.8, 0.8); if (q.equipo !== '') return EQUIPOS[q.equipo].color; const h = (c * 0.137) % 1, s = 0.6, v = 0.85, f = (n) => { const k = (n + h * 6) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return C(f(5), f(3), f(1)); }
   es_enemigo(a, b) { if (a === b || !this.p.has(a) || !this.p.has(b)) return false; const e = this.p.get(a).equipo; return e === '' || e !== this.p.get(b).equipo; }
   enemigos_de(c) { const r = []; for (const [k, q] of this.p) if (q.vivo && !q.nodo.dios && this.es_enemigo(c, k)) r.push(k); return r; }
   pecho_de(c) { const n = this.p.get(c).nodo; return n.pecho ? n.pecho() : mas(n.position, V(0, 1.3, 0)); }
   velocidad_de(c) { const q = this.p.get(c); return q && q.nodo.vel ? Math.hypot(q.nodo.vel.x, q.nodo.vel.z) : 0; }
-  danar(vi, cuanto, at, donde, cabeza) {
+  danar(vi, cuanto, at, donde, cabeza, tipo = '') {
     const v = this.p.get(vi);
     if (this.espejo) { if (at === this.jugador.cid && v && v.vivo) { this.red.pedir_dano(vi, cuanto, cabeza); this.impacto.emitir(cabeza, false); } return; }
     if (this.terminada || !v || !v.vivo || v.nodo.dios) return; const a = at !== -1 ? this.p.get(at) : null; if (a && !this.es_enemigo(at, vi)) return;
-    if (a && !this._devuelto) {
+    if (a && !this._devuelto && tipo !== 'poder' && this._parar(vi, cuanto, at, donde, tipo)) return;
+    if (a && !this._devuelto && this._especial_de(vi) !== 'sable') {
       const desde = this.pecho_de(at), f = this.factor_bloqueo(vi, desde);
-      if (f < 1) { cuanto *= f; const sable = this._especial_de(vi) === 'sable'; Sonido.reproducir(sable ? 'sable_choque' : 'escudo', donde, -4, azar(0.9, 1.2)); if (sable) part.chorro(donde, { n: 14, vida: 0.3, v: [2, 7], g: -9, esc: [0.03, 0.07], crece: [1, 0.2], col: [[1, 1, 0.9, 1], [1, 0.6, 0.2, 1]], suma: 1, dib: 3, estira: 0.02, hdr: 8 }); if (sable && dist(desde, this.pecho_de(vi)) > 3.5 && a.vivo) luego(0, () => this._devolver(at, cuanto * 1.2, vi, desde)); }
+      if (f < 1) { cuanto *= f; Sonido.reproducir('escudo', donde, -4, azar(0.9, 1.2)); }
     }
     if (v.blindaje > 0 && !cabeza) { const q = Math.min(v.blindaje, cuanto * 0.6); v.blindaje -= q; cuanto -= q; }
     v.vida -= cuanto; v.ultimo_dano = G.t; const n = v.nodo; if (n.es === 'bot' && at !== -1 && a) n.alertar(at, this.pecho_de(at)); if (n.es === 'jugador' && a) n.herido(cuanto, this.pecho_de(at));
     const mato = v.vida <= 0; if (at === this.jugador.cid) this.impacto.emitir(cabeza, mato); if (v.tipo === 'remoto' && this.red && a) this.red.avisar_dano(vi, cuanto, this.pecho_de(at)); if (mato) this._matar(vi, at, cabeza);
   }
+  // guardia con la hoja: no pasa nada de frente, pero cada golpe gasta aguante. Devuelve true si paró.
+  _parar(vi, cuanto, at, donde, tipo) {
+    if (tipo === 'explosion' || !this.bloqueo_sable(vi, this.pecho_de(at))) return false; const v = this.p.get(vi), n = v.nodo, g = n.aguante, justa = g.justa, cerca = Armas.esMano(this._arma_de(at)) && dist(this.pecho_de(at), this.pecho_de(vi)) < 4.2;
+    this._mostrar(vi, 'choque', donde, V(+justa, 0, 0)); if (n.es === 'bot') n.alertar(at, this.pecho_de(at));
+    const gasto = tipo === 'rayo' ? 5 : cerca ? 20 : Math.min(45, cuanto * 0.24); if (!justa || tipo === 'rayo') this.gastar(vi, gasto); if (justa && cerca) { this.aturdir(at, 1.1); this.gastar(at, 25); if (n.es === 'jugador') this.aviso.emitir('¡Parada justa!'); else if (n.es === 'remoto' && this.red) this.red.avisar_efecto(vi, 'justa', 0, V()); }
+    if (!cerca && tipo !== 'rayo') luego(0, () => this._rebotar(vi, at, cuanto * (justa ? 1.3 : 0.9), donde, justa)); return true;
+  }
+  // el tiro devuelto sale hacia donde mira el que bloquea; en una parada justa vuelve siempre al que tiró
+  _rebotar(vi, at, cuanto, donde, justa) {
+    const v = this.p.get(vi); if (!v || !v.vivo) return; const n = v.nodo, o = this.pecho_de(vi); let m = -1; if (justa || (n.es === 'bot' && Math.random() < 0.45)) m = at; else if (n.es !== 'bot') { const f = n.apunte ? n.apunte() : n.frente(); let mk = 0.985; for (const c of this.enemigos_de(vi)) { const k = punto(f, norm(menos(this.pecho_de(c), o))); if (k > mk && !G.mundo.rayo(o, this.pecho_de(c), 1)) { mk = k; m = c; } } }
+    const q = m !== -1 && this.p.get(m), fin = q && q.vivo ? this.pecho_de(m) : mas(o, por(norm(mas(n.apunte ? n.apunte() : n.frente ? n.frente() : frenteDe(n), V(azar(-0.2, 0.2), azar(-0.05, 0.2), azar(-0.2, 0.2)))), 30)); this._mostrar(vi, 'rebote', donde, fin); if (q && q.vivo) this._devolver(m, Math.min(cuanto, 90), vi, fin);
+  }
+  gastar(c, n) { const q = this.p.get(c); if (!q || !esHoja(this._arma_de(c))) return; if (q.nodo.es === 'remoto') { if (this.red) this.red.avisar_efecto(c, 'gasto', n, V()); } else q.nodo.gastar(n); }
+  elevar(c, s) { const q = this.p.get(c); if (!q) return; if (q.nodo.es === 'remoto') { if (this.red) this.red.avisar_efecto(c, 'elevar', s, V()); } else q.nodo.elevar(s); }
+  _arma_de(c) { const n = this.p.get(c).nodo; return n.es === 'jugador' ? n.arma.tipo : n.arma || 'fusil'; }
+  _mostrar(c, id, o, d) { if (this.red) this.red.enviar_poder(c, id, o, d); verPoder(this, c, id, o, d); }
+  poder(c, id, o, d) { if (this.espejo) { if (id === 'empuje') this.empuje(c, o, d); else if (id === 'ahogo' && blanco(this, c, o, d) === -1) return false; else { this.red.pedir_poder(id, o, d); if (id !== 'ahogo') verPoder(this, c, id, o, d); } return true; } return usarPoder(this, c, id, o, d); }
   _matar(vi, at, cabeza) {
     const v = this.p.get(vi); v.vivo = false; v.vida = 0; v.muertes++; v.reaparece = this.modo !== 'bomba' ? 4 : 1e9; const n = v.nodo; n.morir(); if (n.es === 'remoto' && this.red) this.red.avisar_muerte(vi);
     let na = 'el mar', ca = C(0.7, 0.8, 0.9); const a = at !== -1 ? this.p.get(at) : null; if (a) { a.bajas++; a.puntos += 100 + (cabeza ? 25 : 0); na = a.nombre; ca = this.color_de(at); if (a.equipo !== '' && this.modo === 'equipos') this.marcador[a.equipo]++; }
@@ -67,7 +86,7 @@ export class Partida {
   }
   _reaparecer(c) {
     const v = this.p.get(c), d = Clases.dato(v.clase || 'asalto'); v.vivo = true; v.vida_max = v.vida = d.vida; v.blindaje = d.blindaje; const q = this.punto_aparicion(c), pos = mas(q, V(0, 0.1, 0));
-    v.nodo.reaparecer(pos); if (v.nodo.es === 'remoto' && this.red) this.red.avisar_reaparicion(c, pos);
+    if (this.red) this.red.enviar_clase(c, v.clase); v.nodo.reaparecer(pos); if (v.nodo.es === 'remoto' && this.red) this.red.avisar_reaparicion(c, pos);
   }
   objetivo_de(b) {
     const m = this.modo;
@@ -161,7 +180,7 @@ export class Partida {
   _paso_salud(dt) {
     for (const v of this.p.values()) { if (!v.vivo) continue; if (v.vida < v.vida_max && G.t - v.ultimo_dano > 6) v.vida = Math.min(v.vida_max, v.vida + 15 * dt); const r = Clases.dato(v.clase || 'asalto').regen; if (r > 0) v.vida = Math.min(v.vida_max, v.vida + r * dt); }
     this._aura_t -= dt; if (this._aura_t > 0) return; this._aura_t = 0.5;
-    for (const [m, q] of this.p) { if (!q.vivo || q.clase !== 'medico') continue; const pp = this.pecho_de(m); for (const [c, v] of this.p) { if (c === m || !v.vivo || this.es_enemigo(m, c)) continue; if (v.vida < v.vida_max && dist(this.pecho_de(c), pp) < 5) { v.vida = Math.min(v.vida_max, v.vida + 3); if (!v.curado_aviso && c === this.jugador.cid) { v.curado_aviso = true; this.aviso.emitir(`El médico ${q.nombre} te está curando`); } } } }
+    for (const [m, q] of this.p) { if (!q.vivo || !Clases.dato(q.clase).aura) continue; const pp = this.pecho_de(m); for (const [c, v] of this.p) { if (c === m || !v.vivo || this.es_enemigo(m, c)) continue; if (v.vida < v.vida_max && dist(this.pecho_de(c), pp) < 5) { v.vida = Math.min(v.vida_max, v.vida + 3); if (!v.curado_aviso && c === this.jugador.cid) { v.curado_aviso = true; this.aviso.emitir(`El médico ${q.nombre} te está curando`); } } } }
   }
   // ---- explosiones y poderes ----
   _tapado(a, b) { return !!G.mundo.rayo(a, b, 1); }
@@ -170,14 +189,14 @@ export class Partida {
     for (const c of [...this.p.keys()]) {
       const v = this.p.get(c); if (!v || !v.vivo) continue; if (c !== at && at !== -1 && this.p.has(at) && !this.es_enemigo(at, c)) continue; const t = this.pecho_de(c), d = dist(t, pos); if (d > radio) continue; if (this._tapado(pos, t) && this._tapado(mas(pos, V(0, 0.6, 0)), mas(t, V(0, 0.45, 0)))) continue;
       let q = dano * (1 - d / radio) ** 1.3; if (c === at) q *= propio; if ((v.ventajas || []).includes('chaleco')) q *= 0.45; if (q < 3) continue; const n = v.nodo;
-      if (c === at) { v.vida -= q; v.ultimo_dano = G.t; if (n.es === 'jugador') n.herido(q, pos); if (v.tipo === 'remoto' && this.red) this.red.avisar_dano(c, q, pos); if (v.vida <= 0) this._matar(c, -1, false); } else this.danar(c, q, at, t, false);
+      if (c === at) { v.vida -= q; v.ultimo_dano = G.t; if (n.es === 'jugador') n.herido(q, pos); if (v.tipo === 'remoto' && this.red) this.red.avisar_dano(c, q, pos); if (v.vida <= 0) this._matar(c, -1, false); } else this.danar(c, q, at, t, false, 'explosion');
       if (n.es === 'bot' && v.vivo) n.alertar(at !== -1 ? at : c, pos);
     }
   }
   lanzar_granada(pos, vel, atacante, autoritativa, tipo = 'frag') { const g = new Granada({ tipo, atacante, autoritativa: autoritativa && !this.espejo, partida: this, pos, vel }); Sonido.reproducir('recarga', pos, -14, 2.2); if (autoritativa && this.red && !this.espejo) this.red.enviar_granada(pos, vel, atacante, tipo); return g; }
   crear_paquete(tipo, pos, dueno) {
     if (this.espejo) { if (this.red) this.red.pedir_paquete(tipo, pos); return; } if (!this.p.has(dueno)) return; for (const [id, k] of [...this.paquetes]) if (k.dueno === dueno && k.tipo === tipo) this.quitar_paquete(id);
-    const id = this._paquete_sig++; this.paquetes.set(id, { tipo, pos: pos.clone(), dueno, equipo: this.p.get(dueno).equipo, vence: Clases.dato(tipo === 'botiquin' ? 'medico' : 'ingeniero').dura, usos: tipo === 'botiquin' ? 4 : 99, usado: {}, nodo: this.nodo_paquete(tipo, pos) }); if (this.red) this.red.enviar_paquete(id, tipo, pos);
+    const id = this._paquete_sig++; this.paquetes.set(id, { tipo, pos: pos.clone(), dueno, equipo: this.p.get(dueno).equipo, vence: Clases.HABILIDADES[tipo].dura, usos: tipo === 'botiquin' ? 4 : 99, usado: {}, nodo: this.nodo_paquete(tipo, pos) }); if (this.red) this.red.enviar_paquete(id, tipo, pos);
   }
   quitar_paquete(id) { const k = this.paquetes.get(id); if (!k) return; if (k.nodo.luz) k.nodo.luz.quitar(); k.nodo.removeFromParent(); this.paquetes.delete(id); if (this.red && !this.espejo) this.red.enviar_fin_paquete(id); }
   nodo_paquete(tipo, pos) {
@@ -209,7 +228,7 @@ export class Partida {
   concusion(pos, at, aut) {
     const j = this.jugador, dj = dist(j.position, pos); if (j.vivo && dj < 9) { const k = (1 - dj / 9) * j.arma.factor_bloqueo(pos); if (k > 0.05) { j.aturdir(3.5 * k + 0.8); Sonido.ensordecer(2.5 * k); Sonido.oido('pitido', -18); } }
     if (!aut || this.espejo) return;
-    for (const c of [...this.p.keys()]) { const q = this.p.get(c); if (!q || !q.vivo) continue; const t = this.pecho_de(c), d = dist(t, pos); if (d > 9) continue; const n = q.nodo; if (n.es === 'bot') { n.aturdir(3.5 * (1 - d / 9) + 0.8); n.empujar(mas(por(norm(menos(t, pos)), 6), V(0, 2, 0))); } if (c !== at && (at === -1 || !this.p.has(at) || this.es_enemigo(at, c))) this.danar(c, 12 * (1 - d / 9) * this.factor_bloqueo(c, pos), at, t, false); if (n.es === 'remoto' && this.red) this.red.avisar_efecto(c, 'aturdir', 3.5 * (1 - d / 9) + 0.8, V()); }
+    for (const c of [...this.p.keys()]) { const q = this.p.get(c); if (!q || !q.vivo) continue; const t = this.pecho_de(c), d = dist(t, pos); if (d > 9) continue; const n = q.nodo; if (n.es === 'bot') { n.aturdir(3.5 * (1 - d / 9) + 0.8); n.empujar(mas(por(norm(menos(t, pos)), 6), V(0, 2, 0))); } if (c !== at && (at === -1 || !this.p.has(at) || this.es_enemigo(at, c))) this.danar(c, 12 * (1 - d / 9), at, t, false, 'explosion'); if (n.es === 'remoto' && this.red) this.red.avisar_efecto(c, 'aturdir', 3.5 * (1 - d / 9) + 0.8, V()); }
   }
   explosion_cohete(pos, at, aut) {
     const R = 8, j = this.jugador; if (j.vivo) { const d = dist(j.position, pos); if (d < R) j.empujar(mas(por(norm(menos(mas(j.position, V(0, 0.9, 0)), pos)), 14 * (1 - d / R)), V(0, 4, 0))); } if (!aut || this.espejo) return;
@@ -218,10 +237,10 @@ export class Partida {
   }
   disparar_proyectil(tipo, o, dir, at, arma) { this._crear_proyectil(tipo, o, dir, at, arma, !this.espejo); if (this.espejo) { if (this.red && at === this.jugador.cid) this.red.pedir_proyectil(tipo, o, dir, arma); } else if (this.red) this.red.enviar_proyectil(tipo, o, dir, at, arma); }
   _crear_proyectil(tipo, o, dir, at, arma, aut) { return new Proyectil({ tipo, dir: norm(dir), vel: Armas.d(arma).vel_proy ?? 40, atacante: at, arma, autoritativa: aut, partida: this, pos: o }); }
-  empuje_fuerza(c, o, dir) {
+  empuje(c, o, dir) {
     empujeVisual(o, dir); if (this.espejo) { if (c === this.jugador.cid && this.red) this.red.pedir_poder('empuje', o, dir); return; } if (this.red) this.red.enviar_poder(c, 'empuje', o, dir);
-    for (const e of this.enemigos_de(c)) { const t = this.pecho_de(e), a = menos(t, o), L = a.length(), n = norm(a); if (L > 10 || punto(dir, n) < 0.45) continue; const k = 1 - L / 10; this.danar(e, 20 + 25 * k, c, t, false); this.empujar(e, mas(por(n, 10 + 14 * k), V(0, 4 + 3 * k, 0))); this.aturdir(e, 1.2); }
+    for (const e of this.enemigos_de(c)) { const t = this.pecho_de(e), a = menos(t, o), L = a.length(), n = norm(a); if (L > 10 || punto(dir, n) < 0.45) continue; const k = 1 - L / 10; this.danar(e, 20 + 25 * k, c, t, false, 'poder'); this.empujar(e, mas(por(norm(V(n.x, 0, n.z)), 10 + 14 * k), V(0, 4 + 3 * k, 0))); this.aturdir(e, 1.2); }
     for (const g of G.entes) { const gr = g instanceof Granada, pr = g instanceof Proyectil; if (!gr && !pr) continue; const a = menos(g.position, o); if (a.length() > 10 || punto(dir, norm(a)) < 0.3) continue; if (gr) { g.b.vel.copy(mas(por(norm(a), 18), V(0, 3, 0))); g.b.quieta = false; } else g._v = por(norm(a), g._v.length()); }
   }
-  rayos(c, o, dir) { const l = []; for (const e of this.enemigos_de(c)) { const t = this.pecho_de(e), a = menos(t, o); if (a.length() > 13 || punto(dir, norm(a)) < 0.55 || this._tapado(o, t)) continue; l.push(t); if (!this.espejo) { this.danar(e, 11, c, t, false); this.aturdir(e, 0.35); } } rayos(o, l, dir); if (this.espejo) { if (c === this.jugador.cid && this.red) this.red.pedir_poder('rayos', o, dir); } else if (this.red) this.red.enviar_poder(c, 'rayos', o, dir); }
+  rayos(c, o, dir) { const l = []; for (const e of this.enemigos_de(c)) { const t = this.pecho_de(e), a = menos(t, o); if (a.length() > 13 || punto(dir, norm(a)) < 0.55 || this._tapado(o, t)) continue; l.push(t); if (!this.espejo) { const pa = this.bloqueo_sable(e, o); this.danar(e, 11, c, t, false, 'rayo'); if (!pa) this.aturdir(e, 0.35); } } rayos(o, l, dir); if (this.espejo) { if (c === this.jugador.cid && this.red) this.red.pedir_poder('rayos', o, dir); } else if (this.red) this.red.enviar_poder(c, 'rayos', o, dir); }
 }

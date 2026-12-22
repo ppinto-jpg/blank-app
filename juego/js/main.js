@@ -54,7 +54,7 @@ function logica(dt) {
 function visual(dt) { const P = G.partida, j = G.jugador; j.proceso?.(dt); for (const q of P.p.values()) if (q.nodo !== j) q.nodo.proceso(dt); G.dano.proceso(dt); G.escena.updateMatrixWorld(); if (!j.paseo) { j.arma.proceso(dt); G.escena.updateMatrixWorld(); } else j.arma.visible = j.arma.brazos.visible = false; if (G.expl) G.expl.proceso(dt); part.proceso(dt); luces.proceso(); Sonido.proceso(dt); G.hud.proceso(dt); if (G.tact) G.tact.proceso(dt); G.amb.proceso(dt); }
 function cuadro(t) {
   const dt = Math.min(0.25, (t - ult) / 1000 || 0); ult = t; if (!G.escena) return;
-  if (escMenu) { const a = t / 1000 * 0.025 + 2.3; G.t += dt; const c = G.camara; c.position.set(8 + Math.cos(a) * 88, 27 + Math.sin(a * 1.7) * 9, Math.sin(a) * 62); c.lookAt(6, 14, 0); c.updateMatrixWorld(); G.amb.proceso(dt); G.amb.dibujar(); return; }
+  if (escMenu) { const a = t / 1000 * 0.025 + 2.3; G.t += dt; const c = G.camara; c.position.set(8 + Math.cos(a) * 88, 27 + Math.sin(a * 1.7) * 9, Math.sin(a) * 62); c.lookAt(6, 14, 0); c.updateMatrixWorld(); menu.proceso(dt); G.amb.proceso(dt); G.amb.dibujar(); return; }
   if (!viva) return; if (Q.has('manual')) return; avanzar(dt); G.amb.dibujar(); G.hud.trasDibujar(render.domElement); rendimiento(dt);
 }
 function avanzar(dt) { resto += Math.min(dt, 0.1); let n = 0; while (resto >= PASO - 1e-6 && n++ < 6) { logica(PASO); resto -= PASO; } visual(dt); }
@@ -62,6 +62,6 @@ function avanzar(dt) { resto += Math.min(dt, 0.1); let n = 0; while (resto >= PA
 function rendimiento(dt) { G.fps += (1 / Math.max(dt, 0.001) - G.fps) * 0.03; lentos = G.fps < 26 && document.visibilityState === 'visible' && !Q.has('fijo') ? lentos + dt : 0; if (lentos < 6) return; lentos = 0; pasoCal++; escala = Math.max(0.55, escala - 0.15); if (pasoCal >= 2) { G.camara.far = 900; const s = G.amb.sol; if (s.castShadow && pasoCal === 3) { s.shadow.autoUpdate = true; s.shadow.mapSize.setScalar(1024); s.shadow.map?.dispose?.(); s.shadow.map = null; } } tam(); }
 // pestaña escondida: el anfitrión tiene que seguir para los demás
 const reloj = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); reloj.onmessage = () => { if (document.hidden && viva && G.red) { const t = performance.now(), dt = Math.min(0.25, (t - ult) / 1000); ult = t; resto += dt; while (resto >= PASO) { logica(PASO); resto -= PASO; } } };
-G.simular = (s, dibujar = true) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) { logica(PASO); if (i % 2) visual(PASO * 2); } if (dibujar) { G.amb.dibujar(); G.hud.trasDibujar(render.domElement); } }; G.jugar = jugar; G.aMenu = aMenu; G.Juego = Juego; G.V = V; G.lista = () => viva; window.G = G;
+G.simular = (s, dibujar = true) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) { logica(PASO); if (i % 2) visual(PASO * 2); } if (dibujar) { G.amb.dibujar(); G.hud.trasDibujar(render.domElement); } }; G.jugar = jugar; G.aMenu = aMenu; G.Juego = Juego; G.menu = () => menu; G.V = V; G.lista = () => viva; window.G = G;
 arrancar().catch((e) => { console.error(e); el('que').textContent = 'No se pudo iniciar: ' + e.message; });
 addEventListener('pagehide', () => { if (G.red) G.red.cerrar(); }); // al cerrar la pestaña, los demás se enteran enseguida

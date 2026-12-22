@@ -1,5 +1,4 @@
 // Ventajas: tres ranuras, se elige una por fila. Íconos dibujados a mano.
-import { Juego } from './ajustes.js';
 export const RANURAS = [['Cuerpo', '#408cf2', ['maratonista', 'pies', 'chaleco', 'trepador']], ['Arma', '#e64d38', ['manos', 'bolsa', 'acero', 'pulso']], ['Táctica', '#40b866', ['sombra', 'rebusque', 'oido', 'aire']]];
 export const VENTAJAS = {
   maratonista: ['Maratonista', 'Te movés 9 % más rápido, siempre.'], pies: ['Pies de gato', 'Tus pasos casi no se oyen y agachado vas 50 % más rápido.'], chaleco: ['Antiesquirla', 'Las explosiones te sacan menos de la mitad.'], trepador: ['Gaviero', 'Saltás apoyándote en las paredes con cualquier clase.'],
@@ -17,7 +16,3 @@ const DIB = {
   rebusque: [P(-0.22, -0.06, 0.22, -0.06, 0, 0.24), L(-0.42, 0.02, -0.42, 0.44, -0.42, 0.44, 0.42, 0.44, 0.42, 0.44, 0.42, 0.02, 0, -0.5, 0, 0)], oido: [O(-0.36, 0.3, 0.13), [0, 1, 2].map((k) => A(-0.36, 0.3, 0.32 + k * 0.24, -Math.PI / 2, 0)).join('')], aire: [P(-0.13, -0.48, 0.13, -0.48, 0.13, 0.48, -0.13, 0.48) + P(-0.48, -0.13, 0.48, -0.13, 0.48, 0.13, -0.48, 0.13), ''],
 };
 export const icono = (id) => { const c = RANURAS.find((r) => r[2].includes(id))[1], [f, t, rt, rf] = DIB[id], h = P(...Array.from({ length: 6 }, (_, k) => [Math.cos(Math.PI / 6 + k * Math.PI / 3), Math.sin(Math.PI / 6 + k * Math.PI / 3)]).flat().map((x) => +x.toFixed(3))), os = `color-mix(in srgb,${c} 55%,#000)`; return `<svg class="insignia" viewBox="-1.08 -1.08 2.16 2.16" aria-hidden="true"><path d="${h}" fill="${os}" stroke="${c}" stroke-width=".09"/>${f ? `<path d="${f}" fill="#fff"/>` : ''}${rf ? `<path d="${rf}" fill="${os}"/>` : ''}${rt ? `<path d="${rt}" stroke="${os}" stroke-width=".13" fill="none"/>` : ''}${t ? `<path d="${t}" stroke="#fff" stroke-width=".13" fill="none" stroke-linecap="round"/>` : ''}</svg>`; };
-export function panelVentajas(n) {
-  n.innerHTML = RANURAS.map(([t, c, l]) => `<div class="ran" style="--c:${c}"><span>${t}</span>${l.map((id) => `<button type="button" data-id="${id}">${icono(id)}<b>${VENTAJAS[id][0]}</b></button>`).join('')}</div>`).join('') + '<p class="nota">Tocá una para elegirla. Quedan fijas durante toda la vida.</p>'; const d = n.querySelector('.nota');
-  const pin = () => { for (const b of n.querySelectorAll('button')) b.setAttribute('aria-pressed', Juego.ventajas.includes(b.dataset.id)); }; for (const b of n.querySelectorAll('button')) { const id = b.dataset.id, t = () => { d.textContent = VENTAJAS[id].join(' · '); }; b.onmouseenter = t; b.onclick = () => { Juego.ventajas[RANURAS.findIndex((r) => r[2].includes(id))] = id; Juego.guardar(); t(); pin(); }; } pin();
-}

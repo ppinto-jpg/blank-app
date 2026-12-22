@@ -4,6 +4,7 @@ import { G, TAU, clamp } from './base.js';
 import { Juego } from './ajustes.js';
 import * as Armas from './armas.js';
 import * as Clases from './clases.js';
+import { esHoja } from './hojas.js';
 const SENS = [0.6, 0.8, 1, 1.25, 1.5, 1.8], B = 'rgba(255,255,255,.92)', bl = (a) => `rgba(255,255,255,${a})`;
 export class Tactil {
   constructor(o) {
@@ -13,6 +14,7 @@ export class Tactil {
   r() { const w = innerWidth, h = innerHeight; return Math.min(w, h) * 0.085 * clamp(w / Math.max(h, 1) / 1.78, 0.72, 1); }
   zonas() {
     const w = innerWidth, h = innerHeight, r = this.r(), m = Math.max(r * 0.55, 16), mb = Math.max(r * 0.8, 22) + h * 0.05, cx = w - m - w * 0.015, cy = h - mb, q = (a, b, k) => [cx + a * r, cy + b * r, r * k], mx = 18 + h * 0.56, z = { disparar: q(-2.5, -2.3, 1.15), apuntar: q(-0.8, -4.5, 0.82), saltar: q(-0.25, -2.6, 0.7), agachar: q(-0.45, -0.6, 0.68), recargar: q(-4.5, -0.8, 0.58), golpe: q(-4.9, -2.4, 0.55), habil: q(-4.4, -4, 0.55), accion: q(-6.2, -1.2, 0.62), fuego2: [mx + r * 0.75, 8 + r * 3.3, r * 0.75], arma: [w * 0.5, h - mb - r * 0.2, r * 0.62], menu: [mx + r * 0.6, 8 + r * 0.55, r * 0.5], clases: [mx + r * 0.6, 8 + r * 1.85, r * 0.5], tabla: [w * 0.5 + r * 4.4, m + r * 0.55, r * 0.5], sens: [w * 0.5 + r * 3.1, m + r * 0.55, r * 0.5] };
+    z.vista = [w * 0.5 + r * 1.8, m + r * 0.55, r * 0.5]; if (!G.expl && esHoja(G.jugador.arma.tipo)) { z.p1 = z.habil; z.p2 = z.golpe; z.p3 = z.recargar; z.esquivar = z.agachar; for (const k of ['p1', 'p2', 'p3']) z[k][2] = r * 0.76; for (const k of ['habil', 'golpe', 'recargar', 'agachar']) delete z[k]; }
     const L = [[-2.7, -4.7], [-1.3, -6.1], [-3, -6.2], [-4.5, -5.6]]; let i = 0; for (const g of Clases.GRANADAS) if (g in G.jugador.arma.granadas && i < 4) z['gr_' + g] = q(...L[i++], 0.55); if (G.expl) for (const k in z) if (!['saltar', 'agachar', 'accion', 'habil', 'sens', 'menu'].includes(k)) delete z[k]; return z;
   }
   _en(x, y) { const z = this.zonas(); let m = '', md = 1e9; for (const k in z) { const [a, b, r] = z[k]; if (k === 'arma') { if (Math.abs(x - a) < r * 5.2 && Math.abs(y - b) < r * 1.25) return k; continue; } const d = Math.hypot(x - a, y - b); if (d <= r && d < md) { m = k; md = d; } } return m; }
@@ -34,7 +36,7 @@ export class Tactil {
   soltarTodo() { for (const i of [...this.ult.keys()]) this._sube(i); }
   _apretar(b, on) {
     const j = G.jugador, a = j.arma, h = G.hud; if (b === 'disparar' || b === 'fuego2') a.disparo_tactil = on || this._fuego(); else if (b === 'accion') j.tactil_accion = on; else if (b === 'tabla') h.mostrar_tabla = on; else if (b.startsWith('gr_')) { if (on && a.granadas[b.slice(3)] > 0) a.preparar_granada(b.slice(3)); else if (!on) a.soltar_granada(); }
-    else if (on) ({ apuntar: () => { a.apuntar_tactil = !a.apuntar_tactil; }, saltar: () => { j.tactil_saltar = true; }, agachar: () => { j.tactil_agachar = !j.tactil_agachar; }, recargar: () => a.recargar(), arma: () => a.cambiar(a.otra_arma()), clases: () => { h._clases = !h._clases; }, habil: () => (G.expl ? G.expl.inspeccionar() : j.usar_habilidad()), golpe: () => a.golpear(), menu: () => { if (G.expl) G.expl.o.menu(); else h._pausa = !h._pausa; }, sens: () => { Juego.sensibilidad = SENS.find((v) => v > Juego.sensibilidad + 0.01) || SENS[0]; Juego.guardar(); } })[b]?.();
+    else if (on) ({ vista: () => j.cambiar_vista(), p1: () => j.usar_poder(0), p2: () => j.usar_poder(1), p3: () => j.usar_poder(2), esquivar: () => j.esquivar(), apuntar: () => { a.apuntar_tactil = !a.apuntar_tactil; }, saltar: () => { j.tactil_saltar = true; }, agachar: () => { j.tactil_agachar = !j.tactil_agachar; }, recargar: () => a.recargar(), arma: () => a.cambiar(a.otra_arma()), clases: () => { h._clases = !h._clases; }, habil: () => (G.expl ? G.expl.inspeccionar() : j.usar_habilidad()), golpe: () => a.golpear(), menu: () => { if (G.expl) G.expl.o.menu(); else h._pausa = !h._pausa; }, sens: () => { Juego.sensibilidad = SENS.find((v) => v > Juego.sensibilidad + 0.01) || SENS[0]; Juego.guardar(); } })[b]?.();
   }
   proceso(dt) { this.c.style.display = G.expl && G.expl.ext ? 'none' : ''; G.jugador.arma.disparo_tactil = this._fuego(); this._t -= dt; if (this._t <= 0 || this._sucio) { this._t = 0.2; this._sucio = false; this._dibujar(); } }
   // ---- dibujo ----
@@ -44,7 +46,9 @@ export class Tactil {
     if (this.pal === -1 && !pa) { const m = Math.max(r0 * 0.55, 16), p = m + r0 * 2.6, q = h - m - r0 * 3.6; ci(p, q, r0 * 1.45, bl(0.06)); ar(p, q, r0 * 1.45, 0, TAU, bl(0.22), 2); ci(p, q, r0 * 0.55, bl(0.18)); }
     const on = new Set(this.bot.values()); for (const n in z) {
       if (pa && !['menu', 'clases', 'tabla'].includes(n)) continue; const [p, q, r] = z[n], u = r * 0.42; if (n === 'arma') { this._tarjeta(p, q, r, a, { ci, li, po, tx }); continue; } const o = on.has(n), f = n === 'disparar' || n === 'fuego2'; ci(p, q, r, f ? `rgba(140,26,20,${o ? 0.7 : 0.38})` : `rgba(13,20,31,${o ? 0.75 : 0.42})`); ar(p, q, r, 0, TAU, bl(o ? 0.9 : 0.45), n === 'disparar' ? 3 : 2); if (n.startsWith('gr_')) { this._granada(n.slice(3), p, q, r, a.granadas[n.slice(3)] || 0, { ci, ar, li, po, tx }); continue; }
+      if (/^p[123]$/.test(n)) { const s = Clases.PODERES[a.tipo][n[1] - 1], t = Math.ceil(j.esperas[s.id] || 0); if (t) tx(p, q, String(t), r * 0.8, bl(0.5)); else tx(p, q, s.nombre.split(' ').pop(), r * 0.52); continue; }
       switch (n) {
+        case 'esquivar': tx(p, q, 'ESQUIVE', r * 0.42); break; case 'vista': tx(p, q, j.tercera ? '3.ª' : '1.ª', r * 0.6); break;
         case 'disparar': case 'fuego2': if (Armas.esMano(a.tipo)) { tx(p, q, 'GOLPE', r * 0.4); break; } x.fillStyle = B; x.fillRect(p - u * 0.35, q - u * 0.35, u * 0.7, u * 1.3); po(B, p - u * 0.35, q - u * 0.35, p, q - u * 1.1, p + u * 0.35, q - u * 0.35); x.fillRect(p - u * 0.45, q + u * 0.95, u * 0.9, u * 0.25); break;
         case 'apuntar': if (['sable', 'guantes', 'escudo'].includes(a.dw().especial)) { tx(p, q, 'BLOQ', r * 0.45); break; } ar(p, q, u * 1.1, 0, TAU, a.apuntar_tactil ? '#ffcc4d' : B, 2.5); for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) li(B, 2, p + dx * u * 0.35, q + dy * u * 0.35, p + dx * u * 1.45, q + dy * u * 1.45); break;
         case 'saltar': fl(p, q + u * 0.2, u, -1, B); fl(p, q - u * 0.5, u * 0.7, -1, bl(0.6)); break; case 'agachar': fl(p, q - u * 0.2, u, 1, j.tactil_agachar ? '#ffcc4d' : B); li(B, 2.5, p - u, q + u * 0.9, p + u, q + u * 0.9); break;

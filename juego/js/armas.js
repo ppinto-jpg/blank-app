@@ -60,10 +60,10 @@ a["pesada"] = _a("Ametralladora pesada", "fusil", 30, 0.1, 100, 300, 4.6, { "aut
 a["silenciado"] = _a("Subfusil con silenciador", "fusil", 19, 0.065, 32, 224, 1.3, { "auto": true, "abre_cadera": 0.032,
     "cabeza_x": 1.45, "alcance_caida": 40.0, "patada": V(5, 4, 3), "tono": 2.2, "vol": -16.0, "ruido": 0 })
 a["cuchillo"] = _a("Cuchillo", "mano", 0, 0.35, 0, 0, 0.0, { "golpe": 55.0, "alcance_golpe": 2.5, "especial": "cuchillo" })
-a["sable_jedi"] = _a("Sable de luz (azul)", "sable", 0, 0.32, 0, 0, 0.0, { "golpe": 70.0, "alcance_golpe": 2.9, "especial": "sable",
-    "color": C(0.35, 0.65, 1.0), "cadera": SABLE_POS, "mira": SABLE_POS, "rot_base": SABLE_ROT })
-a["sable_sith"] = _a("Sable de luz (rojo)", "sable", 0, 0.32, 0, 0, 0.0, { "golpe": 75.0, "alcance_golpe": 2.9, "especial": "sable",
-    "color": C(1.0, 0.12, 0.1), "cadera": SABLE_POS, "mira": SABLE_POS, "rot_base": SABLE_ROT })
+a["hoja_faro"] = _a("Hoja de faro", "sable", 0, 0.38, 0, 0, 0.0, { "golpe": 60.0, "alcance_golpe": 2.9, "especial": "sable",
+    "color": C(1.0, 0.72, 0.22), "cadera": SABLE_POS, "mira": SABLE_POS, "rot_base": SABLE_ROT })
+a["hoja_niebla"] = _a("Hoja de niebla", "sable", 0, 0.38, 0, 0, 0.0, { "golpe": 60.0, "alcance_golpe": 2.9, "especial": "sable",
+    "color": C(0.62, 0.2, 1.0), "cadera": SABLE_POS, "mira": SABLE_POS, "rot_base": SABLE_ROT })
 a["guantes"] = _a("Guantes de boxeo", "mano", 0, 0.22, 0, 0, 0.0, { "golpe": 34.0, "alcance_golpe": 2.2, "especial": "guantes" })
 a["escudo"] = _a("Escudo romano", "mano", 0, 0.75, 0, 0, 0.0, { "golpe": 20.0, "alcance_golpe": 2.8, "especial": "escudo" })
 a["tirador"] = a["cerrojo"]

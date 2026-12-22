@@ -1,36 +1,52 @@
-// Las 27 clases, tal cual las del juego original.
-export const DATOS = {
-	"asalto": { "nombre": "Asalto", "armas": [ "fusil", "pistola"], "primaria": "fusil", "vida": 100.0, "vel": 1.0, "blindaje": 50.0, "granadas": { "frag": 3, "flash": 1 }, "pared": false, "habilidad": "Adrenalina", "espera": 30.0, "dura": 6.0, "regen": 0.0, "desc": "Fusil automático y tres granadas. Adrenalina (F): 6 s más rápido y recarga al doble." },
-	"medico": { "nombre": "Médico", "armas": [ "fusil", "pistola"], "primaria": "fusil", "vida": 100.0, "vel": 1.0, "blindaje": 25.0, "granadas": { "frag": 3, "flash": 1 }, "pared": false, "habilidad": "Botiquín", "espera": 25.0, "dura": 20.0, "regen": 0.0, "desc": "Cura de a poco a los compañeros cercanos. Botiquín (F): cura del todo al que lo toca." },
-	"ingeniero": { "nombre": "Ingeniero", "armas": [ "escopeta", "pistola"], "primaria": "escopeta", "vida": 100.0, "vel": 0.95, "blindaje": 75.0, "granadas": { "frag": 3, "flash": 1 }, "pared": false, "habilidad": "Caja de munición", "espera": 30.0, "dura": 30.0, "regen": 0.0, "desc": "Escopeta y blindaje. Caja de munición (F): balas y una granada para el equipo." },
-	"explorador": { "nombre": "Explorador", "armas": [ "escopeta", "pistola"], "primaria": "escopeta", "vida": 85.0, "vel": 1.12, "blindaje": 0.0, "granadas": { "semtex": 3, "frag": 1, "flash": 1 }, "pared": true, "habilidad": "Carrera", "espera": 18.0, "dura": 4.0, "regen": 0.0, "desc": "El más rápido con escopeta y salto de pared. Carrera (F): 4 s a fondo y sin ruido." },
-	"triggerman": { "nombre": "Triggerman", "armas": [ "fusil", "pistola"], "primaria": "fusil", "vida": 100.0, "vel": 1.0, "blindaje": 0.0, "granadas": { "frag": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Fusil equilibrado." },
-	"hunter": { "nombre": "Hunter", "armas": [ "francotirador", "pistola"], "primaria": "francotirador", "vida": 60.0, "vel": 1.0, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Un tiro, una baja. Poca vida." },
-	"runngun": { "nombre": "Run N Gun", "armas": [ "subfusil", "cuchillo"], "primaria": "subfusil", "vida": 100.0, "vel": 1.18, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 2 }, "pared": true, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "El más rápido con subfusil. Salto de pared." },
-	"spraynpray": { "nombre": "Spray N Pray", "armas": [ "ametralladora", "pistola"], "primaria": "ametralladora", "vida": 170.0, "vel": 0.82, "blindaje": 0.0, "granadas": { "frag": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Ametralladora: mucha vida, lento." },
-	"vince": { "nombre": "Vince", "armas": [ "escopeta", "pistola"], "primaria": "escopeta", "vida": 100.0, "vel": 1.05, "blindaje": 0.0, "granadas": { "frag": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Escopeta de cerca." },
-	"detective": { "nombre": "Detective", "armas": [ "revolver", "cuchillo"], "primaria": "revolver", "vida": 100.0, "vel": 1.05, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Revólver .357 ensordecedor: el que está cerca queda con pitido." },
-	"marksman": { "nombre": "Marksman", "armas": [ "semi", "pistola"], "primaria": "semi", "vida": 90.0, "vel": 1.0, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Semiautomático preciso con mira telescópica." },
-	"rocketeer": { "nombre": "Rocketeer", "armas": [ "cohete", "pistola"], "primaria": "cohete", "vida": 130.0, "vel": 0.9, "blindaje": 0.0, "granadas": { "frag": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Lanzacohetes. Tirando a tus pies hacés el salto cohete." },
-	"agent": { "nombre": "Agent", "armas": [ "uzis", "cuchillo"], "primaria": "uzis", "vida": 100.0, "vel": 1.18, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 2 }, "pared": true, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Dos uzis y salto de pared." },
-	"runner": { "nombre": "Runner", "armas": [ "cuchillo"], "primaria": "cuchillo", "vida": 100.0, "vel": 1.28, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 2 }, "pared": true, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 2.0, "desc": "Sólo cuchillo; vuela, salta paredes y se cura solo." },
-	"bowman": { "nombre": "Bowman", "armas": [ "ballesta", "pistola"], "primaria": "ballesta", "vida": 100.0, "vel": 1.0, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Ballesta silenciosa de punta explosiva: el virote se clava, pita y explota." },
-	"commando": { "nombre": "Commando", "armas": [ "famas", "pistola"], "primaria": "famas", "vida": 100.0, "vel": 1.0, "blindaje": 0.0, "granadas": { "frag": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "FAMAS de ráfagas de tres." },
-	"trooper": { "nombre": "Trooper", "armas": [ "blaster", "pistola"], "primaria": "blaster", "vida": 110.0, "vel": 1.05, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 2 }, "pared": true, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Bláster de plasma y salto de pared." },
-	"boxeador": { "nombre": "Boxeador", "armas": [ "guantes", "cuchillo"], "primaria": "guantes", "vida": 150.0, "vel": 1.12, "blindaje": 0.0, "granadas": { "frag": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Guantes: combo de 4 golpes; clic derecho, guardia." },
-	"jedi": { "nombre": "Jedi", "armas": [ "sable_jedi", "pistola"], "primaria": "sable_jedi", "vida": 120.0, "vel": 1.08, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 1 }, "pared": true, "habilidad": "Empuje de la Fuerza", "espera": 6.0, "dura": 0.0, "regen": 0.0, "desc": "Sable azul: clic corta, clic derecho bloquea y devuelve disparos; se puede golpear sin soltar la guardia. Empuje de la Fuerza (F) voltea y aleja a todos los de enfrente." },
-	"sith": { "nombre": "Sith", "armas": [ "sable_sith"], "primaria": "sable_sith", "vida": 110.0, "vel": 1.0, "blindaje": 0.0, "granadas": { "frag": 3, "flash": 1 }, "pared": false, "habilidad": "Rayos de la Fuerza", "espera": 3.5, "dura": 1.4, "regen": 0.0, "desc": "Sable rojo: clic corta, clic derecho bloquea; se puede golpear sin soltar la guardia. Rayos de la Fuerza (F): descargas a todos los enemigos cercanos de enfrente." },
-	"mosquetero": { "nombre": "Mosquetero", "armas": [ "bayoneta", "revolver"], "primaria": "bayoneta", "vida": 120.0, "vel": 0.95, "blindaje": 0.0, "granadas": { "frag": 3, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Mosquete de un tiro brutal: tiembla y larga humo. Clic derecho (o el botón de mira): apunta. V o cuchillo: estocada letal. R: avancarga." },
-	"gangster": { "nombre": "Gángster", "armas": [ "tommy", "pistola"], "primaria": "tommy", "vida": 130.0, "vel": 0.95, "blindaje": 0.0, "granadas": { "frag": 4, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Tommy Gun de tambor de 120; recarga de 10 s." },
-	"granadero": { "nombre": "Granadero", "armas": [ "recortada", "pistola"], "primaria": "recortada", "vida": 140.0, "vel": 0.95, "blindaje": 0.0, "granadas": { "frag": 5, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Recortada de dos caños y cinco granadas." },
-	"zapador": { "nombre": "Zapador", "armas": [ "silenciado", "cuchillo"], "primaria": "silenciado", "vida": 110.0, "vel": 1.1, "blindaje": 0.0, "granadas": { "semtex": 4, "flash": 2 }, "pared": true, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Subfusil silenciado (no aparece en el mapa) y cuatro semtex que se pegan." },
-	"tirador": { "nombre": "Tirador", "armas": [ "cerrojo", "pistola"], "primaria": "cerrojo", "vida": 80.0, "vel": 1.0, "blindaje": 0.0, "granadas": { "semtex": 3, "flash": 4 }, "pared": false, "habilidad": "Marcar", "espera": 22.0, "dura": 8.0, "regen": 0.0, "desc": "Rifle de cerrojo: de un tiro. Cuatro flash. Marcar (F): los enemigos a la vista aparecen en el mapa." },
-	"ametrallador": { "nombre": "Ametrallador", "armas": [ "pesada", "pistola"], "primaria": "pesada", "vida": 200.0, "vel": 0.78, "blindaje": 0.0, "granadas": { "frag": 4, "flash": 2 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Ametralladora pesada de 100 balas: lento y aguanta." },
-	"legionario": { "nombre": "Legionario", "armas": [ "escudo", "cuchillo"], "primaria": "escudo", "vida": 160.0, "vel": 0.95, "blindaje": 0.0, "granadas": { "frag": 4, "flash": 8, "concusion": 4 }, "pared": false, "habilidad": "", "espera": 0.0, "dura": 0.0, "regen": 0.0, "desc": "Escudo enorme: de frente baja el daño 60 %; levantado (clic derecho) para casi todo, hasta explosiones. Clic: golpe de escudo que aturde. 8 flash, 4 concusión y 4 granadas." },
+// Cuatro clases. Cada una lleva un equipo que arma el jugador; el conjunto viaja como un texto corto:
+// clase.principal.secundaria.letal.táctica.habilidad.aspecto  (por ejemplo «asalto.fusil.pistola.frag.flash.adrenalina.obrero»)
+import * as Armas from './armas.js';
+import { SKINS, LISTA_SKINS } from './skins.js';
+export const BASES = {
+  asalto: { nombre: 'Asalto', vida: 100, vel: 1, blindaje: 50, pared: false, desc: 'Blindaje parejo y paso normal. Sirve para todo.' },
+  medico: { nombre: 'Médico', vida: 100, vel: 1, blindaje: 25, pared: false, aura: true, desc: 'Cura de a poco a los compañeros que tiene cerca.' },
+  ingeniero: { nombre: 'Ingeniero', vida: 100, vel: 0.95, blindaje: 75, pared: false, desc: 'El más blindado, un poco más lento.' },
+  explorador: { nombre: 'Explorador', vida: 85, vel: 1.12, blindaje: 0, pared: true, desc: 'El más rápido y salta paredes, pero sin blindaje.' },
 };
-export const LISTA = [ "asalto", "medico", "ingeniero", "explorador", "triggerman", "hunter", "runngun", "spraynpray", "vince", "detective", "marksman", "rocketeer", "agent", "runner", "bowman", "commando", "trooper", "boxeador", "jedi", "sith", "mosquetero", "gangster", "granadero", "zapador", "tirador", "ametrallador", "legionario"];
-export const NOMBRE_GRANADA = { "frag": "Granada", "flash": "Flash", "concusion": "Concusión", "semtex": "Semtex" };
-export const GRANADAS = [ "frag", "flash", "concusion", "semtex"];
-export const dato = (c) => DATOS[c] || DATOS.asalto;
-export const indice = (c) => Math.max(0, LISTA.indexOf(c));
-export const paraBot = (i) => LISTA[(i * 7 + 3) % LISTA.length];
+export const LISTA = Object.keys(BASES);
+export const HABILIDADES = {
+  adrenalina: { nombre: 'Adrenalina', espera: 30, dura: 6, desc: '6 s más rápido y recargando al doble.' }, botiquin: { nombre: 'Botiquín', espera: 25, dura: 20, desc: 'Deja un botiquín que cura del todo al que lo toca.' },
+  caja: { nombre: 'Caja de munición', espera: 30, dura: 30, desc: 'Balas y una granada para el equipo.' }, carrera: { nombre: 'Carrera', espera: 18, dura: 4, desc: '4 s a fondo y sin hacer ruido.' }, marcar: { nombre: 'Marcar', espera: 22, dura: 8, desc: 'Los enemigos a la vista aparecen en el mapa.' },
+};
+// los tres poderes de cada hoja (la lógica está en hojas.js)
+export const PODERES = {
+  hoja_faro: [{ id: 'empuje', tecla: 'F', nombre: 'Empuje', espera: 9, desc: 'Voltea y aleja a los que tenés enfrente, y devuelve granadas.' }, { id: 'embestida', tecla: 'X', nombre: 'Embestida', espera: 11, desc: 'Avanzás de golpe y cortás a todos los que cruzás.' }, { id: 'onda', tecla: 'Z', nombre: 'Onda', espera: 16, desc: 'Estallido alrededor tuyo que tira al piso a los cercanos.' }],
+  hoja_niebla: [{ id: 'rayos', tecla: 'F', nombre: 'Rayos', espera: 9, desc: 'Descargas seguidas a los de enfrente.' }, { id: 'ahogo', tecla: 'X', nombre: 'Ahogo', espera: 13, desc: 'Levanta en el aire a un enemigo y lo deja indefenso.' }, { id: 'lanzar', tecla: 'Z', nombre: 'Hoja lanzada', espera: 10, desc: 'La hoja vuela girando, corta a la ida y a la vuelta.' }],
+};
+// lo que cada arma principal le cambia al que la lleva
+export const PORTE = {
+  ametralladora: { vida: 70, vel: 0.82 }, pesada: { vida: 100, vel: 0.78 }, francotirador: { vida: -40 }, cerrojo: { vida: -20, t: 2 }, semi: { vida: -10 }, cohete: { vida: 30, vel: 0.9 }, uzis: { vel: 1.18, pared: true }, subfusil: { vel: 1.18, pared: true }, silenciado: { vida: 10, vel: 1.1, pared: true, l: 1 }, cuchillo: { vel: 1.28, regen: 2, pared: true }, guantes: { vida: 50, vel: 1.12 }, revolver: { vel: 1.05 },
+  tommy: { vida: 30, vel: 0.95, l: 1 }, recortada: { vida: 40, vel: 0.95, l: 2 }, escudo: { vida: 60, vel: 0.95, l: 1, t: 4 }, bayoneta: { vida: 20, vel: 0.95 }, blaster: { vida: 10, vel: 1.05, pared: true }, hoja_faro: { vida: 40, vel: 1.08, pared: true }, hoja_niebla: { vida: 45, vel: 1.04 },
+};
+export const PRINCIPALES = ['fusil', 'famas', 'semi', 'subfusil', 'silenciado', 'uzis', 'tommy', 'ametralladora', 'pesada', 'escopeta', 'recortada', 'francotirador', 'cerrojo', 'bayoneta', 'ballesta', 'blaster', 'cohete', 'revolver', 'hoja_faro', 'hoja_niebla', 'escudo', 'guantes', 'cuchillo'];
+export const SECUNDARIAS = ['pistola', 'revolver', 'recortada', 'uzis', 'cuchillo', 'guantes'], LETALES = ['frag', 'semtex'], TACTICAS = ['flash', 'concusion'];
+export const NOMBRE_GRANADA = { frag: 'Granada', flash: 'Flash', concusion: 'Concusión', semtex: 'Semtex' }, GRANADAS = ['frag', 'flash', 'concusion', 'semtex'];
+export const DESC_GRANADA = { frag: 'Rebota y explota a los pocos segundos.', semtex: 'Se pega donde cae.', flash: 'Enceguece y aturde el oído.', concusion: 'Marea y frena.' };
+// equipos ya armados: las clases del juego anterior, repartidas en las cuatro nuevas. Los usan los bots.
+const PRE = {
+  asalto: 'asalto.fusil.pistola.frag.flash.adrenalina', medico: 'medico.fusil.pistola.frag.flash.botiquin', ingeniero: 'ingeniero.escopeta.pistola.frag.flash.caja', explorador: 'explorador.escopeta.pistola.semtex.flash.carrera', triggerman: 'asalto.fusil.pistola.frag.flash.adrenalina', hunter: 'explorador.francotirador.pistola.semtex.flash.marcar', runngun: 'explorador.subfusil.cuchillo.semtex.flash.carrera',
+  spraynpray: 'ingeniero.ametralladora.pistola.frag.flash.caja', vince: 'medico.escopeta.pistola.frag.flash.botiquin', detective: 'explorador.revolver.cuchillo.semtex.flash.marcar', marksman: 'medico.semi.pistola.semtex.flash.botiquin', rocketeer: 'ingeniero.cohete.pistola.frag.flash.caja', agent: 'explorador.uzis.cuchillo.semtex.flash.carrera', runner: 'explorador.cuchillo.pistola.semtex.flash.carrera', bowman: 'explorador.ballesta.pistola.semtex.flash.marcar',
+  commando: 'asalto.famas.pistola.frag.flash.adrenalina', trooper: 'asalto.blaster.pistola.semtex.flash.adrenalina', boxeador: 'ingeniero.guantes.cuchillo.frag.flash.adrenalina', jedi: 'asalto.hoja_faro.pistola.semtex.flash.adrenalina.guardian', sith: 'asalto.hoja_niebla.pistola.frag.flash.adrenalina.inquisidor', mosquetero: 'ingeniero.bayoneta.revolver.frag.flash.caja', gangster: 'medico.tommy.pistola.frag.flash.botiquin', granadero: 'asalto.recortada.pistola.frag.flash.adrenalina',
+  zapador: 'explorador.silenciado.cuchillo.semtex.flash.carrera', tirador: 'explorador.cerrojo.pistola.semtex.flash.marcar', ametrallador: 'ingeniero.pesada.pistola.frag.flash.caja', legionario: 'ingeniero.escudo.cuchillo.frag.flash.caja',
+};
+export const PREARMADAS = Object.keys(PRE);
+const de = (l, x, alt) => (l.includes(x) ? x : alt);
+// deja cualquier texto (también el que llega por red) en un equipo válido
+export function partes(c) {
+  c = String(c || ''); const [b, p, s, l, t, h, k] = (PRE[c] || c).slice(0, 120).split('.'), base = de(LISTA, b, 'asalto'), principal = de(PRINCIPALES, p, 'fusil'), sec = de(SECUNDARIAS, s, 'pistola');
+  return { base, principal, secundaria: sec === principal ? 'pistola' : sec, letal: de(LETALES, l, 'frag'), tactica: de(TACTICAS, t, 'flash'), hab: h in HABILIDADES ? h : 'adrenalina', skin: SKINS[k] ? k : 'tripulante' };
+}
+export const codigo = (e) => [e.base, e.principal, e.secundaria, e.letal, e.tactica, e.hab, e.skin].join('.');
+export const normal = (c) => codigo(partes(c));
+const memo = new Map();
+export function dato(c) {
+  let d = memo.get(c); if (d) return d; if (memo.size > 400) memo.clear(); const e = partes(c), b = BASES[e.base], q = PORTE[e.principal] || {}, h = HABILIDADES[e.hab], sable = Armas.d(e.principal).especial === 'sable';
+  d = { ...e, nombre: b.nombre, desc: b.desc, armas: [e.principal, e.secundaria], primaria: e.principal, vida: Math.max(40, b.vida + (q.vida || 0)), vel: Math.round(b.vel * (q.vel || 1) * 100) / 100, blindaje: b.blindaje, regen: q.regen || 0, pared: b.pared || !!q.pared, aura: !!b.aura, granadas: { [e.letal]: 3 + (q.l || 0), [e.tactica]: 2 + (q.t || 0) }, sable, habilidad: h.nombre, espera: h.espera, dura: h.dura };
+  memo.set(c, d); return d;
+}
+export const paraBot = (i) => { const e = partes(PREARMADAS[(i * 7 + 3) % PREARMADAS.length]); if (e.skin === 'tripulante' ? Math.random() < 0.6 : Math.random() < 0.3) e.skin = LISTA_SKINS[Math.floor(Math.random() * LISTA_SKINS.length)]; return codigo(e); };
