@@ -64,3 +64,4 @@ function rendimiento(dt) { G.fps += (1 / Math.max(dt, 0.001) - G.fps) * 0.03; le
 const reloj = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); reloj.onmessage = () => { if (document.hidden && viva && G.red) { const t = performance.now(), dt = Math.min(0.25, (t - ult) / 1000); ult = t; resto += dt; while (resto >= PASO) { logica(PASO); resto -= PASO; } } };
 G.simular = (s, dibujar = true) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) { logica(PASO); if (i % 2) visual(PASO * 2); } if (dibujar) { G.amb.dibujar(); G.hud.trasDibujar(render.domElement); } }; G.jugar = jugar; G.aMenu = aMenu; G.Juego = Juego; G.V = V; G.lista = () => viva; window.G = G;
 arrancar().catch((e) => { console.error(e); el('que').textContent = 'No se pudo iniciar: ' + e.message; });
+addEventListener('pagehide', () => { if (G.red) G.red.cerrar(); }); // al cerrar la pestaña, los demás se enteran enseguida
