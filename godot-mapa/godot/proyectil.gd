@@ -29,6 +29,7 @@ func _ready() -> void:
 			var c: = CylinderMesh.new() ; c.top_radius = 0.006 ; c.bottom_radius = 0.006 ; c.height = 0.5 ; c.radial_segments = 6
 			cuerpo.mesh = c
 			m.albedo_color = Color(0.5, 0.35, 0.2) ; m.roughness = 0.6
+			add_child(punta_roja(-0.24))
 		_:
 			var c: = CapsuleMesh.new() ; c.radius = 0.025 ; c.height = 0.6 ; c.radial_segments = 8
 			cuerpo.mesh = c
@@ -86,21 +87,13 @@ func _impacto(h: Dictionary) -> void:
 			if dn: dn.explosion(pos, 8.0, 260.0, autoritativa, atacante, 3.4)
 			if partida: partida.explosion_cohete(pos, atacante, autoritativa)
 		"virote":
+			# punta explosiva: se clava (también en un enemigo), pita y explota
 			if c != -1:
-				if autoritativa and partida: partida.danar(c, 120.0, atacante, pos, false)
+				if autoritativa and partida: partida.danar(c, 45.0, atacante, pos, false)
 				Sonido.reproducir("impacto_cuerpo", pos, -2.0)
-			else:
-				var clavo: = MeshInstance3D.new()
-				var cm: = CylinderMesh.new() ; cm.top_radius = 0.006 ; cm.bottom_radius = 0.006 ; cm.height = 0.5
-				clavo.mesh = cm
-				var mm: = StandardMaterial3D.new() ; mm.albedo_color = Color(0.5, 0.35, 0.2)
-				clavo.material_override = mm
-				get_tree().current_scene.add_child(clavo)
-				clavo.global_transform = global_transform
-				clavo.global_position = pos - _v.normalized() * 0.18
-				clavo.rotate_object_local(Vector3.RIGHT, - PI / 2)
-				clavo.get_tree().create_timer(12.0).timeout.connect(clavo.queue_free)
-				Sonido.reproducir("impacto_chapa", pos, -6.0, 1.4)
+			else: Sonido.reproducir("impacto_chapa", pos, -6.0, 1.4)
+			var dnv: Node = get_tree().current_scene.get_node_or_null("Dano")
+			if dnv: dnv.clavar_virote(pos, global_transform, _v.normalized(), h.normal, c, atacante, autoritativa)
 		_:
 			if c != -1:
 				if autoritativa and partida:
@@ -148,3 +141,13 @@ func _humo_estela() -> CPUParticles3D:
 	hu.mesh = q
 	hu.emitting = true
 	return hu
+
+static func punta_roja(z: float) -> Node3D:
+	var n: = MeshInstance3D.new()
+	var c: = CylinderMesh.new() ; c.top_radius = 0.004 ; c.bottom_radius = 0.018 ; c.height = 0.09 ; c.radial_segments = 8
+	n.mesh = c
+	var m: = StandardMaterial3D.new() ; m.albedo_color = Color(0.9, 0.12, 0.08) ; m.emission_enabled = true ; m.emission = Color(1, 0.15, 0.05) ; m.emission_energy_multiplier = 2.5
+	n.material_override = m
+	n.rotation.x = - PI / 2
+	n.position = Vector3(0, 0, z)
+	return n

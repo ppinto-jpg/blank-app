@@ -126,7 +126,7 @@ static func _chorro(raiz: Node3D, cant: int, vida: float, vmin: float, vmax: flo
 # Explosión por tipo: frag = fogonazo naranja y lluvia de esquirlas; semtex = blanca azulada, seca, con doble onda;
 # cohete = bola de fuego grande con hongo de humo; tambor = como el cohete pero más oscura.
 static func efecto(escena: Node, pos: Vector3, tipo: = "frag") -> void:
-	var esc: float = { "frag": 1.0, "semtex": 1.15, "cohete": 1.7, "tambor": 1.6 }.get(tipo, 1.0)
+	var esc: float = { "virote": 0.8, "frag": 1.0, "semtex": 1.15, "cohete": 1.7, "tambor": 1.6 }.get(tipo, 1.0)
 	var fria: = tipo == "semtex"
 	var q: float = { "baja": 0.4, "media": 0.7 }.get(Juego.calidad, 1.0)
 	var raiz: = Node3D.new()

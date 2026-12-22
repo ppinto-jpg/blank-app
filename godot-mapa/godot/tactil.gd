@@ -63,10 +63,10 @@ func _zonas() -> Dictionary:
 		"golpe": [c + Vector2(-4.9, -2.4) * r, r * 0.55],
 		"habil": [c + Vector2(-4.4, -4.0) * r, r * 0.55],
 		"accion": [c + Vector2(-6.2, -1.2) * r, r * 0.62],
-		"fuego2": [Vector2(m + r * 1.2, s.y * 0.43), r * 0.75],
+		"fuego2": [Vector2(18 + s.y * 0.56 + r * 0.75, 8 + r * 3.3), r * 0.75],
 		"arma": [Vector2(s.x * 0.5, s.y - mb - r * 0.2), r * 0.62],
-		"menu": [Vector2(10 + s.y * 0.44 + r * 0.75, 8 + r * 0.55), r * 0.5],
-		"clases": [Vector2(10 + s.y * 0.44 + r * 0.75, 8 + r * 1.85), r * 0.5],
+		"menu": [Vector2(18 + s.y * 0.56 + r * 0.6, 8 + r * 0.55), r * 0.5],
+		"clases": [Vector2(18 + s.y * 0.56 + r * 0.6, 8 + r * 1.85), r * 0.5],
 		"tabla": [Vector2(s.x * 0.5 + r * 4.4, m + r * 0.55), r * 0.5],
 		"sens": [Vector2(s.x * 0.5 + r * 3.1, m + r * 0.55), r * 0.5],
 	}
@@ -274,12 +274,14 @@ func _dibujar() -> void:
 	var r0: = _r()
 	# base fija de la palanca cuando no se toca (para que se sepa dónde va el pulgar)
 	var s: = base.get_viewport_rect().size
-	if palanca_id == -1:
+	var panel: bool = jj != null and _panel_abierto(jj)   # con el panel de clases abierto solo quedan los botones que sirven
+	if palanca_id == -1 and not panel:
 		var pb: = Vector2(maxf(r0 * 0.55, 16.0) + r0 * 2.6, s.y - maxf(r0 * 0.55, 16.0) - r0 * 3.6)
 		base.draw_circle(pb, r0 * 1.45, Color(1, 1, 1, 0.06))
 		base.draw_arc(pb, r0 * 1.45, 0, TAU, 48, Color(1, 1, 1, 0.22), 2.0)
 		base.draw_circle(pb, r0 * 0.55, Color(1, 1, 1, 0.18))
 	for k in z:
+		if panel and not (k in ["menu", "clases", "tabla"]): continue
 		var p: Vector2 = z[k][0]
 		var r: float = z[k][1]
 		var on: bool = k in botones.values() or (k == "disparar" and _auto_on) or (k == "auto" and autodisparo)

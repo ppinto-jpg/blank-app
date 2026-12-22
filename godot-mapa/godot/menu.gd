@@ -51,7 +51,17 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 12)
 	panel.add_child(vb)
 	var titulo: = _l("OBT 12.000 · A bordo", 40, Color(1, 1, 1))
-	vb.add_child(titulo)
+	# Embarcar también arriba: en el celu se entra a jugar sin bajar hasta el fondo
+	var cab: = HBoxContainer.new()
+	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cab.add_child(titulo)
+	var ya: = Button.new()
+	ya.text = "Embarcar"
+	ya.custom_minimum_size = Vector2(200, 58)
+	ya.add_theme_font_size_override("font_size", 24)
+	ya.pressed.connect(_jugar)
+	cab.add_child(ya)
+	vb.add_child(cab)
 	vb.add_child(_l("Shooter en el buque portacontenedores AG-01", 17, Color(0.7, 0.82, 0.95)))
 	var fila: = HBoxContainer.new()
 	fila.add_child(_l("Nombre", 18, Color(0.85, 0.9, 1)))
@@ -115,6 +125,8 @@ func _ready() -> void:
 	clase_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	clase_desc.custom_minimum_size = Vector2(600, 40)
 	vb.add_child(clase_desc)
+	vb.add_child(_l("Ventajas (una por fila)", 18, Color(0.85, 0.9, 1)))
+	vb.add_child(preload("res://scripts/ventajas_ui.gd").new())
 	var jugar: = Button.new()
 	jugar.text = "Embarcar"
 	jugar.custom_minimum_size = Vector2(0, 64)

@@ -140,7 +140,7 @@ func reaparecer(p: Vector3) -> void:
 	get_tree().create_timer(2.5).timeout.connect(desproteger)
 	clase = partida.clase_de(cid)
 	arma = Clases.dato(clase)["primaria"]
-	if soldado: soldado.variante(arma)
+	if soldado and not soldado.muerto: soldado.variante(arma)   # si murió, _vestir lo arma de nuevo
 	granadas_t = ( Clases.dato(clase)["granadas"] as Dictionary).duplicate()
 	granadas = 0
 	for g in granadas_t: granadas += int(granadas_t[g])

@@ -37,6 +37,7 @@ var _golpe: = 0.0
 var _golpe_hecho: = false
 var _corte: = 0.0
 var _corte_hecho: = false
+var _guardia_v: = 0.0
 var _combo: = 0
 var _rafaga: = 0
 var _temblor: = 0.0
@@ -65,9 +66,33 @@ func _ready() -> void:
 	mat_marca.albedo_texture = _textura_marca()
 	mat_marca.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat_marca.roughness = 0.9
+# El visor del modelo es un tubo grueso y largo: el agujero era la mitad del ancho. Se afina el aro y se acorta el tubo
+# (solo en la copia de primera persona) para que se vea el blanco y no el visor.
+static var _malla_fina: ArrayMesh
+static func _afinar_visor(orig: Mesh) -> Mesh:
+	if _malla_fina: return _malla_fina
+	var nueva: = ArrayMesh.new()
+	for i in orig.get_surface_count():
+		var ar: Array = orig.surface_get_arrays(i)
+		if i in [0, 5]:
+			var vs: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			for k in vs.size():
+				var v: = vs[k]
+				if v.z < -0.0625 or v.z > 0.003: continue
+				var q: = Vector2(v.x, v.y - 0.125)
+				var r: = q.length()
+				if r > 0.0245 or r < 0.001: continue
+				q *= (r * 1.34 if r < 0.0157 else remap(r, 0.0157, 0.0245, 0.0210, 0.0245)) / r
+				vs[k] = Vector3(q.x, q.y + 0.125, -0.03 + (v.z + 0.03) * 0.4)
+			ar[Mesh.ARRAY_VERTEX] = vs
+		nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
+		nueva.surface_set_material(i, orig.surface_get_material(i))
+	_malla_fina = nueva
+	return nueva
 func _mira_transparente() -> void:
 	var m: MeshInstance3D = brazos.fusil.find_child("Fusil", true, false)
 	if m == null or m.mesh.get_surface_count() < 7: return
+	m.mesh = _afinar_visor(m.mesh)
 	var vidrio: = StandardMaterial3D.new()
 	vidrio.albedo_color = Color(0.55, 0.75, 0.7, 0.08)
 	vidrio.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -83,7 +108,7 @@ func _mira_transparente() -> void:
 func _aplicar_modelo() -> void:
 	var d: = dw()
 	cadencia = d["cadencia"] ; POS_CADERA = d["cadera"] ; POS_MIRA = d["mira"] ; RECARGA = d["recarga"]
-	brazos.usar(d["agarre"] if d["agarre"] in["fusil", "sable"] else "pistola")
+	brazos.usar("uzis" if tipo == "uzis" else (d["agarre"] if d["agarre"] in["fusil", "sable"] else "pistola"))
 	brazos.variante(tipo)
 	_mano_izq_base = brazos.obj_izq.position
 	_cargador_base = brazos.cargador.position
@@ -97,8 +122,8 @@ func _aplicar_modelo() -> void:
 func cambiar(nuevo: String) -> void:
 	if nuevo == tipo or not nuevo in armas or _cambio > 0.0 or recargando > 0.0 or soporte == null: return
 	municion[tipo] = [ cargador, reserva]
-	_cambio = 0.5
-	await get_tree().create_timer(0.22).timeout
+	_cambio = 0.26 if Juego.tiene("manos") else 0.5
+	await get_tree().create_timer(_cambio * 0.44).timeout
 	tipo = nuevo
 	cargador = municion[tipo][0] ; reserva = municion[tipo][1]
 	_aplicar_modelo()
@@ -112,7 +137,9 @@ func equipar(clase: String) -> void:
 	municion = { }
 	for a in armas:
 		var d: = Armas.d(a)
-		municion[a] = [ int(d["cargador"]), int(d["reserva"])]
+		municion[a] = [ int(d["cargador"]), int(int(d["reserva"]) * (1.5 if Juego.tiene("bolsa") else 1.0))]
+	if Juego.tiene("bolsa"):
+		for g in granadas: granadas[g] += 1
 	recargando = 0.0
 	_cambio = 0.0
 	_corte = 0.0
@@ -290,9 +317,9 @@ func _process(dt: float) -> void:
 	else:
 		preparando = ""
 		if _traza: _traza.visible = false
-	telescopica = d.get("telescopica", false) and k > 0.85 and _cambio <= 0.0
+	telescopica = (d.get("telescopica", false) or d.get("visor", false)) and k > 0.85 and _cambio <= 0.0
 	brazos.visible = not telescopica
-	if telescopica and not Input.is_physical_key_pressed(KEY_SHIFT):
+	if telescopica and d.get("telescopica", false) and not Input.is_physical_key_pressed(KEY_SHIFT):
 		var tt: = Time.get_ticks_msec() / 1000.0
 		jugador.rebote += Vector2(sin(tt * 0.9) * 0.0009, sin(tt * 1.3) * 0.0007) * dt * 60.0
 	_patada_v += ( - patada * 180.0 - _patada_v * 18.0) * dt
@@ -304,7 +331,9 @@ func _process(dt: float) -> void:
 	pos.y += sin(t * 1.6) * 0.0025 * ( 1.0 - k * 0.7)
 	pos.x += sin(t * 0.8) * 0.0015 * ( 1.0 - k * 0.7)
 	if mano:
-		var guardia: = 1.0 if bloqueando else 0.0
+		# la guardia entra y sale suave: baja rápido para golpear y vuelve sola al terminar
+		_guardia_v = move_toward(_guardia_v, 1.0 if derecho and _corte <= 0.0 else 0.0, dt * (14.0 if _corte > 0.0 else 7.0))
+		var guardia: = smoothstep(0.0, 1.0, _guardia_v)
 		match esp:
 			"sable": pos += Vector3(-0.13, 0.16, 0.04) * guardia ; rot += Vector3(-0.8, 1.2, 0.3) * guardia
 			"guantes": pos += Vector3(-0.08, 0.12, 0.08) * guardia ; rot += Vector3(0.5, 0, 0) * guardia
@@ -376,7 +405,7 @@ func _process(dt: float) -> void:
 			cargador += n
 			reserva -= n
 			brazos.cargador.position = _cargador_base
-			brazos.cargador.visible = not tipo in["escopeta", "recortada", "bayoneta", "tommy"] and not Armas.es_mano(tipo)
+			brazos.cargador.visible = not tipo in["escopeta", "recortada", "bayoneta", "tommy", "uzis"] and not Armas.es_mano(tipo)
 			brazos.obj_izq.position = _mano_izq_base
 	if _cambio > 0.0:
 		_cambio -= dt
@@ -430,7 +459,8 @@ func _process(dt: float) -> void:
 	if not jugador.vivo:
 		_rafaga = 0
 	elif mano:
-		if gatillo and(semi_ok or esp == "guantes" or esp == "sable") and espera <= 0.0 and _cambio <= 0.0 and not bloqueando:
+		# con el sable (y los guantes) se golpea desde la guardia: al terminar el golpe, si seguís bloqueando, vuelve solo a la guardia
+		if gatillo and(semi_ok or esp == "guantes" or esp == "sable") and espera <= 0.0 and _cambio <= 0.0 and (not bloqueando or esp in ["sable", "guantes"]):
 			_golpe_mano()
 	else:
 		if gatillo and recargando > 0.0 and cargador > 0 and d.get("por_cartucho", false):
@@ -541,7 +571,7 @@ func recargar() -> void:
 	var d: = dw()
 	if Armas.es_mano(tipo) or recargando > 0.0 or cargador >= int(d["cargador"]) or reserva <= 0 or _cambio > 0.0:
 		return
-	_recarga_total = RECARGA * ( 0.5 if jugador.adrenalina > 0.0 else 1.0)
+	_recarga_total = RECARGA * ( 0.5 if jugador.adrenalina > 0.0 else 1.0) * (0.65 if Juego.tiene("manos") else 1.0)
 	recargando = _recarga_total
 	Sonido.reproducir("recarga", global_position, -4.0, 0.7 if tipo in["bayoneta", "tommy"] else 1.0)
 func _disparar() -> void:
@@ -550,8 +580,12 @@ func _disparar() -> void:
 	var dwp: = dw()
 	espera = cadencia
 	cargador -= 1
+	if tipo == "uzis":   # tiran una y una
+		brazos.uzi_izq = not brazos.uzi_izq
+		fogonazo.position.x = -0.28 if brazos.uzi_izq else 0.0
+		luz_fogonazo.position.x = fogonazo.position.x
 	disparos_hechos += 1
-	var k: = 0.45 if apuntando else 1.0
+	var k: = (0.45 if apuntando else 1.0) * (0.55 if Juego.tiene("pulso") else 1.0)
 	var pd: Vector3 = dwp["patada"]
 	_patada_v += Vector3(pd.x, pd.y, randf_range(- pd.z, pd.z)) * k
 	jugador.mirar_x = min(jugador.mirar_x + float(dwp["subida"]) * ( 0.6 if apuntando else 1.0), deg_to_rad(88))
@@ -561,6 +595,7 @@ func _disparar() -> void:
 	var mov: = Vector2(jugador.velocity.x, jugador.velocity.z).length()
 	var abre_base: = 0.0 if apuntando else float(dwp.get("abre_cadera", 0.012))
 	abre_base += mov * ( 0.002 if apuntando else 0.004) * ( 2.5 if dwp.get("telescopica", false) else 1.0)
+	if Juego.tiene("pulso"): abre_base *= 0.6
 	var pt: = jugador.partida
 	var esp: String = dwp["especial"]
 	Sonido.reproducir(dwp["sonido"], origen, dwp["vol"], dwp["tono"])
@@ -589,7 +624,7 @@ func _disparar() -> void:
 		var dir: = ( - cam.global_basis.z + cam.global_basis.x * randf_range(- abre, abre) + cam.global_basis.y * randf_range(- abre, abre)).normalized()
 		var desde: = origen
 		var factor: = 1.0
-		var penetra: = int(dwp.get("penetra", 0))
+		var penetra: = maxi(int(dwp.get("penetra", 0)), 4 if Juego.tiene("acero") else 0)
 		var ya: Array[RID] = [jugador.get_rid()]
 		for pase in (penetra if penetra > 0 else 3):
 			var q: = PhysicsRayQueryParameters3D.create(desde, desde + dir * 300.0, 1 | 2)
@@ -623,7 +658,7 @@ func _disparar() -> void:
 				dano_mapa.impacto(hit, float(dwp["dano"]) * factor, dir, i < 4)
 				if i == 0 and pase == 0: Sonido.reproducir("impacto_chapa", hit.position, -6.0)
 				# los tabiques finos, las puertas de madera y los muebles se atraviesan con menos daño
-				if not dano_mapa.atraviesa(hit, 0.34 if penetra > 0 else 0.15): break
+				if not dano_mapa.atraviesa(hit, 0.37 if penetra > 0 else 0.17): break
 				desde = (hit.position as Vector3) + dir * 0.25
 				factor *= 0.8 if penetra > 0 else 0.55
 			else:

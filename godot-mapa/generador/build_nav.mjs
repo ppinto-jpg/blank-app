@@ -41,7 +41,7 @@ function cobertura(P, I) {
   return falta;
 }
 let mejor = null;
-for (const tileSize of [96, 64, 48, 80, 56, 112, 72, 40, 128, 88]) {
+for (const tileSize of [96, 64, 48, 80, 56, 112, 72, 40, 128, 88, 44, 52, 60, 68, 76, 84, 36, 104, 120]) {
   const r = generateTiledNavMesh(new Float32Array(pos), new Uint32Array(idx), {
     cs, ch, tileSize, walkableSlopeAngle: 46, walkableHeight: Math.ceil(1.75 / ch), walkableClimb: Math.floor(0.34 / ch), walkableRadius: Math.ceil(0.32 / cs),
     maxEdgeLen: 12 / cs, maxSimplificationError: 1.1, minRegionArea: 6, mergeRegionArea: 20, maxVertsPerPoly: 6, detailSampleDist: 6, detailSampleMaxError: 1,

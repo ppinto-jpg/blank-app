@@ -95,10 +95,10 @@ func _ready() -> void:
 	prot_lbl.visible = false
 	muerte_lbl = _label(28, Color(1, 0.4, 0.32))
 	muerte_lbl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_ubicar(muerte_lbl, Vector2(-360, -212), Vector2(720, 38))
+	_ubicar(muerte_lbl, Vector2(-360, -172), Vector2(720, 38))
 	muerte_det = _label(18, Color(1, 1, 1, 0.9))
 	muerte_det.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_ubicar(muerte_det, Vector2(-360, -176), Vector2(720, 28))
+	_ubicar(muerte_det, Vector2(-360, -136), Vector2(720, 28))
 	muerte_lbl.visible = false; muerte_det.visible = false
 	resumen = _label(19, Color(1, 1, 1))
 	resumen.set_anchors_preset(Control.PRESET_CENTER)
@@ -221,6 +221,15 @@ func _al_baja(asesino: String, victima: String, cabeza: bool, _ca: Color, _cv: C
 	_ultima_baja = ahora
 	_racha += 1
 	_racha_max = maxi(_racha_max, _racha)
+	var jv: Node = principal.get("jugador")
+	if jv and jv.get("vivo"):
+		if Juego.tiene("rebusque") and not Armas.es_mano(jv.arma.tipo):
+			jv.arma.reserva += int(jv.arma.dw()["cargador"])
+			for g in ["frag", "semtex"]:
+				if jv.arma.granadas.has(g): jv.arma.granadas[g] = mini(int(jv.arma.granadas[g]) + 1, 6); break
+		if Juego.tiene("aire"):
+			var dv: Node = principal.get_node_or_null("Dano")
+			if dv: dv.pedir_cura(35.0)
 	if cabeza: _cabezas += 1
 	_mostrar(cartel, ("TIRO A LA CABEZA · %s" if cabeza else "BAJA · %s") % victima, Color(1, 1, 1), 2.2)
 	_mostrar(puntos, "+%d" % (150 if cabeza else 100), Color(1, 0.86, 0.3), 1.4, true)

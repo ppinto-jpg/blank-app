@@ -8,7 +8,7 @@ MU={'mueble','maquina','madera','tambor','saco','cajon'}
 def disco(r):
     n=int(np.ceil(r/S)); a=np.arange(-n,n+1)*S; g=np.hypot(*np.meshgrid(a,a)); return g<=r
 fila=[]
-for nom,y in [('fondo',1.33),('plataforma',6.70),('principal',11.83),('A',14.63),('B',17.43),('C',20.23),('botes',23.03),('puente',25.83),('castillo',14.73)]:
+for nom,y in [('fondo',1.33),('plataforma',6.70),('principal',11.83),('A',14.93),('B',18.03),('C',21.13),('botes',24.23),('puente',27.33),('castillo',14.73)]:
     occ=np.zeros((nx,nz),bool); mue=np.zeros((nx,nz),bool); piso=np.zeros((nx,nz),bool)
     def rel(b): return slice(max(0,int(round((b[0]-X0)/S))),max(0,int(round((b[1]-X0)/S)))),slice(max(0,int(round((b[4]-Z0)/S))),max(0,int(round((b[5]-Z0)/S))))
     for w in d['walls']+d['railings']:

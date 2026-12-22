@@ -80,3 +80,13 @@ queden con malla). Necesitan `src/mundo.js` del juego Babylon y `@recast-navigat
 - **`hud.gd`**: minimapa por cubierta, centrado y girado; M o un toque lo agranda.
 - **Generador**: piso del pie del tronco de proa (faltaba), consola del puente corrida, generadores corridos, comedor y cocina accesibles, muebles contra la pared. `ranuras.py` busca lugares que traban y `agujeros.py` lugares sin piso.
 - **`jugador.gd` / `bot.gd`**: destrabe automático y red de seguridad bajo el buque.
+
+## Buque más grande, ventajas, ballesta explosiva y barandas (22/12, madrugada)
+
+- **Generador**: habitabilidad ampliada (3,10 m entre cubiertas, casas más anchas y largas), tronco de escaleras de tramos más anchos y tendidos con ojo abierto, cocina real. Al final, `KP = 1.10` escala todo el buque en eslora y manga (alturas iguales): si se cambia, ajustar `LARGO_M`/`ANCHO_M` en `hud.gd` y la escala de `ir.py`.
+- **`ventajas_ui.gd` + `juego.gd`** (nuevos en el parche): 12 ventajas, una por ranura (Cuerpo, Arma, Táctica), con nombres e íconos propios dibujados por código. Se guardan en `ajustes.cfg`; rigen al reaparecer; `Juego.tiene("id")`. En red se anuncian con el evento `vent` (el anfitrión aplica Antiesquirla y Polizón) y la cura de Segundo aire con `cura`.
+- **`proyectil.gd` / `dano.gd`**: el virote se clava (en pared o en un enemigo), pita 0,9 s y explota (4,5 m).
+- **`jugador.gd`**: `_pasar_baranda`: saltar frente a una baranda la pasa por encima si del otro lado hay cubierta. Prueba: `?probarbaranda=1`.
+- **`arma.gd`**: sable y guantes golpean desde la guardia y vuelven solos; semiautomático con mira telescópica; visor de punto con aro fino.
+- **`soldado.gd`**: uzis, una en cada mano. **`hud.gd`/`tactil.gd`**: minimapa más grande; con el panel de clases abierto se ocultan los botones que no sirven.
+- Pruebas: `?probarnuevo=1` (sable, ballesta y ventajas), `?vermiras=1`.

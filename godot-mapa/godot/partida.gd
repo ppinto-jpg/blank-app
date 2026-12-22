@@ -177,9 +177,13 @@ func _matar(victima: int, atacante: int, cabeza: bool) -> void:
 	_revisar_fin()
 func ruido_disparo(c: int, pos: Vector3) -> void:
 	if p.has(c): p[c]["disparo"] = Time.get_ticks_msec() / 1000.0
+	var oye: = 40.0
+	if p.has(c) and "sombra" in p[c].get("ventajas", []):
+		p[c]["disparo"] = -100.0   # no aparece en el minimapa y los bots lo oyen de más cerca
+		oye = 14.0
 	for k in p:
 		var n: Node = p[k]["nodo"]
-		if n is Bot and p[k]["vivo"] and es_enemigo(k, c) and(n as Bot).global_position.distance_to(pos) < 40.0:
+		if n is Bot and p[k]["vivo"] and es_enemigo(k, c) and(n as Bot).global_position.distance_to(pos) < oye:
 			if(n as Bot).enemigo == -1:
 				(n as Bot).alertar(c, pos)
 func marca_bala(pos: Vector3, nor: Vector3) -> void:
@@ -628,6 +632,7 @@ func explosion(pos: Vector3, atacante: int, radio: float, dano: float, propio: =
 		var k: = pow(1.0 - d / radio, 1.3)
 		var cuanto: = dano * k
 		if c == atacante: cuanto *= propio
+		if "chaleco" in p[c].get("ventajas", []): cuanto *= 0.45
 		if cuanto < 3.0: continue
 		var n: Node = p[c]["nodo"]
 		if c == atacante:

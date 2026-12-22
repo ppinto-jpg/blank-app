@@ -5,7 +5,7 @@
 import fs from 'fs'; import zlib from 'zlib';
 
 const X0 = 65;
-const D = { lb: 0, df: 1.33, plat: 6.70, ppal: 11.83, A: 14.63, B: 17.43, C: 20.23, botes: 23.03, naveg: 25.83, techo: 28.83, castillo: 14.73 };
+const D = { lb: 0, df: 1.33, plat: 6.70, ppal: 11.83, A: 14.93, B: 18.03, C: 21.13, botes: 24.23, naveg: 27.33, techo: 30.43, castillo: 14.73 };
 const CALADO = 8.60;
 const LOSA = 0.25;          // espesor de cubiertas
 const T = 0.14;             // espesor de mamparos livianos
@@ -249,7 +249,22 @@ function escalera(p) {
   hueco(rect(L, largo, v0 - 0.05, v0 + ancho + 0.05), y0 + 0.05, ytop + 0.05);
   // tabique central
   const rc = rect(L, L + run, v0 + w, v0 + w + div);
-  if (subidas.length > 1) caja([rc[0], y0, rc[2]], [rc[1], ytop + (p.extra ?? 0), rc[3]], p.colPared || C.smPared, { k: 'mamparo' });
+  if (subidas.length > 1 && !p.abierto) caja([rc[0], y0, rc[2]], [rc[1], ytop + (p.extra ?? 0), rc[3]], p.colPared || C.smPared, { k: 'mamparo' });
+  if (p.abierto) {   // ojo de escalera abierto: se ve el tramo siguiente; el pasamanos frena al cuerpo (no a las balas)
+    let yy = y0;
+    subidas.forEach((r, k) => {
+      const N = 12;
+      for (let i = 0; i < N; i++) {
+        const f = k % 2 === 0 ? i / N : 1 - (i + 1) / N, rr = rect(L + run * i / N, L + run * (i + 1) / N, v0 + w + 0.03, v0 + w + 0.09);
+        const yb = yy + r * (f + 0.5 / N);
+        const gx = eje === 'x' ? 0.005 : 0.03, gz = eje === 'x' ? 0.03 : 0.005;
+        caja([rr[0] - gx, yb - 0.25, rr[2] - gz], [rr[1] + gx, yb + 0.95, rr[3] + gz], C.baranda, { k: 'baranda', vis: false });
+        cajaVis([rr[0], yb + 0.88, rr[2]], [rr[1], yb + 0.95, rr[3]], C.baranda);
+        if (i % 4 === 1) cajaVis([(rr[0] + rr[1]) / 2 - 0.02, yb, (rr[2] + rr[3]) / 2 - 0.02], [(rr[0] + rr[1]) / 2 + 0.02, yb + 0.9, (rr[2] + rr[3]) / 2 + 0.02], C.baranda);
+      }
+      yy += r;
+    });
+  }
   // paredes del tronco
   if (p.paredes !== false) {
     const alto = ytop + (p.extra ?? 0);
@@ -376,17 +391,18 @@ interior([B1.x1, D.df - 0.5, -2.9], [124.3, D.castillo, 2.9], 1.0);       // tro
 interior([121.1, D.ppal, -9], [134, D.castillo - LOSA, 9], 0.95);         // pañol bajo castillo
 
 // --- casas (camarotes) ---
-const CASAS = [
-  { n: 'Cub. principal', y: D.ppal, x0: 1.0, x1: 18.0, hw: 8.3, babor: [1, 6.6, 10.5, 14.2, 18], est: 'ppal' },
-  { n: 'Cub. A', y: D.A, x0: 1.0, x1: 14.5, hw: 7.2, babor: [1, 6.6, 10.5, 14.5] },
-  { n: 'Cub. B', y: D.B, x0: 1.0, x1: 13.5, hw: 7.2, babor: [1, 6.6, 10.0, 13.5] },
-  { n: 'Cub. C', y: D.C, x0: 1.0, x1: 13.2, hw: 7.2, babor: [1, 6.6, 9.8, 13.2] },
-  { n: 'Cub. botes', y: D.botes, x0: 2.0, x1: 12.0, hw: 6.0, babor: [2, 6.6, 9.4, 12.0] },
+const CASAS = [   // casilla agrandada (x hasta +20 %, 3,10 m entre cubiertas); la escalera ocupa siempre x 7,6–12,4
+  { n: 'Cub. principal', y: D.ppal, x0: 1.0, x1: 20.4, hw: 8.6, babor: [1, 7.7, 12.2, 16.2, 20.4], est: 'ppal' },
+  { n: 'Cub. A', y: D.A, x0: 1.0, x1: 17.2, hw: 7.9, babor: [1, 7.7, 12.4, 17.2] },
+  { n: 'Cub. B', y: D.B, x0: 1.0, x1: 16.0, hw: 7.9, babor: [1, 7.7, 11.8, 16.0] },
+  { n: 'Cub. C', y: D.C, x0: 1.0, x1: 15.7, hw: 7.9, babor: [1, 7.7, 11.6, 15.7] },
+  { n: 'Cub. botes', y: D.botes, x0: 2.0, x1: 14.0, hw: 7.2, babor: [2, 7.7, 10.9, 14.0] },
 ];
-for (const c of CASAS) interior([c.x0, c.y, -c.hw], [c.x1, c.y + 2.8 - LOSA, c.hw], 1.0);
-interior([3.5, D.naveg, -6.0], [13.5, D.naveg + 2.9, 6.0], 0.9);
+const ESC = { x0: 7.6, x1: 12.4, w: 1.45, L: 1.2, run: 2.4, zf: 0.8 + 0.07 + 2 * 1.45 + 0.12 + 0.07 };   // escalera principal
+for (const c of CASAS) interior([c.x0, c.y, -c.hw], [c.x1, c.y + 3.1 - LOSA, c.hw], 1.0);
+interior([3.5, D.naveg, -7.2], [15.5, D.naveg + 2.9, 7.2], 0.9);
 // tronco de la escalera de máquinas y escalera principal (adentro)
-interior([12.2, D.df, 4.5], [18.0, D.ppal + 2.8, 7.4], 1.0);
+interior([12.4, D.df, 4.5], [19.5, D.ppal + 3.1, 7.6], 1.0);
 
 // ---------------- casco y cubierta principal ----------------
 casco();
@@ -431,7 +447,7 @@ const BORDA = x => mangaCub(x) - 0.2;
   for (const zc of [-4.6, 0.0]) { caja([19.15, D.plat, zc - 1.0], [22.38, D.plat + 2.0, zc + 1.0], C.maquina, { k: 'maquina' }); caja([19.45, D.plat + 2.0, zc - 0.6], [21.15, D.plat + 2.5, zc + 0.6], C.maquinaOsc, { k: 'maquina' }); }
   // tanques y bombas abajo
   caja([18.8, D.df, -7.6], [21.8, 4.6, -4.8], C.tubo, { k: 'tanque' });
-  caja([18.8, D.df, 3.0], [21.8, 4.6, 5.6], C.tubo, { k: 'tanque' });
+  caja([19.6, D.df, 3.0], [22.38, 4.6, 5.6], C.tubo, { k: 'tanque' });
   for (const [xx, zz] of [[5.2, -5.8], [5.2, 5.8], [19.6, -1.2]]) caja([xx - 0.6, D.df, zz - 0.6], [xx + 0.6, D.df + 1.3, zz + 0.6], C.verde, { k: 'maquina' });
   // cuartos de la plataforma: control (CCM), separadoras y taller
   const cuarto = (x0c, x1c, z0c, z1c, puertaZ, nombre, mueble) => {
@@ -446,12 +462,12 @@ const BORDA = x => mangaCub(x) - 0.2;
   };
   cuarto(3.7, 7.4, -8.25, -4.6, 1, 'Control', (a, b, za, zb, y) => { caja([a + 0.08, y, za - 0.04], [b - 0.08, y + 1.0, za + 0.7], C.consola, { k: 'mueble' }); });
   cuarto(3.7, 7.4, 4.6, 8.25, -1, 'Separadoras', (a, b, za, zb, y) => { caja([a + 0.08, y, zb - 1.2], [a + 1.2, y + 1.5, zb + 0.04], C.verde, { k: 'maquina' }); caja([a + 2.5, y, zb - 1.2], [b - 0.08, y + 1.5, zb + 0.04], C.verde, { k: 'maquina' }); });
-  cuarto(18.6, 22.2, 5.8, 8.25, -1, 'Taller', (a, b, za, zb, y) => { caja([a + 0.08, y, zb - 0.7], [b - 0.08, y + 0.95, zb + 0.04], C.mueble, { k: 'mueble' }); });
+  cuarto(19.55, 22.36, 5.8, 8.25, -1, 'Taller', (a, b, za, zb, y) => { caja([a + 0.08, y, zb - 0.7], [b - 0.08, y + 0.95, zb + 0.04], C.mueble, { k: 'mueble' }); });
   // escalera abierta plataforma ↔ fondo (babor)
   escalera({ eje: 'x', u0: 18.4, dir: -1, v0: -7.9, w: 1.1, L: 1.0, run: 6.0, y0: D.df, subidas: [D.plat - D.df], paredes: false });
   baranda('x', -6.73, 11.4, 17.4, D.plat);
   // tronco de escalera SM: fondo → plataforma → cub. principal (adentro de la casa)
-  escalera({ eje: 'x', u0: 12.3, v0: 4.6, w: 1.3, L: 1.2, run: 3.2, y0: D.df, subidas: [2.685, 2.685, 2.565, 2.565], extra: 2.8 - LOSA,
+  escalera({ eje: 'x', u0: 12.55, v0: 4.6, w: 1.35, L: 1.3, run: 4.2, y0: D.df, subidas: [2.685, 2.685, 2.565, 2.565], extra: 3.1 - LOSA, abierto: true,
     puertas: [{ cara: 'v0', y: D.df, a: 0.08, b: 1.15 }, { cara: 'v0', y: D.plat, a: 0.08, b: 1.15 }, { cara: 'v0', y: D.ppal, a: 0.08, b: 1.15 }] });
   // escala de escape del guardacalor (popa babor) hasta la cubierta A
 }
@@ -512,7 +528,7 @@ const ROMPIBLES = [];
   for (let i = 0; i < 9; i++) cajon(109 + (i % 3) * 3.6, -5.6 + Math.floor(i / 3) * 4.0, D.df, 1.6);
   for (let i = 0; i < 4; i++) cajon(110.2 + i * 2.5, 3.4, D.df + 1.28, 1.2);
   // cajones en la cubierta y la plataforma de máquinas
-  cajon(19.0, -7.8, D.ppal, 1.3); cajon(20.5, -7.8, D.ppal, 1.3); cajon(19.6, 6.6, D.ppal, 1.2);
+  cajon(21.2, -7.8, D.ppal, 1.3); cajon(21.3, 6.6, D.ppal, 1.2);
   cajon(13.0, -8.2, D.plat, 1.0); cajon(2.5, 2.5, D.df, 1.2);
   globalThis.__cajonR = cajon;
   // rompible con caja libre (muebles, tambores)
@@ -618,16 +634,16 @@ const G1 = grua(37.4, -5.4), G2 = grua(94.1, 5.4);
 // ---------------- troncos de bodega (cofferdam y proa) ----------------
 {
   // cofferdam: dos troncos (babor/estribor) que bajan de cubierta a 1,33
-  for (const s of [1, -1]) interior([64.4, D.df, s > 0 ? 1.3 : -7.0], [67.2, D.ppal + 2.5, s > 0 ? 7.0 : -1.3], 1.0);
+  for (const s of [1, -1]) interior([64.4, D.df, s > 0 ? 1.3 : -7.8], [67.2, D.ppal + 2.5, s > 0 ? 7.8 : -1.3], 1.0);
   for (const s of [1, -1]) {
-    const e = escalera({ eje: 'z', u0: s * 1.4, dir: s, v0: 64.49, w: 1.3, L: 1.2, run: 3.13, y0: D.df, subidas: [2.625, 2.625, 2.625, 2.625], extra: 2.5,
+    const e = escalera({ eje: 'z', u0: s * 1.4, dir: s, v0: 64.49, w: 1.3, L: 1.2, run: 3.9, y0: D.df, subidas: [2.625, 2.625, 2.625, 2.625], extra: 2.5, abierto: true,
       colPared: C.casa, puertas: [{ cara: 'u0', y: D.df, a: 64.55, b: 65.72 }, { cara: 'u0', y: D.ppal, a: 64.55, b: 65.72 }] });
     // techo de la casilla de acceso
     const r = e.rect; caja([r[0] - 0.1, D.ppal + 2.5, r[2] - 0.1], [r[1] + 0.1, D.ppal + 2.7, r[3] + 0.1], C.casa, { k: 'techo' });
   }
   // tronco de proa: baja desde el pañol del castillo a la bodega 1 (puerta en el mamparo de proa)
   losa(D.df, [B1.x1, 123.95, -2.75, 2.75], C.pisoSM, { t: 0.3 });   // piso del pie del tronco de proa: faltaba y se caía del mapa
-  const e = escalera({ eje: 'z', u0: -2.77, dir: 1, v0: 121.25, w: 1.3, L: 1.2, run: 3.13, y0: D.df, subidas: [2.625, 2.625, 2.625, 2.625], extra: 0,
+  const e = escalera({ eje: 'z', u0: -2.77, dir: 1, v0: 121.25, w: 1.3, L: 1.2, run: 3.13, y0: D.df, subidas: [2.625, 2.625, 2.625, 2.625], extra: 0, abierto: true,
     puertas: [{ cara: 'u0', y: D.ppal, a: 121.3, b: 122.45 }, { cara: 'v0', y: D.df, a: 0.08, b: 1.15 }] });
 }
 // ---------------- pañol bajo el castillo y escaleras de subida ----------------
@@ -662,7 +678,7 @@ const G1 = grua(37.4, -5.4), G2 = grua(94.1, 5.4);
 }
 
 // ---------------- superestructura ----------------
-const CASING = [3.0, 6.0, -7.2, -4.4];
+const CASING = [3.0, 6.0, -7.9, -4.9];
 function casa(c, i) {
   const { y, x0, x1, hw } = c, alto = (i < CASAS.length - 1 ? CASAS[i + 1].y : D.naveg) - y, h = alto - LOSA;
   const yv = (a, b) => ventana(a, b - a);
@@ -671,8 +687,8 @@ function casa(c, i) {
   const vent = [];
   for (let k = 0; k + 1 < babor.length; k++) { const m = (babor[k] + babor[k + 1]) / 2; vent.push(ventana(m - 0.6, 1.2)); }
   muro('x', -hw, x0, x1, y, y + h, C.casa, { aberturas: vent.filter(v => !(v.a < CASING[1] && v.b > CASING[0])), k: 'mamparo', t: 0.2 });
-  const ventE = [ventana(2.8, 1.2), ventana(12.0, 1.2), { ...puerta(7.95, 1.15), }];
-  if (x1 - x0 < 11) ventE.splice(1, 1);
+  const ventE = [ventana(2.8, 1.2), ventana(13.8, 1.2), { ...puerta(9.4, 1.2), }];
+  if (x1 < 15.4) ventE.splice(1, 1);
   muro('x', hw, x0, x1, y, y + h, C.casa, { aberturas: ventE, k: 'mamparo', t: 0.2 });
   muro('z', x0, -hw, hw, y, y + h, C.casa, { aberturas: [puerta(-0.6, 1.2), ventana(-hw + 1.2, 1.2), ventana(hw - 2.4, 1.2)], k: 'mamparo', t: 0.2 });
   muro('z', x1, -hw, hw, y, y + h, C.casa, { aberturas: [puerta(-0.6, 1.2), ventana(-hw + 1.2, 1.2), ventana(hw - 2.4, 1.2)], k: 'mamparo', t: 0.2 });
@@ -681,28 +697,29 @@ function casa(c, i) {
   muro('x', -0.8, x0, x1, y, y + h, C.casaInt, { aberturas: pb });
   cajaVis([x0 + 0.1, y + (i === 0 ? 0.006 : 0.002), -0.73], [x1 - 0.1, y + (i === 0 ? 0.008 : 0.004), 0.73], C.pasilloPiso, { col: false, caras: 'Y' });
   for (let k = 1; k + 1 < babor.length; k++) muro('z', babor[k], -hw, -0.8, y, y + h, C.casaInt);
-  // estribor: [x0,6.5] cuarto, [6.5,10.5] escalera, [6.5,10.5]x[3.3,hw] cuarto con puerta afuera, [10.5,x1] cuarto(s)
-  const est = [[x0, 6.5], [10.5, Math.min(x1, c.est === 'ppal' ? 12.2 : x1)]];
-  if (c.est === 'ppal') est.push([12.2, x1]);
-  const pe = [puerta(5.15, 1.05), puerta(10.65, 1.05)];
-  if (c.est === 'ppal') pe.push(puerta(16.55, 1.05));
-  muro('x', 0.8, x0, 6.5, y, y + h, C.casaInt, { aberturas: [puerta(5.15, 1.05)] });
-  muro('x', 0.8, 10.5, x1, y, y + h, C.casaInt, { aberturas: c.est === 'ppal' ? [puerta(10.65, 1.05), puerta(16.55, 1.05)] : [puerta(10.65, 1.05)] });
-  muro('z', 6.5 - T / 2, 0.8, hw, y, y + h, C.casaInt);
-  muro('z', 10.5 + T / 2, 0.8, hw, y, y + h, C.casaInt);
-  muro('x', 3.32, 6.5, 10.5, y, y + h, C.casaInt);
-  if (c.est === 'ppal') muro('z', 12.2, 0.8, hw, y, y + h, C.casaInt, { aberturas: [puerta(1.15, 1.05)] });
+  // estribor: [x0,7.6] cuarto, [7.6,12.4] escalera, detrás de la escalera cuarto con puerta afuera, [12.4,x1] cuarto(s)
+  muro('x', 0.8, x0, ESC.x0, y, y + h, C.casaInt, { aberturas: [puerta(6.2, 1.1)] });
+  muro('x', 0.8, ESC.x1, x1, y, y + h, C.casaInt, { aberturas: c.est === 'ppal' ? [puerta(12.55, 1.1), puerta(18.9, 1.1)] : [puerta(12.55, 1.1)] });
+  muro('z', ESC.x0 - T / 2, 0.8, hw, y, y + h, C.casaInt);
+  muro('z', ESC.x1 + T / 2, 0.8, hw, y, y + h, C.casaInt);
+  muro('x', ESC.zf, ESC.x0, ESC.x1, y, y + h, C.casaInt);
   // guardacalor
-  caja([CASING[0], y, CASING[2]], [CASING[1], y + alto, CASING[3]], C.casaInt, { k: 'mamparo' });
+  caja([CASING[0], y, Math.min(CASING[2], -hw)], [CASING[1], y + alto, CASING[3]], C.casaInt, { k: 'mamparo' });
   // muebles por cuarto
   for (let k = 0; k + 1 < babor.length; k++) {
     const a = babor[k], b = babor[k + 1];
     if (a < CASING[1] && b > CASING[0]) { if (i === 0) { caja([a + 0.06, y, -2.5], [a + 0.76, y + 1.9, -0.86], C.mueble, { k: 'mueble' }); } continue; }
     camarote(a, b, -hw, -0.8, y, -1, i, k);
   }
-  camarote(x0, 6.5, 0.8, hw, y, 1, i, 9);
-  camarote(10.5, c.est === 'ppal' ? 12.2 : x1, 0.8, hw, y, 1, i, 10, true);
-  if (c.est === 'ppal') camarote(12.2, x1, 0.8, hw, y, 1, i, 10);   // cocina
+  camarote(x0, ESC.x0, 0.8, hw, y, 1, i, 9);
+  if (c.est !== 'ppal') camarote(ESC.x1, x1, 0.8, hw, y, 1, i, 10, true);
+  else {   // cocina, contra el tronco de máquinas: fogones, mesada, heladera y mesa de trabajo
+    caja([14.3, y, 3.74], [17.7, y + 0.92, 4.45], C.cocina, { k: 'maquina' });
+    for (let xx = 14.6; xx < 17; xx += 0.55) cajaVis([xx, y + 0.92, 3.9], [xx + 0.35, y + 0.95, 4.3], C.oscuro);
+    cajaVis([14.3, y + 1.9, 3.85], [17.0, y + 2.3, 4.45], C.lavabo);
+    caja([17.72, y, 3.66], [18.52, y + 1.9, 4.45], C.lavabo, { k: 'mueble' });
+    globalThis.ROMP([15.0, y, 0.95], [17.4, y + 0.9, 1.65], C.mueble, 'madera', 80);
+  }
   // luminarias en los techos
   for (let x = x0 + 1.5; x < x1 - 0.5; x += 3) cajaVis([x - 0.4, y + h - 0.05, -0.25], [x + 0.4, y + h, 0.25], C.lampara, { luz: 2.0, caras: 'y' });
   // extintores y cuadros en el pasillo
@@ -749,6 +766,8 @@ function camarote(a, b, za, zb, y, lado, piso, k, puertaEnA = false) {
     const [z0, z1] = zz(0.08, 1.0);
     globalThis.ROMP([b - 1.3, y, z0], [b - 0.06, y + 0.8, z1], C.sillon, 'madera', 40);
   }
+  // cuartos largos: biblioteca contra el tabique
+  if (b - a > 4.3) { const [z0, z1] = zz(2.0, 3.3); globalThis.ROMP([b - 0.42, y, z0], [b - 0.06, y + 1.8, z1], C.mueble, 'madera', 70); for (let q = 0; q < 3; q++) cajaVis([b - 0.45, y + 0.5 + q * 0.45, z0 + 0.1], [b - 0.42, y + 0.8 + q * 0.45, z1 - 0.1], [C.manta, C.alfombra, C.almohada][q]); }
   // mesa de luz: ocupa el hueco entre la cama y el escritorio, así no queda una ranura donde trabarse
   { const [z0, z1] = zz(0.08, 0.7), g = (b - 1.3) - (a + 2.06); if (g > 0.04 && g < 0.95) caja([a + 2.06, y, z0], [b - 1.3, y + 0.5, z1], C.mueble, { k: 'mueble' }); }
   // armario contra el tabique del pasillo, del lado opuesto a la puerta (que queda libre)
@@ -765,8 +784,8 @@ CASAS.forEach((c, i) => {
 });
 // losas exteriores de las cubiertas A..botes (alrededor de las casas) y techos
 const LOSAS_SUP = [
-  { y: D.A, r: [-1.6, 18.0, -8.5, 8.5] }, { y: D.B, r: [-1.6, 14.5, -8.5, 8.5] }, { y: D.C, r: [-1.6, 14.2, -8.5, 8.5] },
-  { y: D.botes, r: [-1.6, 13.2, -8.5, 8.5] }, { y: D.naveg, r: [1.0, 14.0, -6.6, 6.6] }, { y: D.techo, r: [3.5, 13.5, -6.0, 6.0] },
+  { y: D.A, r: [-1.6, 20.4, -9.0, 9.0] }, { y: D.B, r: [-1.6, 17.2, -9.0, 9.0] }, { y: D.C, r: [-1.6, 16.9, -9.0, 9.0] },
+  { y: D.botes, r: [-1.6, 15.7, -9.0, 9.0] }, { y: D.naveg, r: [1.0, 16.0, -7.8, 7.8] }, { y: D.techo, r: [3.5, 15.5, -7.2, 7.2] },
 ];
 for (const L of LOSAS_SUP) {
   const casaAqui = CASAS.find(c => Math.abs(c.y - L.y) < 0.01);
@@ -781,23 +800,23 @@ for (const L of LOSAS_SUP) {
   }
 }
 // alerones del puente
-losa(D.naveg, [9.0, 13.5, -8.6, -6.6], C.cubSup, { abajo: C.casa });
-losa(D.naveg, [9.0, 13.5, 6.6, 8.6], C.cubSup, { abajo: C.casa });
-for (const s of [-1, 1]) { baranda('x', s * 8.52, 9.0, 13.5, D.naveg); baranda('z', 9.08, s > 0 ? 6.6 : -8.6, s > 0 ? 8.6 : -6.6, D.naveg); baranda('z', 13.42, s > 0 ? 6.6 : -8.6, s > 0 ? 8.6 : -6.6, D.naveg); }
-for (const s of [-1, 1]) baranda('x', s * 6.52, 1.0, 9.0, D.naveg);
-baranda('z', 1.08, -6.6, 6.6, D.naveg); baranda('z', 13.92, -6.6, 6.6, D.naveg);
+losa(D.naveg, [11.0, 15.5, -9.2, -7.8], C.cubSup, { abajo: C.casa });
+losa(D.naveg, [11.0, 15.5, 7.8, 9.2], C.cubSup, { abajo: C.casa });
+for (const s of [-1, 1]) { baranda('x', s * 9.12, 11.0, 15.5, D.naveg); baranda('z', 11.08, s > 0 ? 7.8 : -9.2, s > 0 ? 9.2 : -7.8, D.naveg); baranda('z', 15.42, s > 0 ? 7.8 : -9.2, s > 0 ? 9.2 : -7.8, D.naveg); }
+for (const s of [-1, 1]) baranda('x', s * 7.72, 1.0, 11.0, D.naveg);
+baranda('z', 1.08, -7.8, 7.8, D.naveg); baranda('z', 15.92, -7.8, 7.8, D.naveg);
 // puente de navegación
 {
-  const y = D.naveg, h = D.techo - y - LOSA, x0 = 3.5, x1 = 13.5, hw = 6.0;
-  const vf = []; for (let z = -5.4; z < 5.0; z += 1.5) vf.push(ventana(z, 1.3, 0.95, 2.35));
+  const y = D.naveg, h = D.techo - y - LOSA, x0 = 3.5, x1 = 15.5, hw = 7.2;
+  const vf = []; for (let z = -6.7; z < 6.0; z += 1.5) vf.push(ventana(z, 1.3, 0.95, 2.35));
   muro('z', x1, -hw, hw, y, y + h, C.casa, { aberturas: vf, k: 'mamparo', t: 0.2 });
   muro('z', x0, -hw, hw, y, y + h, C.casa, { aberturas: [puerta(2.1, 1.2), ventana(-2.0, 1.2)], k: 'mamparo', t: 0.2 });
-  for (const s of [-1, 1]) muro('x', s * hw, x0, x1, y, y + h, C.casa, { aberturas: [ventana(5.0, 1.3, 0.95, 2.35), ventana(7.2, 1.3, 0.95, 2.35), puerta(10.9, 1.2)], k: 'mamparo', t: 0.2 });
-  caja([11.55, y, -3.4], [13.38, y + 1.1, 3.4], C.consola, { k: 'mueble' });      // consola contra el frente: deja 1 m libre por delante de la escalera
-  caja([11.7, y, -0.4], [12.3, y + 1.3, 0.4], C.oscuro, { k: 'mueble' });        // timón
-  caja([5.0, y, 4.75], [7.0, y + 0.95, 5.88], C.mueble, { k: 'mueble' });          // mesa de cartas
-  for (const zc of [-2.9, -1.4]) globalThis.ROMP([11.0, y, zc], [11.5, y + 1.05, zc + 0.5], C.sillon, 'madera', 30);   // sillas del puente (lejos de la llegada de la escalera)
-  for (let x = 5; x < 13; x += 3) cajaVis([x - 0.4, y + h - 0.05, -0.25], [x + 0.4, y + h, 0.25], C.lampara, { luz: 2.0, caras: 'y' });
+  for (const s of [-1, 1]) muro('x', s * hw, x0, x1, y, y + h, C.casa, { aberturas: [ventana(6.8, 1.3, 0.95, 2.35), ventana(9.4, 1.3, 0.95, 2.35), puerta(12.6, 1.2)], k: 'mamparo', t: 0.2 });
+  caja([13.65, y, -4.0], [15.38, y + 1.1, 4.0], C.consola, { k: 'mueble' });      // consola contra el frente: deja 1 m libre por delante de la escalera
+  caja([13.8, y, -0.4], [14.4, y + 1.3, 0.4], C.oscuro, { k: 'mueble' });        // timón
+  caja([5.0, y, 5.9], [7.4, y + 0.95, 7.08], C.mueble, { k: 'mueble' });          // mesa de cartas
+  for (const zc of [-2.9, -1.4]) globalThis.ROMP([13.1, y, zc], [13.6, y + 1.05, zc + 0.5], C.sillon, 'madera', 30);   // sillas del puente (lejos de la llegada de la escalera)
+  for (let x = 5; x < 15; x += 3) cajaVis([x - 0.4, y + h - 0.05, -0.25], [x + 0.4, y + h, 0.25], C.lampara, { luz: 2.0, caras: 'y' });
   // techo del puente con mástil y escala
   caja([8.6, D.techo, -0.4], [9.4, D.techo + 6.0, 0.4], C.casa, { k: 'mastil' });
   cajaRot(8.0, -3.2, 8.0, 3.2, 0.12, D.techo + 4.8, D.techo + 5.0, C.casa, { col: false });
@@ -805,28 +824,27 @@ baranda('z', 1.08, -6.6, 6.6, D.naveg); baranda('z', 13.92, -6.6, 6.6, D.naveg);
 }
 // guardacalor y chimenea por encima de la cubierta de botes
 caja([CASING[0], D.botes, CASING[2]], [CASING[1], D.naveg, CASING[3]], C.casa, { k: 'mamparo' });
-caja([CASING[0] - 0.2, D.naveg, CASING[2] - 0.2], [CASING[1] + 0.2, 32.0, CASING[3] + 0.2], C.chimenea, { k: 'chimenea' });
-cajaVis([CASING[0] - 0.22, 30.2, CASING[2] - 0.22], [CASING[1] + 0.22, 30.9, CASING[3] + 0.22], C.banda);
+caja([CASING[0] - 0.2, D.naveg, CASING[2] - 0.2], [CASING[1] + 0.2, 34.0, CASING[3] + 0.2], C.chimenea, { k: 'chimenea' });
+cajaVis([CASING[0] - 0.22, 32.0, CASING[2] - 0.22], [CASING[1] + 0.22, 32.7, CASING[3] + 0.22], C.banda);
 // escalera principal interior: cub. principal → puente (estribor del pasillo)
-escalera({ eje: 'x', u0: 6.5, v0: 0.8 + T / 2, w: 1.15, L: 1.0, run: 1.8, y0: D.ppal, subidas: [1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4], paredes: false, colPared: C.casaInt });
-// barandas del hueco en el puente (único piso sin muros alrededor)
-for (const c of CASAS) baranda('x', 0.86, 7.5, 10.5, c.y);
-baranda('x', 0.86, 7.5, 10.5, D.naveg); baranda('x', 3.32, 6.5, 10.5, D.naveg); baranda('z', 10.46, 0.8, 3.32, D.naveg);
+escalera({ eje: 'x', u0: ESC.x0, v0: 0.8 + T / 2, w: ESC.w, L: ESC.L, run: ESC.run, y0: D.ppal, subidas: Array(10).fill(1.55), paredes: false, abierto: true });
+// barandas del hueco (del lado del pasillo, salvo la llegada) y en el puente
+for (const c of CASAS) baranda('x', 0.86, ESC.x0 + ESC.L, ESC.x1, c.y);
+baranda('x', 0.86, ESC.x0 + ESC.L, ESC.x1, D.naveg); baranda('x', ESC.zf, ESC.x0, ESC.x1, D.naveg); baranda('z', ESC.x1 - 0.04, 0.8, ESC.zf, D.naveg);
 // escaleras exteriores a popa (babor y estribor): principal → A → B → C → botes
 for (const s of [1, -1]) {
-  escalera({ eje: 'z', u0: s * 4.4, dir: s, v0: -1.4, w: 1.1, L: 1.1, run: 1.67, y0: D.ppal, subidas: [1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4], paredes: false, col: C.escaleraAm });
+  escalera({ eje: 'z', u0: s * 3.9, dir: s, v0: -1.4, w: 1.1, L: 1.1, run: 2.6, y0: D.ppal, subidas: Array(8).fill(1.55), paredes: false, abierto: true, col: C.escaleraAm });
 }
 // cubierta de popa (amarre)
 for (const s of [-1, 1]) { caja([-1.6, D.ppal, s * 3.3 - 0.3], [-1.0, D.ppal + 0.7, s * 3.3 + 0.3], C.oscuro, { k: 'maquina' }); caja([-1.3, D.ppal, s > 0 ? 1.1 : -2.5], [0.1, D.ppal + 1.1, s > 0 ? 2.5 : -1.1], C.verde, { k: 'maquina' }); }
 // botes: bote de rescate (estribor, cub. C) y balsas
-cajaVis([6.0, D.C + 0.6, 8.7], [11.2, D.C + 2.0, 10.1], C.bote);
-for (const xx of [6.6, 10.6]) cajaVis([xx - 0.1, D.C, 8.4], [xx + 0.1, D.C + 3.2, 8.6], C.grua);
-for (const s of [-1, 1]) for (const xx of [3.0, 9.5]) caja([xx, D.botes, s * 7.8 - 0.4], [xx + 1.2, D.botes + 0.8, s * 7.8 + 0.4], C.casa, { k: 'balsa' });
+cajaVis([6.0, D.C + 0.6, 9.2], [11.2, D.C + 2.0, 10.6], C.bote);
+for (const xx of [6.6, 10.6]) cajaVis([xx - 0.1, D.C, 8.9], [xx + 0.1, D.C + 3.2, 9.1], C.grua);
+for (const s of [-1, 1]) for (const xx of [3.0, 9.5]) caja([xx, D.botes, s * 8.55 - 0.35], [xx + 1.2, D.botes + 0.8, s * 8.55 + 0.35], C.casa, { k: 'balsa' });
 // bote de caída libre en la popa (sobre la rampa)
 
 // ---------------- cubierta: bahía 8 y respiraderos ----------------
-for (const zz of [-6.0, 6.0]) caja([19.0, D.ppal, zz - 0.6], [20.2, D.ppal + 1.8, zz + 0.6], C.casa, { k: 'respiradero' });
-contenedor(19.2, 22.2, 2.2, 4.6, D.ppal, 3);
+for (const zz of [-6.0, 6.0]) if (false) caja([19.0, D.ppal, zz - 0.6], [20.2, D.ppal + 1.8, zz + 0.6], C.casa, { k: 'respiradero' });
 // sacos de arena (cobertura en cubierta)
 for (const [x, z] of [[36.85, 3.0], [65.8, 0.0], [93.65, -3.0], [118.2, 0.3]]) for (let i = 0; i < (z ? 2 : 3); i++) globalThis.__cajonR(x - 0.7 + i * 0.47, z - 0.3, D.ppal, 0.9, 'saco', C.saco);
 
@@ -871,9 +889,28 @@ const datos = {
 };
 for (let x = XPOPA; x <= XPROA; x += 2) datos.halfBeam.push([SX(x), R2(mangaCub(x))]);
 // puntos de aparición repartidos (sobre la navmesh se reubican)
-for (const [x, y, z] of [[0, D.ppal, 0], [9, D.A, -7.8], [9, D.B, 7.8], [-0.5, D.C, 0], [20, D.ppal, 0], [30, D.df, -3], [55, D.df, 3], [66, D.ppal, -0.2], [80, D.ppal, 9.0], [100, D.df, -3], [112, D.df, 0], [127, D.castillo, 0], [124, D.ppal, -6.5], [15, D.plat, -6.3], [10, D.df, -5.5], [45, YTAPA, 0], [100, YTAPA, 0]])
+for (const [x, y, z] of [[0, D.ppal, 0], [9, D.A, -8.45], [9, D.B, 8.45], [-0.5, D.C, 0], [21.4, D.ppal, 0], [30, D.df, -3], [55, D.df, 3], [66, D.ppal, -0.2], [80, D.ppal, 9.0], [100, D.df, -3], [112, D.df, 0], [127, D.castillo, 0], [124, D.ppal, -6.5], [15, D.plat, -6.3], [10, D.df, -5.5], [45, YTAPA, 0], [100, YTAPA, 0]])
   datos.spots.push(P(x, y, z));
 
+// ---------------- escala en planta ----------------
+// Todo el buque se agranda en eslora y manga (las alturas no cambian): pasillos más anchos y escaleras más tendidas.
+const KP = 1.10;
+{
+  const e = v => R2(v * KP), xz = p => [e(p[0]), p[1], e(p[2])];
+  for (const w of datos.walls) {
+    if (w.b) w.b = [e(w.b[0]), e(w.b[1]), w.b[2], w.b[3], e(w.b[4]), e(w.b[5])];
+    if (w.obb) { w.obb.c = xz(w.obb.c); w.obb.h = xz(w.obb.h); }
+  }
+  for (const r of datos.ramps) { r.a = xz(r.a); r.b = xz(r.b); r.w = e(r.w); }
+  for (const l of datos.ladders) { l.low = xz(l.low); l.high = xz(l.high); l.c = xz(l.c); if (l.ext) console.error('ladder ext', JSON.stringify(l.ext)); }
+  for (const k of ['bases', 'sitios', 'posts']) for (const b of datos[k]) b.p = xz(b.p);
+  datos.spots = datos.spots.map(xz);
+  for (const k in datos.lados) datos.lados[k] = datos.lados[k].map(e);
+  for (const d of datos.puertas) for (const k of ['f', 'a', 'b', 't']) if (typeof d[k] === 'number') d[k] = e(d[k]);
+  for (const c of datos.compartimentos) for (const k of ['mn', 'mx', 'bomba', 'tablones']) c[k] = xz(c[k]);
+  datos.halfBeam = datos.halfBeam.map(([x, b]) => [e(x), e(b)]);
+  datos.escalaPlanta = KP;
+}
 fs.mkdirSync('datos', { recursive: true });
 fs.writeFileSync(GODOT ? 'assets_gen/colisiones_godot.json' : 'datos/colisiones.json', JSON.stringify(datos));
 // paredes de triángulos: ya no hacen falta (todo son cajas); archivo vacío con cabecera
@@ -894,7 +931,8 @@ function glb(geos, ruta) {
   };
   for (const [nombre, g] of Object.entries(geos)) {
     if (!g.nv) continue;
-    const pos = new Float32Array(g.pos), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    const pos = new Float32Array(g.pos.length); for (let i = 0; i < pos.length; i++) pos[i] = i % 3 === 1 ? g.pos[i] : g.pos[i] * KP;
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); }
     const aP = push(pos, 'VEC3', 5126, g.nv, 34962, { min: mn, max: mx });
     const aN = push(new Float32Array(g.nor), 'VEC3', 5126, g.nv, 34962);

@@ -31,7 +31,7 @@ static func _armar() -> Dictionary:
 		"patada": Vector3(8, 6, 6), "tono": 0.92, "fov": 58.0 })
 	a["escopeta"] = _a("Escopeta", "fusil", 13, 0.55, 6, 40, 0.5, { "perdigones": 10, "abre": 0.05, "cabeza_x": 1.6,
 		"alcance": 12.0, "patada": Vector3(20, 17, 6), "subida": 0.03, "tono": 0.6, "vol": 1.5, "ruido": 2, "por_cartucho": true, "fov": 66.0 })
-	a["semi"] = _a("Fusil semiautomático", "fusil", 38, 0.22, 8, 64, 1.6, { "cabeza_x": 2.0, "fov": 34.0, "abre_cadera": 0.02,
+	a["semi"] = _a("Fusil semiautomático", "fusil", 38, 0.22, 8, 64, 1.6, { "visor": true, "cabeza_x": 2.0, "fov": 34.0, "abre_cadera": 0.02,
 		"patada": Vector3(14, 12, 4), "subida": 0.02, "tono": 0.88, "alcance_caida": 140.0 })
 	a["cohete"] = _a("Lanzacohetes", "fusil", 260, 1.0, 1, 20, 1.6, { "proyectil": "cohete", "vel_proy": 38.0, "radio": 8.0, "mira": Vector3(0.135, -0.17, -0.2),
 		"abre_cadera": 0.01, "patada": Vector3(26, 14, 4), "subida": 0.05, "sonido": "cohete", "tono": 1.0, "vol": 2.0, "ruido": 2, "fov": 50.0 })
@@ -39,7 +39,7 @@ static func _armar() -> Dictionary:
 		"alcance_caida": 30.0, "mira": Vector3(0, -0.112, -0.26), "patada": Vector3(5, 4, 6), "tono": 1.5, "vol": -5.0, "fov": 62.0 })
 	a["famas"] = _a("FAMAS de ráfaga", "fusil", 26, 0.42, 30, 180, 1.6, { "rafaga": 3, "entre_rafaga": 0.065, "cabeza_x": 1.5,
 		"patada": Vector3(7, 5, 3), "tono": 1.1, "fov": 48.0, "alcance_caida": 110.0 })
-	a["ballesta"] = _a("Ballesta", "fusil", 120, 0.9, 1, 25, 1.2, { "proyectil": "virote", "vel_proy": 70.0, "abre_cadera": 0.02,
+	a["ballesta"] = _a("Ballesta explosiva", "fusil", 150, 0.9, 1, 25, 1.2, { "proyectil": "virote", "vel_proy": 70.0, "abre_cadera": 0.02,
 		"fov": 36.0, "patada": Vector3(6, 4, 2), "sonido": "ballesta", "vol": -2.0, "ruido": 0 })
 	a["blaster"] = _a("Bláster", "fusil", 34, 0.24, 12, 96, 1.5, { "proyectil": "plasma", "vel_proy": 60.0, "cabeza_x": 1.6,
 		"sonido": "blaster", "vol": -3.0, "patada": Vector3(6, 6, 3), "fov": 48.0 })

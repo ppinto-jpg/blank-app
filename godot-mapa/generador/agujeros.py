@@ -1,7 +1,7 @@
 # por cada nivel: lugares a los que se llega caminando y donde no hay nada que frene la caída hasta salir del mapa
 import json,numpy as np
 from scipy import ndimage as nd
-d=json.load(open('/home/claude/godot_mod/colisiones.json')); S=0.05;X0,X1,Z0,Z1=-74,74,-14,14
+d=json.load(open('/home/claude/godot_mod/colisiones.json')); S=0.05;X0,X1,Z0,Z1=-82,82,-16,16
 nx,nz=round((X1-X0)/S),round((Z1-Z0)/S)
 def R(a,b,c,e): return slice(max(0,round((a-X0)/S)),max(0,round((b-X0)/S))),slice(max(0,round((c-Z0)/S)),max(0,round((e-Z0)/S)))
 xs=X0+(np.arange(nx)+.5)*S; zs=Z0+(np.arange(nz)+.5)*S; gx,gz=np.meshgrid(xs,zs,indexing='ij')
@@ -17,7 +17,7 @@ for r in d['ramps']:
     if abs(a[0]-b[0])<.01: x=[a[0]-w,a[0]+w]
     else: z=[a[2]-w,a[2]+w]
     S3.append((R(x[0],x[1],z[0],z[1]),min(a[1],b[1]),max(a[1],b[1])))
-for nom,y in [('fondo',1.33),('plataforma',6.7),('principal',11.83),('A',14.63),('B',17.43),('C',20.23),('botes',23.03),('puente',25.83),('castillo',14.73)]:
+for nom,y in [('fondo',1.33),('plataforma',6.7),('principal',11.83),('A',14.93),('B',18.03),('C',21.13),('botes',24.23),('puente',27.33),('castillo',14.73)]:
     libre=np.ones((nx,nz),bool); hay=np.zeros((nx,nz),bool); piso=np.zeros((nx,nz),bool)
     for r,a,b in S3:
         if b>y+.4 and a<y+1.5: libre[r]=False

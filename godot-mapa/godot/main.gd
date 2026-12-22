@@ -386,7 +386,7 @@ func _pose_de_prueba() -> void:
 			esc.append([Vector3(l["low"][0], l["low"][1], l["low"][2]), Vector3(l["high"][0], l["high"][1], l["high"][2])])
 		var n_ok: = 0
 		var fallas: Array = []
-		jugador.aparecer(Vector3(-50, 11.9, 0))
+		jugador.aparecer(Vector3(-55, 11.9, 0))
 		await get_tree().create_timer(0.3).timeout
 		for it in int(params["explorar"]):
 			var meta: = NavigationServer3D.map_get_random_point(mp, 1, false)
@@ -442,15 +442,15 @@ func _pose_de_prueba() -> void:
 		await get_tree().create_timer(2.5).timeout
 		var dl: Node = get_node("Dano")
 		bl.set_physics_process(false)
-		bl.global_position = Vector3(-30, 11.9, 8.6)
+		bl.global_position = Vector3(-30, 11.9, 9.46)
 		bl.arma = "escopeta"
-		jugador.aparecer(Vector3(-33, 11.9, 8.6))
+		jugador.aparecer(Vector3(-33, 11.9, 9.46))
 		jugador.desproteger()
 		await get_tree().create_timer(0.3).timeout
 		pl.danar(bl.cid, 999.0, jugador.cid, bl.global_position + Vector3(0, 1.2, 0), false)
 		await get_tree().create_timer(0.3).timeout
 		print("[levantar] en el piso: ", dl.armas_suelo.map(func(x): return x["tipo"]), " · yo tengo ", jugador.arma.armas, " en mano ", jugador.arma.tipo)
-		jugador.aparecer(Vector3(-30, 11.9, 8.6))
+		jugador.aparecer(Vector3(-30, 11.9, 9.46))
 		await get_tree().create_timer(0.5).timeout
 		print("[levantar] ayuda: '%s'" % dl.ayuda)
 		jugador.tactil_accion = true
@@ -472,7 +472,7 @@ func _pose_de_prueba() -> void:
 	if params.has("vermanos"):
 		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(0.5).timeout
-		jugador.aparecer(Vector3(-20, 11.95, 9.0)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.0
+		jugador.aparecer(Vector3(-20, 11.95, 9.9)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.0
 		var am2 = jugador.arma
 		for h in get_children():
 			if h is CanvasLayer: h.visible = false
@@ -507,7 +507,7 @@ func _pose_de_prueba() -> void:
 		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
 		await _esperar_nav()
 		var db: Node = get_node("Dano")
-		var pw: = Vector3(-60.0, 15.6, -2.2)
+		var pw: = Vector3(-66.0, 15.95, -2.4)
 		var esb: = get_world_3d().direct_space_state
 		var hb: = esb.intersect_ray(PhysicsRayQueryParameters3D.create(pw, pw + Vector3(4, 0, 0), 1))
 		if not hb: hb = esb.intersect_ray(PhysicsRayQueryParameters3D.create(pw, pw + Vector3(-4, 0, 0), 1))
@@ -538,6 +538,125 @@ func _pose_de_prueba() -> void:
 		print("[boq] en la foto para quien entra tarde: ", fo["bq"].size())
 		get_tree().quit()
 		return
+	if params.has("probarbaranda"):
+		await get_tree().create_timer(6.0).timeout
+		var br: Array = datos["railings"]
+		var ok8: = 0; var mar8: = 0; var no8: = 0
+		var malos: Array = []
+		var mapa8: = get_world_3d().navigation_map
+		for w8 in br:
+			var b8b: Array = w8["b"]
+			var lx: = float(b8b[1]) - float(b8b[0]); var lz: = float(b8b[5]) - float(b8b[4])
+			if maxf(lx, lz) < 0.9: continue
+			var cen: = Vector3((b8b[0] + b8b[1]) * 0.5, b8b[2], (b8b[4] + b8b[5]) * 0.5)
+			for sg in [-1.0, 1.0]:
+				var nn: = Vector3(sg, 0, 0) if lx < lz else Vector3(0, 0, sg)
+				var desde: = cen - nn * 0.6 + Vector3(0, 0.03, 0)
+				var cerca: = NavigationServer3D.map_get_closest_point(mapa8, desde)
+				if Vector2(cerca.x - desde.x, cerca.z - desde.z).length() > 0.35 or absf(cerca.y - desde.y) > 0.4: continue
+				jugador.global_position = Vector3(desde.x, cerca.y + 0.03, desde.z); jugador.velocity = Vector3.ZERO; jugador._pasa = { }
+				jugador.mirar_y = atan2(-nn.x, -nn.z); jugador._salto_antes = false
+				await get_tree().physics_frame
+				jugador.entrada_mover = Vector2(0, -1); jugador.tactil_saltar = true
+				for f8 in 45: await get_tree().physics_frame
+				jugador.tactil_saltar = false; jugador.entrada_mover = Vector2.ZERO
+				for f8 in 90: await get_tree().physics_frame
+				var pasó: = (jugador.global_position - cen).dot(nn) > 0.15
+				var qb: = PhysicsRayQueryParameters3D.create(cen + nn * 0.65 + Vector3(0, 0.6, 0), Vector3(cen.x + nn.x * 0.65, 0.3, cen.z + nn.z * 0.65), 1)
+				var pb8: = get_world_3d().direct_space_state.intersect_ray(qb)
+				var afuera: bool = pb8.is_empty() or pb8["position"].y < 1.0
+				if afuera and pasó: malos.append(["AL MAR", cen, nn, jugador.global_position])
+				elif afuera: mar8 += 1
+				elif pasó and jugador.vivo and jugador.global_position.y > 1.0: ok8 += 1
+				else: no8 += 1; malos.append(["no pasa", cen, nn, jugador.global_position])
+		print("[baranda] pasan=%d, afuera bloqueadas=%d, interiores que no pasan=%d" % [ok8, mar8, no8])
+		for x8 in malos: print("[baranda] ", x8)
+		get_tree().quit()
+		return
+	if params.has("vermalla"):
+		await get_tree().create_timer(1.0).timeout
+		var mf: MeshInstance3D = jugador.arma.brazos.fusil.find_child("Fusil", true, false)
+		for su in mf.mesh.get_surface_count():
+			var vs8: PackedVector3Array = mf.mesh.surface_get_arrays(su)[0]
+			var bx: = AABB(vs8[0], Vector3.ZERO)
+			for v8 in vs8: bx = bx.expand(v8)
+			print("[malla] %d n=%d pos=%s tam=%s mat=%s" % [su, vs8.size(), bx.position, bx.size, mf.mesh.surface_get_material(su).resource_name])
+			var alto: = { }
+			for v8 in vs8:
+				if v8.y > 0.1: alto["%.3f %.3f" % [Vector2(v8.x, v8.y - 0.168).length(), v8.z]] = int(alto.get("%.3f %.3f" % [Vector2(v8.x, v8.y - 0.168).length(), v8.z], 0)) + 1
+			print("   ", alto)
+		get_tree().quit()
+		return
+	if params.has("probarnuevo"):
+		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(3.0).timeout
+		var pn: Partida = partida
+		var bn: Array = []
+		for c in pn.p:
+			if pn.p[c]["nodo"] is Bot: bn.append(pn.p[c]["nodo"])
+		for b9 in bn: (b9 as Bot).set_physics_process(false); (b9 as Bot).global_position = Vector3(-60, 40, 0)
+		var an = jugador.arma
+		var poner: = func(t: String) -> void:
+			an.armas = [t, "pistola"]; an.tipo = t; an.municion[t] = [5, 20]; an.cargador = 5; an.reserva = 20; an.espera = 0.0; an._cambio = 0.0; an.recargando = 0.0; an._corte = 0.0; an._aplicar_modelo()
+		var blanco: = func(k: int, donde: Vector3, vida: float) -> Bot:
+			var b8: Bot = bn[k]
+			if not pn.p[b8.cid]["vivo"]: b8.reaparecer(Vector3.ZERO); pn.p[b8.cid]["vivo"] = true
+			pn.p[b8.cid]["vida"] = vida; pn.p[b8.cid]["blindaje"] = 0.0
+			b8.set_physics_process(false); b8.desproteger(); b8.global_position = donde
+			return b8
+		jugador.aparecer(Vector3(-42, 11.9, 9.9)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = -0.02
+		await get_tree().create_timer(0.5).timeout
+		# 1) sable: golpear en guardia y volver
+		for sb in ["sable_jedi", "sable_sith"]:
+			poner.call(sb)
+			var b7: Bot = blanco.call(0, Vector3(-40.2, 11.9, 9.9), 500.0)
+			an.set_meta("apuntar_tactil", true)
+			await get_tree().create_timer(0.5).timeout
+			var g0: bool = an.bloqueando
+			an.set_meta("disparo_tactil", true)
+			await get_tree().create_timer(0.1).timeout
+			an.set_meta("disparo_tactil", false)
+			var g1: bool = an.bloqueando
+			await get_tree().create_timer(0.9).timeout
+			print("[nuevo] %s guardia antes=%s durante=%s después=%s daño=%.0f" % [sb, g0, g1, an.bloqueando, 500.0 - float(pn.p[b7.cid]["vida"])])
+			an.set_meta("apuntar_tactil", false)
+		# 2) ballesta: directo al cuerpo y al piso cerca de otro
+		poner.call("ballesta")
+		var b1: Bot = blanco.call(0, Vector3(-27, 11.9, 9.9), 150.0)
+		var b2: Bot = blanco.call(1, Vector3(-27, 11.9, 8.3), 100.0)
+		an.set_meta("apuntar_tactil", true)
+		await get_tree().create_timer(0.5).timeout
+		an._disparar()
+		await get_tree().create_timer(0.6).timeout
+		print("[nuevo] ballesta clavada: vida=%.0f virotes=%d" % [pn.p[b1.cid]["vida"], get_node("Dano")._virotes.size()])
+		await get_tree().create_timer(1.0).timeout
+		print("[nuevo] ballesta explotó: directo vivo=%s vecino vivo=%s vida=%.0f" % [pn.p[b1.cid]["vivo"], pn.p[b2.cid]["vivo"], pn.p[b2.cid]["vida"]])
+		an.set_meta("apuntar_tactil", false)
+		# 3) ventajas: con y sin
+		for vs in [["ninguna", "ninguna", "ninguna"], ["maratonista", "manos", "sombra"], ["chaleco", "bolsa", "rebusque"], ["pies", "acero", "aire"], ["trepador", "pulso", "oido"]]:
+			Juego.ventajas = vs
+			Juego.clase = "asalto"
+			jugador.reaparecer_en(Vector3(-42, 11.9, 9.9)); jugador.aparecer(Vector3(-42, 11.9, 9.9))
+			await get_tree().create_timer(0.6).timeout
+			pn.p[jugador.cid]["vida"] = 100.0; pn.p[jugador.cid]["blindaje"] = 0.0; pn.p[jugador.cid]["proteccion"] = 0.0; jugador.desproteger()
+			var res0: int = an.reserva
+			var gr0: String = str(an.granadas)
+			an.cargador = 1; an.recargar()
+			var rec: float = an.recargando
+			an.recargando = 0.0
+			pn.ruido_disparo(jugador.cid, jugador.global_position)
+			var visto: bool = float(pn.p[jugador.cid].get("disparo", -100.0)) > 0.0
+			pn.p[jugador.cid]["vida"] = 40.0
+			var b6: Bot = blanco.call(0, Vector3(-27, 11.9, 9.9), 10.0)
+			pn.danar(b6.cid, 50.0, jugador.cid, b6.global_position, false)
+			await get_tree().create_timer(0.3).timeout
+			var cura: float = pn.p[jugador.cid]["vida"]
+			var res1: int = an.reserva
+			pn.p[jugador.cid]["vida"] = 1000.0
+			pn.explosion(jugador.global_position + Vector3(2.5, 1.0, 0), b6.cid, 6.0, 120.0)
+			print("[nuevo] %s reserva=%d granadas=%s recarga=%.2f visto=%s vida40→%.0f reserva tras baja=%d explosión saca=%.0f" % [vs, res0, gr0, rec, visto, cura, res1, 1000.0 - float(pn.p[jugador.cid]["vida"])])
+		get_tree().quit()
+		return
 	if params.has("probarletal"):
 		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(3.0).timeout
@@ -551,8 +670,8 @@ func _pose_de_prueba() -> void:
 				if not ps.p[bb2.cid]["vivo"]: bb2.reaparecer(Vector3.ZERO); ps.p[bb2.cid]["vivo"] = true
 				ps.p[bb2.cid]["vida"] = 150.0; ps.p[bb2.cid]["blindaje"] = 0.0
 				bb2.set_physics_process(false); bb2.desproteger()
-				bb2.global_position = Vector3(-42.0 + float(cs3[2]) + k * 1.3, 11.9, 9.0)
-			jugador.aparecer(Vector3(-42, 11.9, 9.0)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = -0.025 if cs3[0] != "cohete" else -0.03
+				bb2.global_position = Vector3(-42.0 + float(cs3[2]) + k * 1.3, 11.9, 9.9)
+			jugador.aparecer(Vector3(-42, 11.9, 9.9)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = -0.025 if cs3[0] != "cohete" else -0.03
 			var a3 = jugador.arma
 			a3.armas = [cs3[0], "pistola"]; a3.tipo = cs3[0]; a3.cargador = 1; a3.espera = 0.0; a3._cambio = 0.0; a3.recargando = 0.0; a3._aplicar_modelo()
 			a3.set_meta("apuntar_tactil", cs3[1] == "bala")
@@ -568,10 +687,10 @@ func _pose_de_prueba() -> void:
 	if params.has("verexplo"):
 		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(1.0).timeout
-		jugador.aparecer(Vector3(-20, 11.95, 9.0)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.02
+		jugador.aparecer(Vector3(-20, 11.95, 9.9)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.02
 		await get_tree().create_timer(1.0).timeout
 		for t in ["frag", "semtex", "cohete"]:
-			Granada.efecto(self, Vector3(-9, 12.1, 9.0), t)
+			Granada.efecto(self, Vector3(-9, 12.1, 9.9), t)
 			for m in 3:
 				await get_tree().create_timer([0.05, 0.16, 0.7][m]).timeout
 				await RenderingServer.frame_post_draw
@@ -582,7 +701,7 @@ func _pose_de_prueba() -> void:
 	if params.has("vermiras"):
 		while partida == null or not partida.p.has(jugador.cid): await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(1.0).timeout
-		jugador.aparecer(Vector3(-20, 11.95, 9.0)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.0
+		jugador.aparecer(Vector3(-20, 11.95, 9.9)); jugador.mirar_y = -PI * 0.5; jugador.mirar_x = 0.0
 		var am = jugador.arma
 		for t in (str(params["vermiras"]).split(",") if str(params["vermiras"]) != "1" else PackedStringArray(Armas.LISTA)):
 			if Armas.es_mano(t): continue
@@ -646,19 +765,19 @@ func _pose_de_prueba() -> void:
 		await get_tree().create_timer(2.0).timeout
 		var df: Node = get_node("Dano")
 		jugador.desproteger()
-		jugador.aparecer(Vector3(-51, 6.8, -5.0))
+		jugador.aparecer(Vector3(-56.1, 6.8, -5.5))
 		await get_tree().create_timer(0.5).timeout
 		var vida0: float = partida.p[jugador.cid]["vida"]
 		var tiros: = 0
 		while df.fuegos.is_empty() and tiros < 20:
-			df.explosion(Vector3(-51.5, 7.0, -5.5), 7.0, 0.0, true, -1)
+			df.explosion(Vector3(-56.6, 7.0, -6.0), 7.0, 0.0, true, -1)
 			tiros += 1
 		print("[fuego] explosiones hasta encender: %d, fuegos=%d en %s" % [tiros, df.fuegos.size(), df.fuegos[0]["p"] if df.fuegos.size() else null])
 		for k in 4:
 			await get_tree().create_timer(0.5).timeout
 			print("[fuego] t=%.1f vida=%.0f pos=%s fuego t=%.1f tick=%.2f" % [k * 0.5, partida.p[jugador.cid]["vida"], jugador.global_position.snapped(Vector3.ONE * 0.1), df.fuegos[0]["t"], df.fuegos[0]["tick"]])
 		print("[fuego] vida %.0f -> %.0f" % [vida0, partida.p[jugador.cid]["vida"]])
-		jugador.aparecer(Vector3(-45, 6.8, -5.0))
+		jugador.aparecer(Vector3(-49.5, 6.8, -5.5))
 		if params.has("ver"):
 			jugador.mirar_y = PI * 0.5
 			jugador.mirar_x = -0.15
@@ -684,7 +803,7 @@ func _pose_de_prueba() -> void:
 		while partida == null: await get_tree().create_timer(0.2).timeout
 		await get_tree().create_timer(2.0).timeout
 		var dp: Node = get_node("Dano")
-		for qp in [["cubierta ppal", Vector3(-30, 11.83, 8.6)], ["máquinas plataforma", Vector3(-51, 6.70, -5.0)], ["fondo bodega", Vector3(-15, 1.38, 0)], ["camarote", Vector3(-56.5, 14.63, -3.5)], ["puente", Vector3(-53.5, 25.83, -7.5)], ["bodega 1 cerrada", Vector3(5, 1.45, 0)]]:
+		for qp in [["cubierta ppal", Vector3(-30, 11.83, 9.46)], ["máquinas plataforma", Vector3(-51, 6.70, -5.0)], ["fondo bodega", Vector3(-15, 1.38, 0)], ["camarote", Vector3(-56.5, 14.93, -3.5)], ["puente", Vector3(-53.5, 27.33, -7.5)], ["bodega 1 cerrada", Vector3(5, 1.45, 0)]]:
 			jugador.aparecer(qp[1] + Vector3(0, 0.1, 0))
 			await get_tree().create_timer(1.6).timeout
 			print("[pasos] %s: piso=%s eco=%.2f sala=%.2f luz=%.2f comp=%d pos=%s" % [qp[0], dp.paso(jugador.global_position, -40.0, 1.0), dp._eco_meta, dp._eco.room_size if dp._eco else -1.0, dp._luz.light_energy if dp._luz else -1.0, dp.comp_en(jugador.global_position), jugador.global_position.snapped(Vector3.ONE * 0.1)])
@@ -716,7 +835,7 @@ func _pose_de_prueba() -> void:
 			await get_tree().create_timer(0.25).timeout
 		await get_tree().create_timer(3.0).timeout
 		bm.set_physics_process(false)
-		bm.global_position = Vector3(-30, 11.9, 8.6)
+		bm.global_position = Vector3(-30, 11.9, 9.46)
 		jugador.aparecer(Vector3(-44, 11.9, 8.2))
 		jugador.desproteger()
 		await get_tree().create_timer(0.3).timeout
@@ -774,7 +893,7 @@ func _pose_de_prueba() -> void:
 			await get_tree().create_timer(0.25).timeout
 		await get_tree().create_timer(1.0).timeout
 		ba.set_physics_process(false)
-		ba.global_position = Vector3(-30, 11.9, 8.6)
+		ba.global_position = Vector3(-30, 11.9, 9.46)
 		jugador.aparecer(Vector3(-42, 11.9, 8.2))
 		await get_tree().create_timer(0.3).timeout
 		jugador.mirar_x = 0.0

@@ -121,11 +121,15 @@ func reaparecer_en(pos: Vector3) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	vivo = true
+	_pasa = { }
 	set_meta("dios", true); set_meta("prot", true)
 	get_tree().create_timer(2.5).timeout.connect(func(): desproteger())
 	arma.visible = true
 	clase = Juego.clase
+	Juego.fijar_ventajas()
 	arma.equipar(clase)
+	var dn_v: Node = get_tree().current_scene.get_node_or_null("Dano")
+	if dn_v: dn_v.anunciar_ventajas()
 	adrenalina = 0.0 ; carrera = 0.0 ; habilidad_espera = 0.0
 	_aturdido = 0.0 ; _empuje = Vector3.ZERO ; _rayos_t = 0.0
 	marcados.clear()
@@ -202,7 +206,68 @@ func _destrabar(dt: float) -> void:
 		global_position = q + Vector3(0, 0.1, 0)
 		velocity = Vector3.ZERO
 		destrabes += 1
+# Saltar por encima de una baranda: la del borde de afuera (del otro lado no hay cubierta) no se puede.
+var _pasa: = { }
+func _pasar_baranda(dir: Vector3) -> bool:
+	var h: = Vector3(dir.x, 0, dir.z)
+	if h.length() < 0.2: h = - global_basis.z
+	h = h.normalized()
+	var esp: = get_world_3d().direct_space_state
+	var pies: = global_position
+	var r: = { }
+	for y in [0.35, 0.65, 0.92]:
+		var q: = PhysicsRayQueryParameters3D.create(pies + Vector3(0, y, 0), pies + Vector3(0, y, 0) + h * 1.0, 8)
+		r = esp.intersect_ray(q)
+		if not r.is_empty(): break
+	if r.is_empty(): return false
+	var n: Vector3 = - Vector3(r["normal"].x, 0, r["normal"].z)
+	if n.length() < 0.5: return false
+	n = n.normalized()
+	if n.dot(h) < 0.35: return false
+	var pb: Vector3 = r["position"]
+	var q2: = PhysicsRayQueryParameters3D.create(Vector3(pb.x, pies.y + 2.1, pb.z) + n * 0.06, Vector3(pb.x, pies.y + 0.1, pb.z) + n * 0.06, 8)
+	var t: = esp.intersect_ray(q2)
+	if t.is_empty(): return false
+	var alto: float = t["position"].y - pies.y
+	if alto > 1.45: return false
+	var b: = Vector3(pb.x, 0, pb.z) + n * 0.62
+	var paso_y: float = t["position"].y + 0.12
+	# nada sólido (ni otra baranda) justo por encima
+	var q3: = PhysicsRayQueryParameters3D.create(Vector3(pies.x, paso_y + 0.35, pies.z), Vector3(b.x, paso_y + 0.35, b.z), 9)
+	if not esp.intersect_ray(q3).is_empty(): return false
+	# del otro lado tiene que haber cubierta, no agua
+	var q4: = PhysicsRayQueryParameters3D.create(Vector3(b.x, paso_y + 0.3, b.z), Vector3(b.x, 0.3, b.z), 1)
+	var piso: = esp.intersect_ray(q4)
+	if piso.is_empty() or piso["position"].y < 1.0 or piso["normal"].y < 0.6: return false
+	b.y = maxf(piso["position"].y + 0.04, pies.y - 0.25)
+	var ps: = PhysicsShapeQueryParameters3D.new()
+	ps.shape = forma.shape
+	ps.transform = Transform3D(Basis(), b + forma.position + Vector3(0, 0.06, 0))
+	ps.collision_mask = 9
+	ps.margin = -0.03
+	ps.exclude = [get_rid()]
+	if not esp.intersect_shape(ps, 1).is_empty(): return false
+	_pasa = { "a": pies, "b": b, "y": maxf(paso_y - 0.55, maxf(pies.y, b.y) + 0.15), "t": 0.0, "n": n }
+	velocity = Vector3.ZERO
+	tactil_saltar = false
+	_pisada(pies, -6.0, 0.8)
+	return true
 func _physics_process(dt: float) -> void:
+	if not _pasa.is_empty():
+		_pasa["t"] += dt / 0.36
+		var u: = clampf(float(_pasa["t"]), 0.0, 1.0)
+		var p1: Vector3 = (_pasa["a"] as Vector3).lerp(_pasa["b"], smoothstep(0.0, 1.0, u))
+		var base_y: = lerpf(_pasa["a"].y, _pasa["b"].y, u)
+		p1.y = base_y + (float(_pasa["y"]) - (float(_pasa["a"].y) + float(_pasa["b"].y)) * 0.5) * sin(u * PI)
+		global_position = p1
+		rotation.y = mirar_y
+		cabeza.rotation.x = mirar_x
+		velocity = Vector3.ZERO
+		_salto_antes = true
+		if u >= 1.0 or not vivo:
+			velocity = (_pasa["n"] as Vector3) * 3.0
+			_pasa = { }
+		return
 	_destrabar(dt)
 	# red de seguridad: nadie se cae del mapa
 	if global_position.y < 0.4:
@@ -260,10 +325,11 @@ func _physics_process(dt: float) -> void:
 	var corre: = (Input.is_physical_key_pressed(KEY_SHIFT) and not Input.is_physical_key_pressed(KEY_CTRL) or tactil_correr) and mv.y < -0.5
 	quiere_agachar = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_C) or tactil_agachar
 	_agachar(quiere_agachar, dt)
-	var vel: = VEL_AGACHADO if agachado else(VEL_CORRER if corre and not arma.apuntando else VEL_CAMINAR)
+	var vel: = VEL_AGACHADO * (1.5 if Juego.tiene("pies") else 1.0) if agachado else(VEL_CORRER if corre and not arma.apuntando else VEL_CAMINAR)
 	if arma.apuntando:
-		vel *= 0.5 if arma.telescopica else 0.75
+		vel *= 0.5 if arma.dw().get("telescopica", false) else 0.75
 	vel *= float(Clases.dato(clase)["vel"]) * ( 1.15 if adrenalina > 0.0 else 1.0) * ( 1.45 if carrera > 0.0 else 1.0)
+	if Juego.tiene("maratonista"): vel *= 1.09
 	if _aturdido > 0.0: vel *= 0.45
 	var nadando: = not is_nan(agua) and global_position.y + 0.9 < agua
 	if nadando: vel *= 0.55
@@ -310,9 +376,10 @@ func _physics_process(dt: float) -> void:
 		var meta_y: = -2.0 if quiere_agachar else clampf((agua - 1.42 - global_position.y) * 1.8, -1.4, 1.4)
 		velocity.y = lerpf(velocity.y, meta_y, minf(1.0, dt * 3.0))
 		if salta and not _salto_antes: velocity.y = 3.4
+	elif salta and not _salto_antes and _aturdido <= 0.0 and _pasar_baranda(dir): return
 	elif not is_on_floor():
 		velocity.y -= GRAVEDAD * dt
-		if salta and not _salto_antes and Clases.dato(clase)["pared"] and is_on_wall() and _salto_pared <= 0.0:
+		if salta and not _salto_antes and (Clases.dato(clase)["pared"] or Juego.tiene("trepador")) and is_on_wall() and _salto_pared <= 0.0:
 			var n: = get_wall_normal()
 			velocity = n * 6.5 + Vector3.UP * SALTO * 1.05 + Vector3(velocity.x, 0, velocity.z) * 0.4
 			_salto_pared = 0.35
@@ -359,6 +426,7 @@ func _agachar(quiere: bool, dt: float) -> void:
 
 
 func _pisada(p: Vector3, vol: float, tono: float) -> void:
+	if Juego.tiene("pies"): vol -= 16.0
 	var dn: Node = get_tree().current_scene.get_node_or_null("Dano")
 	if dn: dn.paso(p, vol, tono)
 	else: Sonido.reproducir("paso", p, vol, tono)

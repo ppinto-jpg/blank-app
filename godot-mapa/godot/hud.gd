@@ -145,9 +145,9 @@ func _ready() -> void:
 	tabla.add_child(tabla_txt)
 	tabla.visible = false
 	add_child(tabla)
-	muerte = _etiqueta("", 30, Color(1, 0.6, 0.55))
+	muerte = _etiqueta("", 22, Color(1, 0.6, 0.55))
 	muerte.set_anchors_preset(Control.PRESET_CENTER)
-	muerte.position = Vector2(-300, 40)
+	muerte.position = Vector2(-300, 256)
 	muerte.custom_minimum_size = Vector2(600, 0)
 	muerte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(muerte)
@@ -250,10 +250,10 @@ func _borde() -> void:
 	add_child(borde_rojo)
 # ---------- minimapa: plano de la cubierta en la que estás, centrado en vos y girado hacia donde mirás ----------
 # Un toque (o la M) lo agranda y muestra la cubierta entera.
-const NIVELES: = [[1.33, "Doble fondo"], [6.7, "Plataforma SM"], [11.83, "Cub. principal"], [14.63, "Cubierta A"], [17.43, "Cubierta B"], [20.23, "Cubierta C"], [23.03, "Cub. de botes"], [25.83, "Puente"], [28.83, "Techo"]]
+const NIVELES: = [[1.33, "Doble fondo"], [6.7, "Plataforma SM"], [11.83, "Cub. principal"], [14.93, "Cubierta A"], [18.03, "Cubierta B"], [21.13, "Cubierta C"], [24.23, "Cub. de botes"], [27.33, "Puente"], [30.43, "Techo"]]
 const PXM: = 8.0               # píxeles por metro del plano dibujado
-const LARGO_M: = 148.0
-const ANCHO_M: = 28.0
+const LARGO_M: = 164.0
+const ANCHO_M: = 31.0
 var _planos: = { }
 var _dcol: Dictionary = { }
 var mapa_grande: = false
@@ -315,19 +315,27 @@ func _ubicar_minimapa() -> void:
 	minimapa.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	minimapa.clip_contents = true
 	if mapa_grande:
-		var w: = minf(s.x * 0.92, (s.y * 0.7) * LARGO_M / 34.0)
-		minimapa.size = Vector2(w, w * 34.0 / LARGO_M)
+		var w: = minf(s.x * 0.92, (s.y * 0.7) * LARGO_M / 37.0)
+		minimapa.size = Vector2(w, w * 37.0 / LARGO_M)
 		minimapa.position = Vector2((s.x - w) * 0.5, s.y * 0.16)
 	elif tactil:
-		minimapa.size = Vector2(s.y * 0.44, s.y * 0.3)
+		minimapa.size = Vector2(s.y * 0.56, s.y * 0.39)
 		minimapa.position = Vector2(10, 8)
 	else:
-		minimapa.size = Vector2(s.y * 0.42, s.y * 0.3)
+		minimapa.size = Vector2(s.y * 0.54, s.y * 0.38)
 		minimapa.position = s - minimapa.size - Vector2(14, 14)
+func _ubicar_ventajas() -> void:
+	if vent_hud == null: return
+	var tactil: = DisplayServer.is_touchscreen_available()
+	var lado: = maxf(22.0, minimapa.size.y * 0.17) if not mapa_grande else 26.0
+	vent_hud.lado = lado
+	vent_hud.position = minimapa.position + (Vector2(0, minimapa.size.y + 5) if tactil else Vector2(minimapa.size.x - lado * 3.4, - lado - 6))
+	vent_hud.queue_redraw()
 func alternar_mapa() -> void:
 	mapa_grande = not mapa_grande
 func _dibujar_minimapa() -> void:
 	_ubicar_minimapa()
+	_ubicar_ventajas()
 	var tam: = minimapa.size
 	var cen: = tam * 0.5
 	minimapa.draw_rect(Rect2(Vector2.ZERO, tam), Color(0.02, 0.05, 0.09, 0.82 if mapa_grande else 0.66))
@@ -338,7 +346,7 @@ func _dibujar_minimapa() -> void:
 	var n: = _nivel_de(j.global_position.y)
 	var fr: = - j.global_basis.z
 	var rumbo: = atan2(fr.x, - fr.z)
-	var esc: float = tam.x / LARGO_M if mapa_grande else tam.x / 34.0
+	var esc: float = tam.x / LARGO_M if mapa_grande else tam.x / 42.0
 	var t: = Transform2D(0.0, cen) if mapa_grande else Transform2D(- rumbo, cen)
 	var foco: = Vector2.ZERO if mapa_grande else Vector2(j.global_position.x, j.global_position.z)
 	var a_mapa: = func(p: Vector3) -> Vector2: return t * ((Vector2(p.x, p.z) - foco) * esc)
@@ -362,7 +370,8 @@ func _dibujar_minimapa() -> void:
 		if c == j.cid or not v["vivo"]: continue
 		var aliado: bool = yo["equipo"] != "" and v["equipo"] == yo["equipo"]
 		var hace: float = ahora - v.get("disparo", -10.0)
-		if not aliado and hace > 1.2 and not j.marcados.has(c): continue
+		var oido: bool = Juego.tiene("oido") and (pt.pecho_de(c) as Vector3).distance_to(j.global_position) < 18.0 and not ("sombra" in v.get("ventajas", []))
+		if not aliado and hace > 1.2 and not j.marcados.has(c) and not oido: continue
 		var pp: Vector3 = pt.pecho_de(c)
 		var pm: Vector2 = a_mapa.call(pp)
 		var col: Color = pt.color_de(c) if aliado else Color(1, 0.25, 0.2)
@@ -487,8 +496,10 @@ func _process(dt: float) -> void:
 		_clases_abierto = false
 		if not DisplayServer.is_touchscreen_available(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	clases_panel.visible = ver_clases
+	minimapa.visible = not ver_clases or not DisplayServer.is_touchscreen_available()
+	vent_hud.visible = minimapa.visible and not mapa_grande
 	if clases_panel.visible:
-		if muerte.text != "": muerte.text += "\nElegí clase (rige al reaparecer)"
+		if muerte.text != "": muerte.text += " · elegí clase y ventajas"
 		for k in clases_btns: ( clases_btns[k] as Button).button_pressed = k == Juego.clase
 		clases_desc.text = Clases.dato(Juego.clase)["desc"]
 	_paso_flash(get_process_delta_time())
@@ -521,10 +532,12 @@ func _texto_tabla(pt: Partida) -> String:
 		s += "[color=#%s]%-18s[/color] %6d %6d %7d\n" % [ col.to_html(false), nom.substr(0, 18), v["bajas"], v["muertes"], v["puntos"]]
 	return s
 var _clases_abierto: = false
+var vent_hud: Control
+const VentajasUI: = preload("res://scripts/ventajas_ui.gd")
 func _armar_clases() -> void:
 	clases_panel = _panel()
 	clases_panel.set_anchors_preset(Control.PRESET_CENTER)
-	clases_panel.position = Vector2(-430, -230)
+	clases_panel.position = Vector2(-430 + (150 if DisplayServer.is_touchscreen_available() else 0), -286)
 	clases_panel.custom_minimum_size = Vector2(860, 0)
 	var vb: = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -550,7 +563,13 @@ func _armar_clases() -> void:
 	clases_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	clases_desc.custom_minimum_size = Vector2(840, 44)
 	vb.add_child(clases_desc)
+	var vv: = VentajasUI.new()
+	vv.columnas = 4
+	vv.compacto = true
+	vb.add_child(vv)
 	clases_panel.add_child(vb)
+	vent_hud = VentajasUI.Fila.new()
+	add_child(vent_hud)
 	clases_panel.visible = false
 	add_child(clases_panel)
 func _unhandled_key_input(e: InputEvent) -> void:

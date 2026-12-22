@@ -111,6 +111,8 @@ func _ready() -> void:
 			var info: Dictionary = datos.get("rompibles", [])[k] if k < datos.get("rompibles", []).size() else { "tipo": "madera", "vida": 60 }
 			rompibles[k] = { "nodo": mi, "resto": float(info.get("vida", 60)), "vida": float(info.get("vida", 60)), "tipo": info.get("tipo", "madera"), "roto": false }
 	_crear_puertas()
+	Juego.fijar_ventajas()
+	anunciar_ventajas.call_deferred()
 	var pt: Node = principal.get("partida")
 	if pt and pt.has_signal("baja"): pt.baja.connect(_al_baja)
 	# quien entra a una partida empezada le pide al anfitrión cómo está el buque
@@ -472,7 +474,7 @@ func paso(p: Vector3, vol: float, tono: float) -> String:
 
 func _escalera(p: Vector3) -> bool:
 	# entre cubiertas (ni piso de cubierta ni de puente): escaleras y rampas de chapa
-	for y in [1.33, 6.70, 11.83, 14.63, 17.43, 20.23, 23.03, 25.83, 14.73]:
+	for y in [1.33, 6.70, 11.83, 14.93, 18.03, 21.13, 24.23, 27.33, 14.73]:
 		if absf(p.y - y) < 0.12: return false
 	return true
 
@@ -698,6 +700,64 @@ func golpe_bot(hit: Dictionary, dano: float) -> void:
 	elif f.has_meta("r"): _golpe_rompible(int(f.get_meta("r")), dano, true)
 	elif f.has_meta("puerta"): golpe_puerta(int(f.get_meta("puerta")), dano, true)
 	else: _gastar_pared(f, hit.position, hit.normal, dano)
+
+# ---------- virote explosivo de la ballesta ----------
+var _virotes: Array = []
+func clavar_virote(pos: Vector3, tr: Transform3D, dir: Vector3, n: Vector3, c: int, atacante: int, aut: bool) -> void:
+	var v: = MeshInstance3D.new()
+	var cm: = CylinderMesh.new(); cm.top_radius = 0.007; cm.bottom_radius = 0.007; cm.height = 0.5
+	v.mesh = cm
+	var mm: = StandardMaterial3D.new(); mm.albedo_color = Color(0.5, 0.35, 0.2)
+	v.material_override = mm
+	add_child(v)
+	v.global_transform = tr
+	v.global_position = pos - dir * 0.18
+	v.rotate_object_local(Vector3.RIGHT, - PI / 2)
+	var luz: = OmniLight3D.new(); luz.light_color = Color(1, 0.15, 0.05); luz.omni_range = 2.5; luz.light_energy = 0.0
+	v.add_child(luz)
+	var pt: Partida = principal.get("partida")
+	var rel: = Vector3.ZERO
+	if c != -1 and pt and pt.p.has(c): rel = v.global_position - (pt.p[c]["nodo"] as Node3D).global_position
+	_virotes.append({ "n": v, "luz": luz, "t": 0.9, "bip": 0.0, "c": c, "rel": rel, "nor": n, "at": atacante, "aut": aut })
+
+func _virotes_tick(dt: float) -> void:
+	var pt: Partida = principal.get("partida")
+	for i in range(_virotes.size() - 1, -1, -1):
+		var q: Dictionary = _virotes[i]
+		var v: Node3D = q["n"]
+		q["t"] -= dt; q["bip"] -= dt
+		if int(q["c"]) != -1 and pt and pt.p.has(q["c"]) and is_instance_valid(pt.p[q["c"]]["nodo"]) and pt.p[q["c"]]["vivo"]:
+			v.global_position = (pt.p[q["c"]]["nodo"] as Node3D).global_position + (q["rel"] as Vector3)
+		if q["bip"] <= 0.0:
+			q["bip"] = maxf(0.09, float(q["t"]) * 0.3)
+			Sonido.reproducir("bip", v.global_position, -6.0, 1.5)
+		(q["luz"] as OmniLight3D).light_energy = 3.0 if fmod(float(q["bip"]), 0.16) > 0.08 else 0.3
+		if q["t"] > 0.0: continue
+		var p: Vector3 = v.global_position + (q["nor"] as Vector3) * 0.25
+		_virotes.remove_at(i)
+		v.queue_free()
+		Granada.efecto(get_tree().current_scene, p, "virote")
+		explosion(p, 4.5, 150.0, q["aut"], q["at"], 2.0)
+		if q["aut"] and pt: pt.explosion(p, q["at"], 4.5, 170.0)
+
+# ---------- ventajas: el anfitrión tiene que saber cuáles lleva cada uno ----------
+func anunciar_ventajas() -> void:
+	var pt: Partida = principal.get("partida")
+	if pt and pt.p.has(pt.jugador.cid):
+		pt.p[pt.jugador.cid]["ventajas"] = Juego.ventajas.duplicate()
+		_difundir({ "e": "vent", "n": pt.p[pt.jugador.cid]["nombre"], "v": Juego.ventajas })
+
+func pedir_cura(cuanto: float) -> void:
+	var pt: Partida = principal.get("partida")
+	if pt == null or not pt.p.has(pt.jugador.cid): return
+	if _autoridad(): _curar(pt.p[pt.jugador.cid]["nombre"], cuanto)
+	else: _difundir({ "e": "cura", "n": pt.p[pt.jugador.cid]["nombre"], "x": cuanto })
+
+func _curar(nombre_j: String, cuanto: float) -> void:
+	var pt: Partida = principal.get("partida")
+	if pt == null or not _autoridad(): return
+	for c in pt.p:
+		if pt.p[c]["nombre"] == nombre_j and pt.p[c]["vivo"]: pt.p[c]["vida"] = minf(float(pt.p[c]["vida"]) + minf(cuanto, 35.0), float(pt.p[c].get("vida_max", 100.0)))
 
 # ---------- boquetes: la pared se abre de verdad (se ve, pasan las balas y, si es grande, se pasa caminando) ----------
 const MAX_BOQUETES: = 40
@@ -1159,6 +1219,7 @@ func _process(dt: float) -> void:
 	_actualizar_eco(dt)
 	_fuegos(dt)
 	_mover_puertas(dt)
+	_virotes_tick(dt)
 	_armas_suelo(dt)
 	if _autoridad():
 		for c in comp:
@@ -1510,6 +1571,12 @@ func _evento(e: Dictionary) -> void:
 			if vidrios.has(int(e["i"])) and not vidrios[int(e["i"])]["roto"]:
 				vidrios[int(e["i"])]["golpes"] = 1
 				calca("grieta", e["p"], e["n"], 0.9)
+		"vent":
+			var ptv: Partida = principal.get("partida")
+			if ptv:
+				for c in ptv.p:
+					if ptv.p[c]["nombre"] == str(e["n"]) and c != ptv.jugador.cid: ptv.p[c]["ventajas"] = e["v"]
+		"cura": _curar(str(e["n"]), float(e["x"]))
 		"bq": abrir_boquete(e["c"], e["s"], e["x"], false)
 		"vr": romper_vidrio(int(e["i"]), false)
 		"rr": romper_rompible(int(e["i"]), false)
@@ -1663,6 +1730,8 @@ func _sangre_trozos(dt: float) -> void:
 	for i in range(_chorros_sangre.size() - 1, -1, -1):
 		var c: Dictionary = _chorros_sangre[i]
 		c["t"] -= dt
+		if not is_instance_valid(c["sk"]):
+			_chorros_sangre.remove_at(i); continue
 		var sk: Skeleton3D = c["sk"]
 		if c["t"] <= 0.0 or not is_instance_valid(sk) or int(c["b"]) < 0:
 			_chorros_sangre.remove_at(i); continue
@@ -1672,8 +1741,10 @@ func _sangre_trozos(dt: float) -> void:
 	for i in range(_trozos.size() - 1, -1, -1):
 		var q: Dictionary = _trozos[i]
 		q["t"] -= dt
+		if not is_instance_valid(q["n"]):
+			_trozos.remove_at(i); continue
 		var rb: RigidBody3D = q["n"]
-		if not is_instance_valid(rb) or q["t"] <= 0.0:
+		if q["t"] <= 0.0:
 			if is_instance_valid(rb): rb.queue_free()
 			_trozos.remove_at(i); continue
 		q["g"] -= dt

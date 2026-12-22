@@ -153,15 +153,19 @@ static var AGARRE: = {
 	# a dos manos: la derecha empuña y la izquierda la abraza por delante y por abajo, con el pulgar del lado izquierdo
 	"pistola": { "der": Vector3(0.03, -0.07, 0.1), "izq": Vector3(-0.05, -0.115, 0.052),
 		"R": [ Vector3(-0.2, 0.25, -0.95), Vector3(-1.0, 0.0, 0.1)], "L": [ Vector3(0.35, 0.25, -0.9), Vector3(0.7, 0.7, 0.3)] },
+	# una en cada mano
+	"uzis": { "der": Vector3(0.03, -0.07, 0.1), "izq": Vector3(-0.31, -0.07, 0.1),
+		"R": [ Vector3(-0.2, 0.25, -0.95), Vector3(-1.0, 0.0, 0.1)], "L": [ Vector3(0.2, 0.25, -0.95), Vector3(1.0, 0.0, 0.1)] },
 	"sable": { "der": Vector3(0.02, 0.035, 0.085), "izq": Vector3(-0.02, 0.035, -0.035),
 		"R": [ Vector3(-0.28, -0.93, -0.24), Vector3(-1.0, 0.1, 0.0)], "L": [ Vector3(0.28, -0.93, -0.24), Vector3(1.0, 0.1, 0.0)] },
 }
 func usar(tipo: String) -> void:
 	if tipo == arma_actual or(pistola == null and tipo == "pistola"): return
 	arma_actual = tipo
-	var nueva: Node3D = pistola if tipo == "pistola" else fusil
-	fusil.visible = tipo != "pistola"
-	if pistola: pistola.visible = tipo == "pistola"
+	var corta: bool = pistola != null and tipo in ["pistola", "uzis"]
+	var nueva: Node3D = pistola if corta else fusil
+	fusil.visible = not corta
+	if pistola: pistola.visible = corta
 	for par in[[obj_der, "der"], [ obj_izq, "izq"]]:
 		var o: Node3D = par[0]
 		o.get_parent().remove_child(o)
@@ -189,15 +193,17 @@ func _padre_de(v: String) -> Node3D:
 	return fusil
 func variante(v: String) -> void:
 	variante_actual = v
-	if not primera_persona: usar("sable" if Armas.d(v)["agarre"] == "sable" else "fusil")
+	if not primera_persona: usar("sable" if Armas.d(v)["agarre"] == "sable" else ("uzis" if v == "uzis" else "fusil"))
 	var padre: = _padre_de(v)
+	for k in _partes.keys():
+		if not is_instance_valid(_partes[k]): _partes.erase(k); _boca_extra.erase(k)
 	if not _partes.has(v):
 		var r: = Node3D.new()
 		padre.add_child(r)
 		_construir(v, r)
 		_partes[v] = r
 	for k in _partes: ( _partes[k] as Node3D).visible = k == v
-	var ocultar_base: bool = Armas.es_mano(v) or Armas.d(v)["agarre"] == "sable" or v in["cohete", "ballesta", "bayoneta"]
+	var ocultar_base: bool = Armas.es_mano(v) or Armas.d(v)["agarre"] == "sable" or v in["cohete", "ballesta", "bayoneta", "uzis"]
 	for base in[fusil, pistola]:
 		if base == null: continue
 		for m in base.get_children():
@@ -207,7 +213,9 @@ func variante(v: String) -> void:
 	var en: Node3D = _partes[v].get_node_or_null("Escudo")
 	if en: escudo_nodo = en
 	hoja = _partes[v].get_node_or_null("Hoja")
+var uzi_izq: = false
 func boca() -> Node3D:
+	if uzi_izq and variante_actual == "uzis": return _partes["uzis"].get_node("BocaIzq")
 	if _boca_extra.has(variante_actual): return _boca_extra[variante_actual]
 	var padre: = _padre_de(variante_actual)
 	return padre.find_child("Boca", true, false)
@@ -318,6 +326,7 @@ func _construir(v: String, r: Node3D) -> void:
 			var cuerda: = _mat(Color(0.85, 0.85, 0.8), 0, 0.8)
 			_caja(r, Vector3(0.56, 0.006, 0.006), cuerda, Vector3(0, 0.055, -0.28))
 			_tubo(r, 0.006, 0.45, _mat(Color(0.5, 0.35, 0.2), 0, 0.6), Vector3(0, 0.08, -0.4), -1.0, Vector3(PI / 2, 0, 0), "Virote")
+			_tubo(r, 0.004, 0.09, _mat(Color(0.95, 0.12, 0.08), 0, 0.4, 2.0), Vector3(0, 0.08, -0.66), 0.018)
 			_caja(r, Vector3(0.05, 0.08, 0.16), madera, Vector3(0, -0.03, 0.18))
 			for s in [-1.0, 1.0]: _caja(r, Vector3(0.004, 0.03, 0.006), negro, Vector3(0.012 * s, 0.115, -0.1))
 			_caja(r, Vector3(0.026, 0.03, 0.006), negro, Vector3(0, 0.09, -0.1))
@@ -346,9 +355,18 @@ func _construir(v: String, r: Node3D) -> void:
 			_caja(r, Vector3(0.004, 0.018, 0.012), laton, Vector3(0, 0.091, -0.29))
 			_boca_en(v, r, Vector3(0, 0.05, -0.35))
 		"uzis":
-			_caja(r, Vector3(0.03, 0.06, 0.2), negro, Vector3(0, 0.05, -0.08))
-			_caja(r, Vector3(0.02, 0.16, 0.03), negro, Vector3(0, -0.08, 0.06))
-			_caja(r, Vector3(0.004, 0.026, 0.008), laton, Vector3(0, 0.095, -0.17))
+			for x in [0.0, -0.28]:
+				_caja(r, Vector3(0.042, 0.062, 0.27), negro, Vector3(x, 0.05, -0.05))
+				_caja(r, Vector3(0.034, 0.012, 0.2), acero, Vector3(x, 0.086, -0.05))
+				_tubo(r, 0.012, 0.07, acero, Vector3(x, 0.052, -0.215))
+				_caja(r, Vector3(0.034, 0.12, 0.046), negro, Vector3(x, -0.035, 0.06), Vector3(0.12, 0, 0))
+				_caja(r, Vector3(0.022, 0.13, 0.03), acero, Vector3(x, -0.135, 0.073), Vector3(0.12, 0, 0))
+				_caja(r, Vector3(0.012, 0.012, 0.07), negro, Vector3(x, -0.004, 0.0))
+				_caja(r, Vector3(0.012, 0.045, 0.01), negro, Vector3(x, 0.018, -0.035))
+				_caja(r, Vector3(0.004, 0.018, 0.008), laton, Vector3(x, 0.099, -0.16))
+				for s in [-1.0, 1.0]: _caja(r, Vector3(0.006, 0.018, 0.008), negro, Vector3(x + 0.011 * s, 0.099, 0.06))
+			_boca_en(v, r, Vector3(0, 0.052, -0.25))
+			var b2: = Node3D.new(); b2.name = "BocaIzq"; b2.position = Vector3(-0.28, 0.052, -0.25); r.add_child(b2)
 		"cuchillo":
 			_caja(r, Vector3(0.025, 0.11, 0.03), negro, mano + Vector3(0, 0.0, 0))
 			_caja(r, Vector3(0.006, 0.03, 0.2), acero, mano + Vector3(0, 0.03, -0.12), Vector3.ZERO, "Hoja_cuchillo")
@@ -402,7 +420,7 @@ func _construir(v: String, r: Node3D) -> void:
 			_pieza(e, um, laton, Vector3(0, 0, 0.02))
 			_caja(e, Vector3(0.02, 0.9, 0.02), laton, Vector3(0.0, 0, 0.0))
 func arma_nodo() -> Node3D:
-	return pistola if arma_actual == "pistola" else fusil
+	return pistola if pistola != null and arma_actual in ["pistola", "uzis"] else fusil
 func _ik() -> void:
 	ik = TwoBoneIK3D.new()
 	esqueleto.add_child(ik)
