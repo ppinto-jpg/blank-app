@@ -33,6 +33,13 @@ body {
 	top: 0;
 }
 
+#canvas, #canvas:fullscreen {
+	object-fit: fill !important;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
 #canvas:focus {
 	outline: none;
 }
@@ -123,13 +130,32 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-// En el celular la barra del navegador cambia el alto visible sin avisar: se reenvía como cambio de tamaño
+// En el celular, al girar o cuando aparece la barra del navegador, la página puede quedar corrida o con un
+// alto viejo: se ve el juego en un lugar y el dedo cae en otro. Acá el lienzo queda siempre igual a lo que se ve.
 (function () {
-	const avisar = () => window.dispatchEvent(new Event('resize'));
-	if (window.visualViewport) window.visualViewport.addEventListener('resize', avisar);
-	window.addEventListener('orientationchange', () => setTimeout(avisar, 300));
+	const vv = window.visualViewport;
+	const lienzo = document.getElementById('canvas');
+	if (vv) {
+		// Godot mide con innerWidth/innerHeight: se le da el tamaño realmente visible
+		for (const [prop, lado] of [['innerWidth', 'width'], ['innerHeight', 'height']]) {
+			Object.defineProperty(window, prop, { configurable: true, get: () => Math.round(vv[lado] * (vv.scale || 1)) });
+		}
+	}
+	const acomodar = () => {
+		if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+		const x = (vv && vv.scale === 1) ? vv.offsetLeft : 0, y = (vv && vv.scale === 1) ? vv.offsetTop : 0;
+		if (lienzo.style.left !== x + 'px') lienzo.style.left = x + 'px';
+		if (lienzo.style.top !== y + 'px') lienzo.style.top = y + 'px';
+	};
+	const avisar = () => { acomodar(); window.dispatchEvent(new Event('resize')); };
+	if (vv) { vv.addEventListener('resize', avisar); vv.addEventListener('scroll', acomodar); }
+	window.addEventListener('scroll', acomodar);
+	window.addEventListener('orientationchange', () => { for (const t of [0, 100, 300, 600, 1000, 2000]) setTimeout(avisar, t); });
+	setInterval(acomodar, 1000);
+	document.addEventListener('gesturestart', (e) => e.preventDefault());
+	document.addEventListener('dblclick', (e) => e.preventDefault());
 })();
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14009016,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14008888,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

@@ -326,7 +326,6 @@ func _icono(k: String, p: Vector2, r: float, jj: Jugador) -> void:
 		"apuntar":
 			var esp: String = jj.arma.dw()["especial"] if jj else ""
 			if esp in ["sable", "guantes", "escudo"]: _texto(p, "BLOQ", int(r * 0.4)); return
-			if esp == "bayoneta": _texto(p, "ESTOC", int(r * 0.36)); return
 			base.draw_arc(p, u * 1.1, 0, TAU, 32, BLANCO, 2.5)
 			for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				base.draw_line(p + d * u * 0.35, p + d * u * 1.45, BLANCO, 2.0)

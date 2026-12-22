@@ -499,7 +499,7 @@ func _process(dt: float) -> void:
 	minimapa.visible = not ver_clases or not DisplayServer.is_touchscreen_available()
 	vent_hud.visible = minimapa.visible and not mapa_grande
 	if clases_panel.visible:
-		if muerte.text != "": muerte.text += " · elegí clase y ventajas"
+		if muerte.text != "": muerte.text += " · elegí clase"
 		for k in clases_btns: ( clases_btns[k] as Button).button_pressed = k == Juego.clase
 		clases_desc.text = Clases.dato(Juego.clase)["desc"]
 	_paso_flash(get_process_delta_time())
@@ -537,7 +537,7 @@ const VentajasUI: = preload("res://scripts/ventajas_ui.gd")
 func _armar_clases() -> void:
 	clases_panel = _panel()
 	clases_panel.set_anchors_preset(Control.PRESET_CENTER)
-	clases_panel.position = Vector2(-430 + (150 if DisplayServer.is_touchscreen_available() else 0), -286)
+	clases_panel.position = Vector2(-430 + (150 if DisplayServer.is_touchscreen_available() else 0), -230)
 	clases_panel.custom_minimum_size = Vector2(860, 0)
 	var vb: = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -563,10 +563,6 @@ func _armar_clases() -> void:
 	clases_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	clases_desc.custom_minimum_size = Vector2(840, 44)
 	vb.add_child(clases_desc)
-	var vv: = VentajasUI.new()
-	vv.columnas = 4
-	vv.compacto = true
-	vb.add_child(vv)
 	clases_panel.add_child(vb)
 	vent_hud = VentajasUI.Fila.new()
 	add_child(vent_hud)

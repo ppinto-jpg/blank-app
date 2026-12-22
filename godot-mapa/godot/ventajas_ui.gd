@@ -130,7 +130,7 @@ func _ready() -> void:
 	_desc.custom_minimum_size = Vector2(600, 24)
 	add_child(_desc)
 	_pintar()
-	_desc.text = "Tocá una para elegirla. En partida rige al reaparecer."
+	_desc.text = "Tocá una para elegirla. Quedan fijas durante toda la partida."
 
 func _elegir(i: int, id: String) -> void:
 	Juego.ventajas[i] = id
