@@ -13,14 +13,14 @@ export class Tactil {
   r() { const w = innerWidth, h = innerHeight; return Math.min(w, h) * 0.085 * clamp(w / Math.max(h, 1) / 1.78, 0.72, 1); }
   zonas() {
     const w = innerWidth, h = innerHeight, r = this.r(), m = Math.max(r * 0.55, 16), mb = Math.max(r * 0.8, 22) + h * 0.05, cx = w - m - w * 0.015, cy = h - mb, q = (a, b, k) => [cx + a * r, cy + b * r, r * k], mx = 18 + h * 0.56, z = { disparar: q(-2.5, -2.3, 1.15), apuntar: q(-0.8, -4.5, 0.82), saltar: q(-0.25, -2.6, 0.7), agachar: q(-0.45, -0.6, 0.68), recargar: q(-4.5, -0.8, 0.58), golpe: q(-4.9, -2.4, 0.55), habil: q(-4.4, -4, 0.55), accion: q(-6.2, -1.2, 0.62), fuego2: [mx + r * 0.75, 8 + r * 3.3, r * 0.75], arma: [w * 0.5, h - mb - r * 0.2, r * 0.62], menu: [mx + r * 0.6, 8 + r * 0.55, r * 0.5], clases: [mx + r * 0.6, 8 + r * 1.85, r * 0.5], tabla: [w * 0.5 + r * 4.4, m + r * 0.55, r * 0.5], sens: [w * 0.5 + r * 3.1, m + r * 0.55, r * 0.5] };
-    const L = [[-2.7, -4.7], [-1.3, -6.1], [-3, -6.2], [-4.5, -5.6]]; let i = 0; for (const g of Clases.GRANADAS) if (g in G.jugador.arma.granadas && i < 4) z['gr_' + g] = q(...L[i++], 0.55); return z;
+    const L = [[-2.7, -4.7], [-1.3, -6.1], [-3, -6.2], [-4.5, -5.6]]; let i = 0; for (const g of Clases.GRANADAS) if (g in G.jugador.arma.granadas && i < 4) z['gr_' + g] = q(...L[i++], 0.55); if (G.expl) for (const k in z) if (!['saltar', 'agachar', 'accion', 'habil', 'sens', 'menu'].includes(k)) delete z[k]; return z;
   }
   _en(x, y) { const z = this.zonas(); let m = '', md = 1e9; for (const k in z) { const [a, b, r] = z[k]; if (k === 'arma') { if (Math.abs(x - a) < r * 5.2 && Math.abs(y - b) < r * 1.25) return k; continue; } const d = Math.hypot(x - a, y - b); if (d <= r && d < md) { m = k; md = d; } } return m; }
   _fuego() { for (const b of this.bot.values()) if (b === 'disparar' || b === 'fuego2') return true; return false; }
-  _panel() { return !G.jugador.vivo || G.hud._clases || G.hud._pausa || G.partida.terminada; }
+  _panel() { return (G.expl && (G.expl.ext || G.expl.abierto)) || !G.jugador.vivo || G.hud._clases || G.hud._pausa || G.partida.terminada; }
   _baja(e) {
     const j = G.jugador, i = e.pointerId, x = e.clientX, y = e.clientY; this._sube(i); try { this.c.setPointerCapture(i); } catch { /* evento sintético */ } this.ult.set(i, [x, y]); const b = this._en(x, y), M = G.hud.e.mapa.getBoundingClientRect(); this._sucio = true;
-    if (!b && x > M.left && x < M.right && y > M.top && y < M.bottom) { G.hud.alternar_mapa(); return; } if (this._panel() && !['menu', 'clases', 'tabla'].includes(b)) return;
+    if (!b && x > M.left && x < M.right && y > M.top && y < M.bottom) { if (G.expl) G.expl.accion('carta'); else G.hud.alternar_mapa(); return; } if (this._panel() && !['menu', 'clases', 'tabla'].includes(b)) return;
     if (b) { this.bot.set(i, b); this._apretar(b, true); } else if (x < innerWidth * 0.45 && y > innerHeight * 0.22) { const r = this.r(), h = innerHeight; this.pal = i; this.po = { x: clamp(x, r * 1.4, innerWidth * 0.45), y: clamp(y, h * 0.22, h - r * 1.5 - h * 0.04) }; j.entrada_mover = { x: 0, y: 0 }; } else this.mira = i;
   }
   _mueve(e, i) {
@@ -34,9 +34,9 @@ export class Tactil {
   soltarTodo() { for (const i of [...this.ult.keys()]) this._sube(i); }
   _apretar(b, on) {
     const j = G.jugador, a = j.arma, h = G.hud; if (b === 'disparar' || b === 'fuego2') a.disparo_tactil = on || this._fuego(); else if (b === 'accion') j.tactil_accion = on; else if (b === 'tabla') h.mostrar_tabla = on; else if (b.startsWith('gr_')) { if (on && a.granadas[b.slice(3)] > 0) a.preparar_granada(b.slice(3)); else if (!on) a.soltar_granada(); }
-    else if (on) ({ apuntar: () => { a.apuntar_tactil = !a.apuntar_tactil; }, saltar: () => { j.tactil_saltar = true; }, agachar: () => { j.tactil_agachar = !j.tactil_agachar; }, recargar: () => a.recargar(), arma: () => a.cambiar(a.otra_arma()), clases: () => { h._clases = !h._clases; }, habil: () => j.usar_habilidad(), golpe: () => a.golpear(), menu: () => { h._pausa = !h._pausa; }, sens: () => { Juego.sensibilidad = SENS.find((v) => v > Juego.sensibilidad + 0.01) || SENS[0]; Juego.guardar(); } })[b]?.();
+    else if (on) ({ apuntar: () => { a.apuntar_tactil = !a.apuntar_tactil; }, saltar: () => { j.tactil_saltar = true; }, agachar: () => { j.tactil_agachar = !j.tactil_agachar; }, recargar: () => a.recargar(), arma: () => a.cambiar(a.otra_arma()), clases: () => { h._clases = !h._clases; }, habil: () => (G.expl ? G.expl.inspeccionar() : j.usar_habilidad()), golpe: () => a.golpear(), menu: () => { if (G.expl) G.expl.o.menu(); else h._pausa = !h._pausa; }, sens: () => { Juego.sensibilidad = SENS.find((v) => v > Juego.sensibilidad + 0.01) || SENS[0]; Juego.guardar(); } })[b]?.();
   }
-  proceso(dt) { G.jugador.arma.disparo_tactil = this._fuego(); this._t -= dt; if (this._t <= 0 || this._sucio) { this._t = 0.2; this._sucio = false; this._dibujar(); } }
+  proceso(dt) { this.c.style.display = G.expl && G.expl.ext ? 'none' : ''; G.jugador.arma.disparo_tactil = this._fuego(); this._t -= dt; if (this._t <= 0 || this._sucio) { this._t = 0.2; this._sucio = false; this._dibujar(); } }
   // ---- dibujo ----
   _dibujar() {
     const c = this.c, k = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight, x = this.x, j = G.jugador, a = j.arma, z = this.zonas(), r0 = this.r(), pa = this._panel(); if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); } x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, h); x.lineCap = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle'; if (G.partida.terminada) return;

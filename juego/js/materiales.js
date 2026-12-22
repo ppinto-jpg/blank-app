@@ -3,7 +3,7 @@
 import { THREE, C, V, clamp } from './base.js';
 import { Datos, ruta } from './carga.js';
 import { Fn, Loop, attribute, uniform, uniformArray, texture, texture3D, pmremTexture, uv, vec2, vec3, vec4, float, int, mix, smoothstep, select, abs, max, min, pow, dot, normalize, length, positionWorld, positionGeometry, normalGeometry, normalWorld, normalWorldGeometry, normalView, positionViewDirection, cameraPosition, cameraViewMatrix, cameraWorldMatrix, roughness, frontFacing, varying, isolate, fract, sin } from 'three/tsl';
-export const T = {}, U = { radio: uniform(38), exterior: uniform(1), sol: uniform(new THREE.Color(10.5, 9.9, 9)), dirSol: uniform(V(-0.385, 0.741, 0.55)), directo: uniform(1), nBoq: uniform(0, 'int'), boq: uniformArray(Array.from({ length: 80 }, () => new THREE.Vector4()), 'vec4'), t: uniform(0) };
+export const T = {}, U = { corte: uniform(new THREE.Vector2(1e3, 1e3)), radio: uniform(38), exterior: uniform(1), sol: uniform(new THREE.Color(10.5, 9.9, 9)), dirSol: uniform(V(-0.385, 0.741, 0.55)), directo: uniform(1), nBoq: uniform(0, 'int'), boq: uniformArray(Array.from({ length: 80 }, () => new THREE.Vector4()), 'vec4'), t: uniform(0) };
 const N3 = [110, 26, 20], O3 = V(-80, 0.9, -14.25), ES = 1.5; let sondas = null, detalle = true;
 const imagen = async (f) => { const b = await (await fetch(ruta('texturas/' + f))).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 const pixeles = (im, w = im.width, h = im.height) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
@@ -45,7 +45,7 @@ const aVista = (n) => cameraViewMatrix.mul(vec4(n, 0)).xyz.normalize();
 // ---- el buque ----
 const RUG = [0.42, 0.4, 0.72, 0.62, 0.8, 0.8, 0.95, 0.5, 0.6, 0.38], FUE = [0.35, 0.75, 0.55, 0.9, 0.8, 0, 0.7, 0.8, 0.3, 0.5], REL = [0.35, 1.1, 0.7, 0.8, 1, 0, 0.8, 0.9, 0.5, 0.35], CAPA = [0, 1, 2, 3, 4, 5, 6, 7, 8, 0];
 export function matBuque(roto = false) {
-  const m = new THREE.MeshStandardNodeMaterial(); m.name = roto ? 'buqueRoto' : 'buque'; m.setupEnvironment = () => new LuzBuque(); m.receivedShadowNode = sombraB; m.shadowSide = THREE.DoubleSide; if (roto) m.side = THREE.DoubleSide;
+  const corte = roto === 'corte'; if (corte) roto = false; const m = new THREE.MeshStandardNodeMaterial(); m.name = corte ? 'buqueCorte' : roto ? 'buqueRoto' : 'buque'; if (corte) { m.side = THREE.DoubleSide; m.maskNode = positionWorld.z.lessThan(U.corte.x).and(positionWorld.y.lessThan(U.corte.y)); } m.setupEnvironment = () => new LuzBuque(); m.receivedShadowNode = sombraB; m.shadowSide = THREE.DoubleSide; if (roto) m.side = THREE.DoubleSide;
   const pin = attribute('_pintura', 'vec4'), mt = attribute('_mate', 'vec4'), tab = uniformArray(RUG.map((r, i) => new THREE.Vector4(r, FUE[i], REL[i], CAPA[i])), 'vec4'), base = pin.rgb.pow(2.2);
   const p = positionWorld, k = caja(p, normalWorldGeometry), idx = int(mt.x.mul(255).add(0.5)).toVar(), q = tab.element(idx).toVar(), d = capa(k.u.mul(mt.w.mul(2.55)), q.w.add(0.5)).toVar();
   let col = base.mul(mix(float(1), d.w.mul(2).pow(2), q.y)), ru = q.x.add(d.z.sub(0.62).mul(0.7)), nn = d.xy.mul(2).sub(1).mul(q.z), me = select(idx.equal(9), float(0.65), float(0));
@@ -58,8 +58,8 @@ export function matBuque(roto = false) {
   const emi = vec3(1, 0.93, 0.82).mul(mt.z.mul(5.1).mul(7)); m.emissiveNode = emi;
   if (roto) {
     const ruido = Fn(([p]) => fract(sin(dot(p.floor(), vec3(12.9898, 78.233, 37.719))).mul(43758.5453)));
-    const borde = Fn(() => { const r = ruido(p.mul(9)).mul(0.05).add(ruido(p.mul(23)).mul(0.03)), mn = float(9).toVar(); Loop(U.nBoq, ({ i }) => { const c = U.boq.element(i.mul(2)), h = U.boq.element(i.mul(2).add(1)), q = abs(p.sub(c.xyz)).sub(h.xyz), e = max(q.x, max(q.y, q.z)); mn.assign(min(mn, e.add(r))); }); return mn; });
-    const b = borde().toVar(); m.maskNode = b.greaterThan(0); m.maskShadowNode = b.greaterThan(0); const qm = baja(0, 0.24, b); m.colorNode = mix(select(frontFacing, s.col, vec3(0.05, 0.045, 0.04)), vec3(0.02, 0.018, 0.016), qm); m.roughnessNode = mix(s.ru.clamp(0.12, 1), 0.7, qm); m.emissiveNode = emi.mul(select(frontFacing, 1, 0));
+    const borde = Fn(() => { const mn = float(9).toVar(); Loop(U.nBoq, ({ i }) => { const c = U.boq.element(i.mul(2)), h = U.boq.element(i.mul(2).add(1)), q = abs(p.sub(c.xyz)).sub(h.xyz), e = max(q.x, max(q.y, q.z)); mn.assign(min(mn, e)); }); return mn; });
+    const lim = borde().toVar(), b = lim.add(ruido(p.mul(9)).mul(0.05)).add(ruido(p.mul(23)).mul(0.03)).toVar(), hu = detalle ? texture(T.det, k.u.mul(0.35)).depth(int(5)).w.sub(0.45).mul(0.2) : float(0); m.maskNode = b.greaterThan(0); m.maskShadowNode = b.greaterThan(0); const qm = baja(-0.05, 0.42, lim.add(hu)).pow(1.6).mul(0.95).max(baja(0.03, 0.08, lim)); m.colorNode = mix(select(frontFacing, s.col, vec3(0.05, 0.045, 0.04)), vec3(0.02, 0.018, 0.016), qm); m.roughnessNode = mix(s.ru.clamp(0.12, 1), 0.7, qm); m.emissiveNode = emi.mul(select(frontFacing, 1, 0));
   }
   return m;
 }

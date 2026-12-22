@@ -89,8 +89,9 @@ export class Navegacion {
   _medio(e, v, meta) { // punto del portal más cercano a la línea hacia la meta
     const p = v.p, q = v.q, m = V((e.x + meta.x) / 2, 0, (e.z + meta.z) / 2), dx = q.x - p.x, dz = q.z - p.z, L = dx * dx + dz * dz || 1e-9; let t = ((m.x - p.x) * dx + (m.z - p.z) * dz) / L; t = Math.min(0.9, Math.max(0.1, t)); return V(p.x + dx * t, p.y + (q.y - p.y) * t, p.z + dz * t);
   }
+  // Los portales de centímetros (costuras entre teselas) se saltan: dados vuelta dejaban el embudo trabado y el camino cruzaba pisos.
   _embudo(a, b, portales) {
-    const pts = [a.clone()], P = [[a, a], ...portales, [b, b]], ar = (o, p, q) => (p.x - o.x) * (q.z - o.z) - (p.z - o.z) * (q.x - o.x), ig = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.z - q.z) < 1e-4;
+    const pts = [a.clone()], P = [[a, a], ...portales.filter(([p, q]) => Math.abs(p.x - q.x) + Math.abs(p.z - q.z) > 0.12), [b, b]], ar = (o, p, q) => (p.x - o.x) * (q.z - o.z) - (p.z - o.z) * (q.x - o.x), ig = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.z - q.z) < 0.02;
     // con triángulos antihorarios en (x,z), al cruzar un borde p->q: p queda a un lado fijo y q al otro
     let ap = a, iz = a, de = a, ii = 0, id = 0;
     for (let i = 1; i < P.length && pts.length < 400; i++) {
@@ -98,7 +99,7 @@ export class Navegacion {
       if (ar(ap, de, R) >= 0) { if (ig(ap, de) || ar(ap, iz, R) < 0) { de = R; id = i; } else { if (!ig(pts[pts.length - 1], iz)) pts.push(iz.clone()); ap = iz; i = id = ii; de = iz; continue; } }
       if (ar(ap, iz, L) <= 0) { if (ig(ap, iz) || ar(ap, de, L) > 0) { iz = L; ii = i; } else { if (!ig(pts[pts.length - 1], de)) pts.push(de.clone()); ap = de; i = ii = id; iz = de; continue; } }
     }
-    pts.push(b.clone()); return pts;
+    pts.push(b.clone()); for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], v = Math.abs(p.y - q.y); if (v > 1 && v > Math.hypot(p.x - q.x, p.z - q.z) * 1.05) return [a.clone(), ...portales.map(([m, n]) => m.clone().lerp(n, 0.5)), b.clone()]; } return pts;
   }
 }
 // Equivalente a NavigationAgent3D: sigue el camino y avanza de punto en punto.

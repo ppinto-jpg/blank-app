@@ -34,7 +34,7 @@ export class Ambiente {
       // el casco se refleja: rayo contra la caja del buque
       const tz = abs(wp.z).sub(10).div(max(r.z.mul(wp.z.sign()).negate(), 0.001)), hx = wp.x.add(r.x.mul(tz)), hy = wp.y.add(ry.y.mul(tz)), casco = select(r.z.mul(wp.z).lessThan(0).and(abs(hx.sub(3)).lessThan(68)), baja(12, 16, hy), 0), ref = mix(cieloDe(ry).min(9), vec3(0.055, 0.075, 0.1), casco.mul(0.9));
       const hs = normalize(vv.add(U.dirSol)), bri = pow(max(dot(n, hs), 0), mix(900, 180, smoothstep(0, 400, d))).mul(mix(90, 22, smoothstep(0, 400, d))), sss = pow(max(dot(vv.negate(), U.dirSol), 0), 3).mul(max(h, 0)).mul(0.5), agua = mix(vec3(0.004, 0.028, 0.05), vec3(0.02, 0.14, 0.17), h.mul(0.55).add(0.35).clamp()).mul(2.4).add(vec3(0.02, 0.2, 0.18).mul(sss));
-      const es = texture(N, p.mul(0.11).add(vec2(U.t.mul(0.02), U.t.mul(-0.015)))).z, cre = smoothstep(0.3, 0.55, h.add(es.sub(0.5).mul(0.5))).mul(0.55), bor = baja(0, 2.6, dc.add(es.mul(2.2)).sub(0.6)).mul(smoothstep(0.2, 0.75, es.add(0.25))), foam = max(cre.mul(smoothstep(0.45, 0.8, es)), bor).mul(baja(60, 400, d)).clamp();
+      const es = texture(N, p.mul(0.23).add(vec2(U.t.mul(0.02), U.t.mul(-0.015)))).z, cre = smoothstep(0.38, 0.6, h.add(es.sub(0.5).mul(0.4))).mul(0.5), bor = baja(0, 2.6, dc.add(es.mul(2.2)).sub(0.6)).mul(smoothstep(0.2, 0.75, es.add(0.25))), foam = max(cre.mul(smoothstep(0.6, 0.95, es)), bor).mul(baja(60, 400, d)).clamp();
       const c = mix(agua, ref, fr).add(U.sol.mul(0.1).mul(bri).mul(float(1).sub(casco))); return mix(c, vec3(2.9, 3.05, 3.1), foam);
     })();
     const o = (this.agua = new THREE.Mesh(g, m)); o.position.y = 8.6; o.frustumCulled = false; this.e.add(o); G.mar = { inclinar: (x, z) => { this.incl.value.set(Math.tan(x), 0, Math.tan(z)); } };
@@ -58,7 +58,7 @@ export class Ambiente {
   proceso(dt) {
     const c = V().setFromMatrixPosition(this.c.matrixWorld); U.t.value = G.t % 3600; this.cen.value.set(Math.round(c.x / 4) * 4, 0, Math.round(c.z / 4) * 4); this.agua.position.x = this.cen.value.x; this.agua.position.z = this.cen.value.z;
     // el ojo se adapta: adentro se ve claro, y al salir encandila un instante
-    const [a, s, k] = luzEn(c), E = a + s * 6 + k * 2 + 0.25, meta = clamp(0.4 * (11 / E) ** 0.5, 0.36, 1.7); this.expo = lerp(this.expo, meta, 1 - Math.exp(-dt * (meta < this.expo ? 3.2 : 1.6))); this.r.toneMappingExposure = this.expo * (this.brillo ?? 1);
+    const [a, s, k] = luzEn(c), E = a + s * 6 + k * 2 + 0.25, meta = clamp(0.4 * (11 / E) ** 0.5, 0.36, 1.7); this.expo = lerp(this.expo, meta, this.salto ? 1 : 1 - Math.exp(-dt * (meta < this.expo ? 3.2 : 1.6))); this.salto = false; this.r.toneMappingExposure = this.expo * (this.brillo ?? 1);
     const L = this.sol; if (L.castShadow) { const px = this.R * 2 / L.shadow.mapSize.x, d = this.dir, x = V(d.z, 0, -d.x).normalize(), y = V().crossVectors(d, x), q = V().addScaledVector(x, Math.round(c.dot(x) / px) * px).addScaledVector(y, Math.round(c.dot(y) / px) * px).addScaledVector(d, c.dot(d)); L.target.position.copy(q); L.position.copy(q).addScaledVector(d, 110); L.target.updateMatrixWorld(); }
   }
   dibujar() { if (this.pp) this.pp.render(); else this.r.render(this.e, this.c); }

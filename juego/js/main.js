@@ -15,6 +15,7 @@ import { Red } from './red.js';
 import { HUD } from './hud.js';
 import { Tactil } from './tactil.js';
 import { Sonido } from './sonido.js';
+import { Explorador } from './explorador.js';
 import { Menu } from './menu.js';
 import { iniciarEntrada, Entrada, pulsada, soltada, raton, rueda, capturar, soltar } from './entrada.js';
 THREE.Node.captureStackTrace = new URLSearchParams(location.search).has('traza');
@@ -25,22 +26,22 @@ async function arrancar() {
   Entrada.libre = Q.has('sinraton');   Entrada.tactil = G.tactil || Q.has('tactil'); G.tactil = Entrada.tactil; Juego.leer(Entrada.tactil); const barra = (u, t) => { el('avance').style.setProperty('--u', u); if (t) el('que').textContent = t; };
   const dbg = (k) => Q.get(k); render = new THREE.WebGPURenderer({ antialias: Juego.calidad === 'baja', powerPreference: 'high-performance', forceWebGL: dbg('gl') !== null }); render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFShadowMap; el('lienzo').append(render.domElement); await render.init(); G.render = render; iniciarEntrada(render.domElement); addEventListener('resize', tam);
   let a = 0, b = 0; const av = () => barra((a * 6 + b) / 7); await Promise.all([cargarTodo((u) => { a = u; av(); }), cargarTexturas(Juego.calidad).then(() => { b = 1; calTex = Juego.calidad; av(); }), document.fonts.load('600 20px "Barlow Condensed"')]);
-  barra(1, 'Preparando el buque'); filtrarCielo(render); menu = new Menu({ jugar }); const pend = sessionStorage.getItem('obt.auto'); sessionStorage.removeItem('obt.auto'); if (pend) { const [r, k] = JSON.parse(pend); Juego.auto = r || '1'; Juego.sala = k; } fondoMenu(); render.setAnimationLoop(cuadro); el('carga').classList.add('listo'); setTimeout(() => el('carga').remove(), 700);
-  if (Juego.auto) { const m = Juego.auto; Juego.auto = ''; Juego.red = ['anfitrion', 'invitado'].includes(m) ? m : ''; jugar(); } else menu.mostrar();
+  barra(1, 'Preparando el buque'); filtrarCielo(render); menu = new Menu({ jugar, recorrer: () => jugar(true) }); const pend = sessionStorage.getItem('obt.auto'); sessionStorage.removeItem('obt.auto'); if (pend) { const [r, k, w] = JSON.parse(pend); Juego.auto = r || '1'; Juego.sala = k; if (w) Q.set('recorrido', 1); } fondoMenu(); render.setAnimationLoop(cuadro); el('carga').classList.add('listo'); setTimeout(() => el('carga').remove(), 700);
+  if (Q.has('recorrido')) jugar(true); else if (Juego.auto) { const m = Juego.auto; Juego.auto = ''; Juego.red = ['anfitrion', 'invitado'].includes(m) ? m : ''; jugar(); } else menu.mostrar();
 }
 // El buque, el cielo y el mar se arman una sola vez; entre partidas solo cambia lo que se mueve.
 let fijos;
 function escenario() { G.escena = new THREE.Scene(); G.camara = new THREE.PerspectiveCamera(Juego.campo_vision, innerWidth / innerHeight, 0.04, 2400); G.barco = new Barco(G.escena); G.amb = new Ambiente(render, G.escena, G.camara, Juego.calidad); luces.armar(G.escena, { alta: 8, media: 5, baja: 3 }[Juego.calidad]); part.armar(G.escena); calcos.armar(G.escena); fijos = new Set(G.escena.children); }
 function fondoMenu() { if (G.escena) limpiar(); else escenario(); escMenu = true; G.camara.fov = 48; tam(); }
 function limpiar() {
-  if (G.red) G.red.cerrar(); if (G.hud) G.hud.cerrar(); if (G.tact) G.tact.cerrar(); if (G.dano) G.dano.limpiar(); limpiarRelojes(); Sonido.limpiar(); luces.limpiar(); part.limpiar(); calcos.limpiar(); for (const s of [pulsada, soltada, raton, rueda]) s.vaciar(); G.entes.clear(); G.red = G.hud = G.tact = G.dano = G.partida = G.jugador = null;
+  if (G.red) G.red.cerrar(); if (G.hud) G.hud.cerrar(); if (G.expl) G.expl.cerrar(); G.expl = null; if (G.tact) G.tact.cerrar(); if (G.dano) G.dano.limpiar(); limpiarRelojes(); Sonido.limpiar(); luces.limpiar(); part.limpiar(); calcos.limpiar(); for (const s of [pulsada, soltada, raton, rueda]) s.vaciar(); G.entes.clear(); G.red = G.hud = G.tact = G.dano = G.partida = G.jugador = null;
   G.camara.removeFromParent(); G.camara.clear(); G.camara.rotation.set(0, 0, 0); for (const n of G.escena.children.slice()) if (!fijos.has(n)) n.removeFromParent(); G.barco.reparar(); G.mar.inclinar(0, 0);
 }
-export async function jugar() {
-  viva = false; menu.ocultar(); el('espera').classList.add('on'); await new Promise((r) => setTimeout(r, 30)); Sonido.iniciar(); if (calTex !== Juego.calidad) { sessionStorage.setItem('obt.auto', JSON.stringify([Juego.red, Juego.sala])); location.reload(); return; }
+export async function jugar(paseo = false) { paseo = paseo === true;
+  viva = false; menu.ocultar(); el('espera').classList.add('on'); await new Promise((r) => setTimeout(r, 30)); Sonido.iniciar(); if (calTex !== Juego.calidad) { sessionStorage.setItem('obt.auto', JSON.stringify([Juego.red, Juego.sala, paseo])); location.reload(); return; }
   limpiar(); escMenu = null; G.t = 0; resto = 0; lentos = 0; pasoCal = 0; escala = 1; const { mundo, formas } = construirMundo(Datos.colisiones); G.mundo = mundo; G.nav = new Navegacion(Datos.teselas, Datos.colisiones.ladders); Juego.fijarVentajas();
   const j = (G.jugador = new Jugador(G.camara)); G.escena.add(j); const sp = Datos.colisiones.spots, s = sp[azarI(sp.length)]; j.position.set(s[0], s[1] + 0.1, s[2]); G.camara.fov = Juego.campo_vision; tam();
-  const p = (G.partida = new Partida()); p.jugador = j; j.partida = p; p.espejo = Juego.red === 'invitado'; G.dano = new Dano(mundo, formas, G.barco); G.dano.partida ??= p; if (Juego.red) { const r = (G.red = new Red()); p.red = r; r.iniciar(p, j); p.aviso.con((t) => r.enviar_aviso(t)); } G.hud = new HUD({ menu: aMenu, otra: jugar }); if (Entrada.tactil) G.tact = new Tactil({}); p.empezar(); parametros(j, p);
+  const p = (G.partida = new Partida()); p.jugador = j; j.partida = p; p.espejo = Juego.red === 'invitado'; G.dano = new Dano(mundo, formas, G.barco); G.dano.partida ??= p; if (paseo) Juego.red = ''; const bots = Juego.bots, modo = Juego.modo; if (paseo) { Juego.bots = 0; Juego.modo = p.modo = 'todos'; j.paseo = j.siempre_dios = true; p._armar_cajas = () => {}; j.arma.visible = false; } if (Juego.red) { const r = (G.red = new Red()); p.red = r; r.iniciar(p, j); p.aviso.con((t) => r.enviar_aviso(t)); } G.hud = new HUD({ menu: aMenu, otra: jugar }); if (Entrada.tactil) G.tact = new Tactil({}); p.empezar(); if (paseo) { Juego.bots = bots; Juego.modo = modo; p.tiempo = 1e9; document.getElementById('hud').classList.add('paseo'); G.expl = new Explorador({ menu: aMenu }); G.hud._aviso_t = 0; j.position.set(-71.5, 11.95, 0); j.mirar_y = -Math.PI / 2; j.arma.visible = false; } parametros(j, p);
   try { visual(0.016); G.amb.dibujar(); } catch (e) { console.warn('compilar', e.message); } ult = performance.now(); viva = true; Entrada.activa = true; el('espera').classList.remove('on'); if (!Entrada.tactil && !Q.has('sinraton')) capturar(); if (Entrada.tactil && !Q.has('auto')) try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch { /* no todos los celulares dejan */ }
 }
 async function aMenu() { viva = false; Entrada.activa = false; soltar(); Juego.red = ''; fondoMenu(); menu.mostrar(); }
@@ -50,7 +51,7 @@ function parametros(j, p) {
 function logica(dt) {
   G.t += dt; const P = G.partida, j = G.jugador; pasoRelojes(); if (j.siempre_dios) j.dios = true; if (G.red) G.red.proceso(dt); P.proceso(dt); j.fisica(dt); for (const q of P.p.values()) { const n = q.nodo; if (n !== j && n.fisica) n.fisica(dt); } for (const e of [...G.entes]) e.fisica(dt); G.mundo.pasoBolas(dt);
 }
-function visual(dt) { const P = G.partida, j = G.jugador; j.proceso?.(dt); for (const q of P.p.values()) if (q.nodo !== j) q.nodo.proceso(dt); G.dano.proceso(dt); G.escena.updateMatrixWorld(); j.arma.proceso(dt); G.escena.updateMatrixWorld(); part.proceso(dt); luces.proceso(); Sonido.proceso(dt); G.hud.proceso(dt); if (G.tact) G.tact.proceso(dt); G.amb.proceso(dt); }
+function visual(dt) { const P = G.partida, j = G.jugador; j.proceso?.(dt); for (const q of P.p.values()) if (q.nodo !== j) q.nodo.proceso(dt); G.dano.proceso(dt); G.escena.updateMatrixWorld(); if (!j.paseo) { j.arma.proceso(dt); G.escena.updateMatrixWorld(); } else j.arma.visible = j.arma.brazos.visible = false; if (G.expl) G.expl.proceso(dt); part.proceso(dt); luces.proceso(); Sonido.proceso(dt); G.hud.proceso(dt); if (G.tact) G.tact.proceso(dt); G.amb.proceso(dt); }
 function cuadro(t) {
   const dt = Math.min(0.25, (t - ult) / 1000 || 0); ult = t; if (!G.escena) return;
   if (escMenu) { const a = t / 1000 * 0.025 + 2.3; G.t += dt; const c = G.camara; c.position.set(8 + Math.cos(a) * 88, 27 + Math.sin(a * 1.7) * 9, Math.sin(a) * 62); c.lookAt(6, 14, 0); c.updateMatrixWorld(); G.amb.proceso(dt); G.amb.dibujar(); return; }

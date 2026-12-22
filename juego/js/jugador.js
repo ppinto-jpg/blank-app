@@ -13,7 +13,7 @@ export class Jugador extends THREE.Group {
     this.sensibilidad = 0.0024; this.mirar_y = 0; this.mirar_x = 0; this.entrada_mover = { x: 0, y: 0 }; this.tactil_saltar = this.tactil_agachar = this.tactil_correr = this.tactil_accion = false; this.agua = NaN; this.agachado = false; this.en_escala = null; this.paso_t = 0; this.vida = 100; this.rebote = { x: 0, y: 0 }; this.clase = 'asalto';
     this.adrenalina = 0; this.carrera = 0; this.habilidad_espera = 0; this.marcados = new Map(); this._sac = 0; this._aturdido = 0; this._empuje = V(); this._salto_pared = 0; this._rayos_t = 0; this._rayos_tick = 0; this._salto_antes = false; this._sin_control = 0; this.cegado = senal(); this.vivo = true; this.dolor = 0; this.accion_presionada = false; this._muerto_t = 0; this.matador = null; this.golpes = []; this._pasa = null; this._traba_t = 0; this._traba_p = V(1e9, 0, 0); this.destrabes = 0; this.dios = false; this.quieto = false;
     this.arma = new Arma(this); camara.add(this.arma);
-    raton.con((x, y) => { const k = this.sensibilidad * Juego.sensibilidad * (this.arma.apuntando ? 0.55 : 1); this.mirar(x * k, y * k); }); pulsada.con((c) => { if (c === 'KeyF') this.usar_habilidad(); });
+    raton.con((x, y) => { const k = this.sensibilidad * Juego.sensibilidad * (this.arma.apuntando ? 0.55 : 1); this.mirar(x * k, y * k); }); pulsada.con((c) => { if (c === 'KeyF' && !this.paseo) this.usar_habilidad(); });
   }
   get enPiso() { return this.cuerpo.enPiso; }
   ojo() { return V().setFromMatrixPosition(this.camara.matrixWorld); }

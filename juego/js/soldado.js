@@ -43,7 +43,7 @@ const _bases = {};
 function base(nombre, primera = false) {
   const cl = nombre + (primera ? 1 : ''); if (!_bases[cl]) {
     const src = Modelos[nombre].scene.clone(true), r = new THREE.Group(); src.updateMatrixWorld(true);
-    const raiz = src.getObjectByName(nombre[0].toUpperCase() + nombre.slice(1)) || src, propio = new THREE.Group(); propio.name = raiz.name; for (const h of raiz.children.slice()) if (h.isMesh && /_\d+$/.test(h.name)) propio.add(h); if (propio.children.length) r.add(fundir(propio, primera));
+    const raiz = src.getObjectByName(nombre[0].toUpperCase() + nombre.slice(1)) || src, propio = new THREE.Group(); propio.name = raiz.name; for (const h of raiz.children.slice()) if (h.isMesh && !['Boca', 'Cargador', 'Corredera', 'ManoIzq', 'Mira'].includes(h.name)) propio.add(h); if (propio.children.length) r.add(fundir(propio, primera));
     for (const h of raiz.children.slice()) { let n; if (h.isMesh || h.children.some((x) => x.isMesh)) { const p = h.position.clone(), q = h.quaternion.clone(); h.position.set(0, 0, 0); h.quaternion.identity(); h.updateMatrixWorld(true); n = fundir(h, primera); n.position.copy(p); n.quaternion.copy(q); } else { n = new THREE.Object3D(); n.position.copy(h.position); } n.name = h.name; r.add(n); }
     _bases[cl] = r;
   }
@@ -108,7 +108,7 @@ function construir(v, primera, enPistola) {
         k.caja(V(0.012, 0.012, 0.07), negro, V(x, -0.004, 0)); k.caja(V(0.012, 0.045, 0.01), negro, V(x, 0.018, -0.035)); k.caja(V(0.004, 0.018, 0.008), laton, V(x, 0.099, -0.16)); for (const s of S) k.caja(V(0.006, 0.018, 0.008), negro, V(x + 0.011 * s, 0.099, 0.06));
       }
       k.boca(V(0, 0.052, -0.25)); k.boca(V(-0.28, 0.052, -0.25), 'BocaIzq'); break;
-    case 'cuchillo': k.caja(V(0.025, 0.11, 0.03), negro, mano.clone()); k.caja(V(0.006, 0.03, 0.2), acero, mano.clone().add(V(0, 0.03, -0.12)), O, 'Hoja_cuchillo'); break;
+    case 'cuchillo': k.caja(V(0.025, 0.11, 0.03), negro, mano.clone()); k.caja(V(0.05, 0.012, 0.04), negro, mano.clone().add(V(0, 0.062, -0.012))); k.caja(V(0.005, 0.034, 0.2), acero, mano.clone().add(V(0, 0.15, -0.06)), V(1.05, 0, 0)); k.caja(V(0.004, 0.024, 0.05), acero, mano.clone().add(V(0, 0.247, -0.105)), V(0.85, 0, 0)); k.caja(V(0.007, 0.008, 0.17), negro, mano.clone().add(V(0, 0.15, -0.055)), V(1.05, 0, 0)); break;
     case 'sable_jedi': case 'sable_sith': {
       const col = Armas.d(v).color, metal = pm(C(0.72, 0.74, 0.77), 0.9, 0.25), m = new Constr(primera), mango = m.r; mango.name = 'Mango'; mango.rotation.x = -Math.PI / 2;
       m.tubo(0.019, 0.3, metal, V(), -1, O); for (let i = 0; i < 4; i++) m.tubo(0.021, 0.018, negro, V(0, -0.11 + i * 0.05, 0), -1, O); m.tubo(0.024, 0.05, metal, V(0, 0.17, 0), 0.02, O); m.tubo(0.016, 0.03, negro, V(0, -0.165, 0), -1, O); m.fin(); k.r.add(mango);
