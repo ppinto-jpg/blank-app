@@ -5,7 +5,7 @@ import { Entrada, pulsada, soltar } from './entrada.js';
 import { esHoja } from './hojas.js';
 const ZONA = 0.16, eje = (v) => (Math.abs(v) < ZONA ? 0 : Math.sign(v) * (Math.abs(v) - ZONA) / (1 - ZONA)), antes = new Set(); let pal = false, gra = false, dis = false, apu = false, acc = false, rep = 0;
 const paneles = () => ['#hud .final.on', '#hud .pausa.on', '#armeria.on', '#hud .clases.on', '#menu.on'].map((s) => document.querySelector(s)).find((n) => n && n.offsetParent !== null || n && getComputedStyle(n).display !== 'none');
-const foco = (n, d) => { const L = [...n.querySelectorAll('button,select,input,summary')].filter((e) => e.offsetParent && !e.disabled), a = L.indexOf(document.activeElement); if (!L.length) return; const e = L[a < 0 ? 0 : (a + d + L.length) % L.length]; e.focus({ focusVisible: true }); e.scrollIntoView({ block: 'nearest' }); };
+const foco = (n, d) => { const L = [...n.querySelectorAll('button,select,input,summary')].filter((e) => !e.disabled && (e.checkVisibility ? e.checkVisibility() : e.offsetParent)), a = L.indexOf(document.activeElement); if (!L.length) return; const e = L[a < 0 ? 0 : (a + d + L.length) % L.length]; e.focus({ focusVisible: true }); e.scrollIntoView({ block: 'nearest' }); };
 export function vibrar(f, ms) { if (!Juego.vibrar) return; if (Entrada.tactil) navigator.vibrate?.(ms); else if (Entrada.mando) mandoActual()?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: f, weakMagnitude: f * 0.6 }).catch(() => {}); }
 const mandoActual = () => { for (const g of navigator.getGamepads?.() || []) if (g && g.connected && g.mapping === 'standard') return g; return null; };
 export function pasoMando(dt) {

@@ -7,7 +7,7 @@ import { Navegacion } from './navegacion.js';
 import { cargarTexturas, filtrarCielo, luzEn } from './materiales.js';
 import { Barco } from './barco.js';
 import { Ambiente } from './ambiente.js';
-import { luces, part, calcos } from './efectos.js';
+import { luces, part, calcos, textosVivos } from './efectos.js';
 import { Jugador } from './jugador.js';
 import { Partida } from './partida.js';
 import { Dano } from './dano.js';
@@ -40,6 +40,7 @@ function purgar() {
   const L = render._objects?._renderObjects, vivo = (o) => { while (o.parent) o = o.parent; return o === G.escena; }, geos = new Set(), usadas = new Set(); if (!L) return;
   for (const r of [...L]) { if (!r.object || !r.scene || r.scene !== G.escena) continue; if (vivo(r.object)) { usadas.add(r.object.geometry); continue; } geos.add(r.object.geometry); const o = r.object; r.dispose(); if (o.isSkinnedMesh) o.skeleton?.dispose(); if (o.isSprite && o.material.map?.isCanvasTexture) { o.material.map.dispose(); o.material.dispose(); } }
   for (const g of geos) if (g && !usadas.has(g)) g.dispose();
+  for (const t of textosVivos) t.dispose(); textosVivos.clear();
 }
 function limpiar() {
   if (G.red) G.red.cerrar(); if (G.guia) G.guia.cerrar(); if (G.hud) G.hud.cerrar(); if (G.expl) G.expl.cerrar(); G.expl = null; if (G.tact) G.tact.cerrar(); if (G.dano) G.dano.limpiar(); limpiarRelojes(); Sonido.limpiar(); luces.limpiar(); part.limpiar(); calcos.limpiar(); for (const s of [pulsada, soltada, raton, rueda]) s.vaciar(); G.entes.clear(); G.red = G.hud = G.tact = G.dano = G.partida = G.jugador = null;

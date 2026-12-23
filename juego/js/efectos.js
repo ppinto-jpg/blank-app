@@ -110,11 +110,12 @@ class Calcos {
 export const calcos = new Calcos();
 
 // ---- carteles ----
+export const textosVivos = new Set(); // lo que se dibujó en lienzo, para liberarlo al terminar la partida
 export class Etiqueta extends THREE.Sprite {
-  constructor(texto, o = {}) { const cv = document.createElement('canvas'), t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.SpriteNodeMaterial({ map: t, transparent: true, depthWrite: false, depthTest: !o.encima, fog: false, sizeAttenuation: true }); m.toneMapped = false; super(m); this.cv = cv; this.tx = t; this.o = { tam: 32, px: 0.005, color: '#fff', borde: 12, ...o }; this.renderOrder = 30; this.poner(texto, this.o.color); }
+  constructor(texto, o = {}) { const cv = document.createElement('canvas'), t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.SpriteNodeMaterial({ map: t, transparent: true, depthWrite: false, depthTest: !o.encima, fog: false, sizeAttenuation: true }); m.toneMapped = false; super(m); this.cv = cv; this.tx = t; textosVivos.add(t); this.o = { tam: 32, px: 0.005, color: '#fff', borde: 12, ...o }; this.renderOrder = 30; this.poner(texto, this.o.color); }
   poner(texto, color = this._c) { if (texto === this._t && color === this._c) return; this._t = texto; this._c = color; const F = Math.min(64, this.o.tam), c = this.cv.getContext('2d'), f = `700 ${F}px system-ui, sans-serif`, L = String(texto).split('\n'); c.font = f; const bo = this.o.borde * F / this.o.tam * 0.5 + 2, w = Math.max(2, Math.ceil(Math.max(...L.map((s) => c.measureText(s).width)) + bo * 2)), h = Math.ceil(L.length * F * 1.25 + bo * 2);
     if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; this.tx.dispose(); } c.clearRect(0, 0, w, h); c.font = f; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; L.forEach((s, i) => { const y = bo + F * 1.25 * (i + 0.5); c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = bo * 1.2; c.strokeText(s, w / 2, y); c.fillStyle = color || '#fff'; c.fillText(s, w / 2, y); }); this.tx.needsUpdate = true; const k = this.o.px * this.o.tam / F; this.scale.set(w * k, h * k, 1); }
-  liberar() { this.removeFromParent(); this.tx.dispose(); this.material.dispose(); }
+  liberar() { this.removeFromParent(); textosVivos.delete(this.tx); this.tx.dispose(); this.material.dispose(); }
 }
 
 // ---- explosiones y compañía ----
