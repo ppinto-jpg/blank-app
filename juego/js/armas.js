@@ -43,7 +43,7 @@ a["ballesta"] = _a("Ballesta explosiva", "fusil", 150, 0.9, 1, 25, 1.2, { "proye
 a["blaster"] = _a("Bláster", "fusil", 34, 0.24, 12, 96, 1.5, { "proyectil": "plasma", "vel_proy": 60.0, "cabeza_x": 1.6,
     "sonido": "blaster", "vol": -3.0, "patada": V(6, 6, 3), "fov": 48.0 })
 a["pistola"] = _a("Pistola", "pistola", 22, 0.15, 12, 72, 1.2, { "cabeza_x": 3.0, "patada": V(11, 10, 4), "subida": 0.012, "tono": 1.4, "vol": -7.0 })
-a["revolver"] = _a("Revólver .357", "pistola", 55, 0.45, 6, 36, 2.4, { "mira": V(0, -0.102, -0.26), "cabeza_x": 2.4, "patada": V(30, 34, 8), "subida": 0.05,
+a["revolver"] = _a("Revólver .357", "pistola", 55, 0.12, 6, 36, 2.4, { "cad_bot": 0.45, "mira": V(0, -0.102, -0.26), "cabeza_x": 2.4, "patada": V(30, 34, 8), "subida": 0.05,
     "sonido": "revolver", "tono": 1.0, "vol": 10.0, "ruido": 3, "alcance_caida": 80.0 })
 a["tommy"] = _a("Thompson Tommy Gun", "fusil", 17, 0.075, 120, 960, 10.0, { "auto": true, "abre_cadera": 0.04, "cabeza_x": 1.5,
     "patada": V(7, 5, 7), "tono": 0.85, "alcance_caida": 45.0 })
@@ -67,7 +67,7 @@ a["hoja_niebla"] = _a("Hoja de niebla", "sable", 0, 0.38, 0, 0, 0.0, { "golpe": 
 a["guantes"] = _a("Guantes de boxeo", "mano", 0, 0.22, 0, 0, 0.0, { "golpe": 34.0, "alcance_golpe": 2.2, "especial": "guantes" })
 a["escudo"] = _a("Escudo romano", "mano", 0, 0.75, 0, 0, 0.0, { "golpe": 20.0, "alcance_golpe": 2.8, "especial": "escudo" })
 a["tirador"] = a["cerrojo"]
-a["revolver_sil"] = _a("Revólver silenciado", "pistola", 55, 0.45, 6, 36, 2.2, { "mira": V(0, -0.102, -0.26), "cabeza_x": 2.4, "abre_cadera": 0.01, "patada": V(18, 20, 5), "subida": 0.03,
+a["revolver_sil"] = _a("Revólver silenciado", "pistola", 55, 0.12, 6, 36, 2.2, { "cad_bot": 0.45, "mira": V(0, -0.102, -0.26), "cabeza_x": 2.4, "abre_cadera": 0.01, "patada": V(18, 20, 5), "subida": 0.03,
     "sonido": "fusil_disparo", "tono": 2.1, "vol": -15.0, "ruido": 0, "alcance_caida": 45.0 })
 
 export const D = a;

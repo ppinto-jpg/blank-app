@@ -1,5 +1,6 @@
 // Controles táctiles al estilo de los shooters de celular: palanca flotante a la izquierda (empujando arriba se traba
 // la carrera), disparo a la derecha y otro para el pulgar izquierdo. Desde cualquier botón se puede arrastrar para mirar.
+import { Entrada } from './entrada.js';
 import { G, TAU, clamp } from './base.js';
 import { Juego } from './ajustes.js';
 import * as Armas from './armas.js';
@@ -35,7 +36,7 @@ export class Tactil {
   _sube(i) { this.ult.delete(i); const b = this.bot.get(i); if (b) { this.bot.delete(i); this._apretar(b, false); } if (i === this.pal) { this.pal = -1; this.trab = false; const j = G.jugador; j.tactil_correr = false; j.entrada_mover = { x: 0, y: 0 }; } if (i === this.mira) this.mira = -1; this._sucio = true; }
   soltarTodo() { for (const i of [...this.ult.keys()]) this._sube(i); }
   _apretar(b, on) {
-    const j = G.jugador, a = j.arma, h = G.hud; if (on && Juego.vibrar && b !== 'disparar' && b !== 'fuego2') navigator.vibrate?.(8); if (b === 'disparar' || b === 'fuego2') a.disparo_tactil = on || this._fuego(); else if (b === 'accion') j.tactil_accion = on; else if (b === 'tabla') h.mostrar_tabla = on; else if (b.startsWith('gr_')) { if (on && a.granadas[b.slice(3)] > 0) a.preparar_granada(b.slice(3)); else if (!on) a.soltar_granada(); }
+    const j = G.jugador, a = j.arma, h = G.hud; if (on && Juego.vibrar && b !== 'disparar' && b !== 'fuego2') navigator.vibrate?.(8); if (b === 'disparar' || b === 'fuego2') { a.disparo_tactil = on || this._fuego(); if (on) Entrada.clic = true; } else if (b === 'accion') j.tactil_accion = on; else if (b === 'tabla') h.mostrar_tabla = on; else if (b.startsWith('gr_')) { if (on && a.granadas[b.slice(3)] > 0) a.preparar_granada(b.slice(3)); else if (!on) a.soltar_granada(); }
     else if (on) ({ vista: () => j.cambiar_vista(), p1: () => j.usar_poder(0), p2: () => j.usar_poder(1), p3: () => j.usar_poder(2), esquivar: () => j.esquivar(), apuntar: () => { a.apuntar_tactil = !a.apuntar_tactil; }, saltar: () => { j.tactil_saltar = true; }, agachar: () => { j.tactil_agachar = !j.tactil_agachar; }, recargar: () => a.recargar(), arma: () => a.cambiar(a.otra_arma()), clases: () => { h._clases = !h._clases; }, habil: () => (G.expl ? G.expl.inspeccionar() : j.usar_habilidad()), golpe: () => a.golpear(), menu: () => { if (G.expl) G.expl.o.menu(); else h._pausa = !h._pausa; }, sens: () => { Juego.sensibilidad = SENS.find((v) => v > Juego.sensibilidad + 0.01) || SENS[0]; Juego.guardar(); } })[b]?.();
   }
   proceso(dt) { this.c.style.display = G.expl && G.expl.ext ? 'none' : ''; G.jugador.arma.disparo_tactil = this._fuego(); this._t -= dt; if (this._t <= 0 || this._sucio) { this._t = 0.2; this._sucio = false; this._dibujar(); } }
