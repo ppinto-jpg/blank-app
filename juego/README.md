@@ -15,12 +15,14 @@ Después, abrí `http://localhost:8000`. Para publicarlo alcanza con copiar la c
 ## Qué incluye
 
 - **Combate:** todos contra todos, equipos, conquista de bases, y buscar y destruir. Tiene bots, 4 clases que cada uno arma a su gusto, ventajas, granadas y habilidades.
-- **Armería:** cada clase (Asalto, Médico, Ingeniero, Explorador) guarda su arma principal (23), secundaria, granada, táctica, habilidad, tres ventajas y aspecto (32). Se abre desde el menú o durante la partida con `B`. Todo queda guardado en el navegador.
+- **Armería:** cada clase (Asalto, Médico, Ingeniero, Explorador) guarda su arma principal (23), secundaria, granada, táctica, habilidad, tres ventajas y aspecto (32, a elección). Se abre desde el menú o durante la partida con `B`. Todo queda guardado en el navegador.
 - **Duelo con hojas de luz:** aguante, guardia que devuelve tiros, parada justa, combo de cuatro golpes, esquive, doble salto y tres poderes por hoja, con cámara al hombro.
 - **Daño del buque:** vidrios, puertas, boquetes en mamparos, incendios, vías de agua, inundación y escora.
 - **Online:** salas con código o link. La partida corre en el navegador del que la crea. Los navegadores se encuentran a través del servidor público de PeerJS.
 - **Recorrido 3D:** caminata libre, vista exterior, corte por crujía y por cubierta, ficha de cada pieza, carta con 14 sectores, bitácora y guardia de inspección.
-- Teclado y mouse, o pantalla táctil.
+- **Ajustes** en el menú y en la pausa: volumen, sensibilidad (también al apuntar), campo de visión, calidad, eje vertical invertido y apuntar con un clic. Sin otros jugadores conectados, la pausa frena el juego.
+- Teclado y mouse, joystick o pantalla táctil. En el celular se puede instalar desde «Agregar a la pantalla de inicio».
+- La primera partida trae una guía corta, que se cierra con `N` o tocándola.
 
 La forma del buque es la del juego, simplificada. Las fichas muestran los datos y medidas del modelo CAD AG-01 REV10: cada pieza se asocia por clase y cercanía, así que algunas posiciones difieren unos metros del plano.
 
@@ -36,6 +38,10 @@ La forma del buque es la del juego, simplificada. Las fichas muestran los datos 
 | `T` | Cámara al hombro o primera persona, con cualquier arma |
 
 Cada tajo, esquive y golpe parado gasta aguante. Si llega a cero parando, se quiebra la guardia. Por la espalda no se puede parar y duele un 50 % más.
+
+## Aspectos
+
+Los del juego están en `js/skins.js` y los agregados en `js/skins_extra.js`. Un bloque nuevo en cualquiera de los dos aparece solo en la armería. Para jugar en red, todos tienen que usar la misma versión.
 
 ## Parámetros útiles en la dirección
 

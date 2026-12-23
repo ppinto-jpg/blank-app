@@ -35,9 +35,15 @@ async function arrancar() {
 let fijos;
 function escenario() { G.escena = new THREE.Scene(); G.camara = new THREE.PerspectiveCamera(Juego.campo_vision, innerWidth / innerHeight, 0.04, 2400); G.barco = new Barco(G.escena); G.amb = new Ambiente(render, G.escena, G.camara, Juego.calidad); luces.armar(G.escena, { alta: 8, media: 5, baja: 3 }[Juego.calidad]); part.armar(G.escena); calcos.armar(G.escena); fijos = new Set(G.escena.children); }
 function fondoMenu() { if (G.escena) limpiar(); else escenario(); escMenu = true; G.camara.fov = 48; tam(); }
+// Lo que salió de la escena se libera también en la placa de video: sin esto cada partida deja decenas de MB ocupados.
+function purgar() {
+  const L = render._objects?._renderObjects, vivo = (o) => { while (o.parent) o = o.parent; return o === G.escena; }, geos = new Set(), usadas = new Set(); if (!L) return;
+  for (const r of [...L]) { if (!r.object || !r.scene || r.scene !== G.escena) continue; if (vivo(r.object)) { usadas.add(r.object.geometry); continue; } geos.add(r.object.geometry); const o = r.object; r.dispose(); if (o.isSkinnedMesh) o.skeleton?.dispose(); if (o.isSprite && o.material.map?.isCanvasTexture) { o.material.map.dispose(); o.material.dispose(); } }
+  for (const g of geos) if (g && !usadas.has(g)) g.dispose();
+}
 function limpiar() {
   if (G.red) G.red.cerrar(); if (G.guia) G.guia.cerrar(); if (G.hud) G.hud.cerrar(); if (G.expl) G.expl.cerrar(); G.expl = null; if (G.tact) G.tact.cerrar(); if (G.dano) G.dano.limpiar(); limpiarRelojes(); Sonido.limpiar(); luces.limpiar(); part.limpiar(); calcos.limpiar(); for (const s of [pulsada, soltada, raton, rueda]) s.vaciar(); G.entes.clear(); G.red = G.hud = G.tact = G.dano = G.partida = G.jugador = null;
-  G.camara.removeFromParent(); G.camara.clear(); G.camara.rotation.set(0, 0, 0); for (const n of G.escena.children.slice()) if (!fijos.has(n)) n.removeFromParent(); G.barco.reparar(); G.mar.inclinar(0, 0);
+  G.camara.removeFromParent(); G.camara.clear(); G.camara.rotation.set(0, 0, 0); for (const n of G.escena.children.slice()) if (!fijos.has(n)) n.removeFromParent(); G.barco.reparar(); G.mar.inclinar(0, 0); purgar();
 }
 export async function jugar(paseo = false) { paseo = paseo === true;
   viva = false; menu.ocultar(); el('espera').classList.add('on'); await new Promise((r) => setTimeout(r, 30)); Sonido.iniciar(); if (calTex !== Juego.calidad) { sessionStorage.setItem('obt.auto', JSON.stringify([Juego.red, Juego.sala, paseo])); location.reload(); return; }

@@ -61,7 +61,7 @@ const titere = (
     );
   T.brazal();
 };
-const EXTRA = () => extra({ THREE, V, tubo, cil, toro, ORO, BRONCE, NEGRO, BLANCO, VIDRIO, CUERO, cuerpo, casquete, pelo, titere, rejilla, elip, mt, EQ, EQD, pTorso, pManga, pPierna });
+const PROPIO = extra({ THREE, V, tubo, cil, toro, ORO, BRONCE, NEGRO, BLANCO, VIDRIO, CUERO, cuerpo, casquete, pelo, titere, rejilla, elip, mt, EQ, EQD, pTorso, pManga, pPierna });
 export const SKINS = {
   tripulante: { nombre: 'Tripulante', desc: 'Uniforme táctico de a bordo.' },
   obrero: {
@@ -453,8 +453,9 @@ export const SKINS = {
       T.banda('torso', 1.0, 1.44, mt(0xb8703a, 0.9, 4), { off: 0.04, a0: 0.3, a1: 2 * PI - 0.3 });
     },
   },
-  ...EXTRA(),
+  ...PROPIO,
 };
+export const PROPIAS = Object.keys(PROPIO);
 export const LISTA_SKINS = Object.keys(SKINS),
   skin = (n) => SKINS[n] || SKINS.tripulante;
 const _g = {}; // las mallas se arman una sola vez por aspecto y nivel, cuando hacen falta

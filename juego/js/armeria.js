@@ -4,7 +4,7 @@ import { Juego } from './ajustes.js';
 import * as Clases from './clases.js';
 import * as Armas from './armas.js';
 import { RANURAS, VENTAJAS, icono } from './ventajas_ui.js';
-import { SKINS, LISTA_SKINS } from './skins.js';
+import { SKINS, LISTA_SKINS, PROPIAS } from './skins.js';
 import { Soldado } from './soldado.js';
 import { esc } from './hud.js';
 const PEST = [['principal', 'Arma principal'], ['secundaria', 'Arma secundaria'], ['letal', 'Granada'], ['tactica', 'Táctica'], ['hab', 'Habilidad'], ['ventajas', 'Ventajas'], ['skin', 'Aspecto']];
@@ -39,7 +39,7 @@ export class Armeria {
     if (k === 'letal' || k === 'tactica') return (k === 'letal' ? Clases.LETALES : Clases.TACTICAS).map((g) => bt(g, `${Clases.NOMBRE_GRANADA[g]} ×${d.granadas[e[k]]}`, Clases.DESC_GRANADA[g])).join('');
     if (k === 'hab') return d.sable ? '<p class="nota">Con la hoja como arma principal, las teclas F, X y Z usan sus tres poderes. La habilidad vuelve al elegir otra arma.</p>' + this.poderes(e.principal) : Object.entries(Clases.HABILIDADES).map(([id, h]) => bt(id, h.nombre, `${h.desc} Se recarga en ${h.espera} s.`)).join('');
     if (k === 'ventajas') return RANURAS.map(([t, c, l]) => `<h3>${t}</h3>${l.map((id) => bt(id, VENTAJAS[id][0], VENTAJAS[id][1], icono(id), 'ven')).join('')}`).join('');
-    return LISTA_SKINS.map((id) => bt(id, SKINS[id].nombre, SKINS[id].desc)).join('') + '<p class="nota">El aspecto no cambia ni la vida ni las armas. El brazalete lleva el color de tu equipo.</p>';
+    const as = (l) => l.map((id) => bt(id, SKINS[id].nombre, SKINS[id].desc)).join(''); return `<h3>Del juego</h3>${as(LISTA_SKINS.filter((x) => !PROPIAS.includes(x)))}${PROPIAS.length ? `<h3>Agregados</h3>${as(PROPIAS)}` : ''}` + '<p class="nota">El aspecto no cambia ni la vida ni las armas. El brazalete lleva el color de tu equipo.</p>';
   }
   poderes(a) { return Clases.PODERES[a].map((p) => `<div class="op fijo"><span class="tx"><b>${p.tecla} · ${p.nombre}</b><small>${p.desc} Se recarga en ${p.espera} s.</small></span></div>`).join(''); }
 }

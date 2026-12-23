@@ -1,4 +1,4 @@
-// Aspectos agregados aparte. La versión publicada lleva este archivo vacío (ver herramientas/publicar.sh).
+// Aspectos agregados: cada bloque de acá aparece solo en la armería, debajo de los del juego.
 const { sin, cos, abs, PI } = Math;
 export const extra = ({ THREE, V, tubo, cil, toro, ORO, BRONCE, NEGRO, BLANCO, VIDRIO, CUERO, cuerpo, casquete, pelo, titere, rejilla, elip, mt, EQ, EQD, pTorso, pManga, pPierna }) => ({
   // --- STAR WARS ---
