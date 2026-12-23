@@ -7,6 +7,14 @@
 <title>OBT 12.000 · A bordo</title>
 <meta name="description" content="Shooter a bordo del buque OBT 12.000 y recorrido 3D del proyecto, en el navegador.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b1420'/><path d='M4 19h24l-3 7H8z' fill='%23a93628'/><path d='M7 12h7v6H7zm8-3h7v9h-7z' fill='%23e8b92f'/></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="A bordo">
+<meta property="og:title" content="OBT 12.000 · A bordo">
+<meta property="og:description" content="Combate a bordo de un portacontenedores, contra bots o con amigos. Se juega en el navegador.">
+<meta property="og:image" content="iconos/portada.jpg">
 <link rel="preload" href="lib/fuentes/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"./lib/three/three.webgpu.js","three/webgpu":"./lib/three/three.webgpu.js","three/tsl":"./lib/three/three.tsl.js","three/addons/":"./lib/three/addons/"}}</script>
@@ -22,7 +30,7 @@
     <section><h2>Tu clase</h2><div id="clases" class="tarjetas"></div><button type="button" id="armar">Personalizar clases, armas y aspecto</button></section>
     <button type="button" class="principal embarcar">Embarcar</button>
     <section><h2>Online con amigos</h2><div class="fila"><button type="button" id="crear">Crear sala</button><label class="campo ancho">Código<input id="codigo" maxlength="12" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button type="button" id="unirme">Unirme</button></div><p id="estado" class="nota" role="status">El que crea la sala elige el modo (Todos contra todos o Equipos) y tiene que dejar su juego abierto. Los demás entran con el código o con el link.</p></section>
-    <section><h2>Ajustes</h2><div class="ajustes"><label class="campo">Sensibilidad <output id="sensV"></output><input id="sens" type="range" min="0.3" max="3" step="0.05"></label><label class="campo">Campo de visión <output id="fovV"></output><input id="fov" type="range" min="65" max="100"></label><label class="campo">Calidad gráfica<select id="calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (celulares viejos)</option></select></label></div></section>
+    <section><h2>Ajustes</h2><div id="ajustes" class="ajustes"></div></section>
     <section><h2>Recorrido 3D del proyecto</h2><p class="nota">Caminá el buque sin combate, miralo de afuera, cortalo por crujía o por cubierta y abrí la ficha de cada pieza.</p><button type="button" id="recorrer">Recorrer el buque</button></section>
   </div>
 </main>

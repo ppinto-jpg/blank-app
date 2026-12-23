@@ -1,5 +1,5 @@
 // Teclado y mouse. Las teclas se leen por posición física (code), así sirve cualquier distribución.
-import { senal } from './base.js';
+import { senal, G } from './base.js';
 export const teclas = new Set(), botones = new Set(), pulsada = senal(), soltada = senal(), raton = senal(), rueda = senal();
 export const Entrada = { activa: false, lienzo: null };
 export const tecla = (...c) => c.some((k) => teclas.has(k));
@@ -13,7 +13,7 @@ export function iniciarEntrada(lienzo) {
   addEventListener('keyup', (e) => { teclas.delete(e.code); if (Entrada.activa) soltada.emitir(e.code, e); });
   addEventListener('blur', () => { teclas.clear(); botones.clear(); });
   addEventListener('mousemove', (e) => { if (Entrada.activa && capturado() && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) raton.emitir(e.movementX, e.movementY); });
-  lienzo.addEventListener('mousedown', (e) => { if (!Entrada.activa) return; if (!capturado()) { if (!Entrada.tactil && !Entrada.libre) capturar(); return; } botones.add(e.button); });
+  lienzo.addEventListener('mousedown', (e) => { if (!Entrada.activa) return; if (!capturado()) { if (!Entrada.tactil && !Entrada.libre) { if (Entrada.mando && G.hud) G.hud._pausa = false; Entrada.mando = false; capturar(); } return; } botones.add(e.button); });
   addEventListener('mouseup', (e) => botones.delete(e.button)); addEventListener('contextmenu', (e) => { if (Entrada.activa) e.preventDefault(); });
   addEventListener('wheel', (e) => { if (Entrada.activa && capturado()) rueda.emitir(Math.sign(e.deltaY)); }, { passive: true });
 }

@@ -1,19 +1,32 @@
 // Sonido 3D con WebAudio: un bus "mundo" con filtro (sordera), eco de ambientes cerrados y tapado por mamparos.
 import { V, G, azar, azarI, clamp, lerp, posMundo } from './base.js';
 import { ruta } from './carga.js';
+import { Juego } from './ajustes.js';
 const NOMBRES = 'ballesta bip blaster bomba casco chorro cohete concusion empuje escudo explosion_1 explosion_2 explosion_3 flash fuego fusil_disparo_1 fusil_disparo_2 fusil_disparo_3 fusil_disparo_4 fusil_disparo_5 fusil_disparo_6 fusil_disparo_7 fusil_disparo_8 fusil_disparo_9 fusil_disparo_10 grieta impacto_chapa_1 impacto_chapa_2 impacto_chapa_3 impacto_cuerpo latido madera martillo mosquete paso_1 paso_2 paso_3 paso_4 paso_5 paso_6 paso_7 paso_8 paso_agua_1 paso_agua_2 paso_agua_3 paso_metal_1 paso_metal_2 paso_metal_3 paso_metal_4 pitido punetazo rayos recarga revolver sable_choque sable_golpe sable_zumbido vidrio_1 vidrio_2 vidrio_3'.split(' ');
 const db = (x) => 10 ** (x / 20), MAX = 48;
 class Audio_ {
-  constructor() { this.buf = {}; this.voces = 0; this.sordo = 0; this.sordoMax = 1; this.bucles = new Set(); this.volumen = 1; this.eco = 0; }
+  constructor() { this.buf = {}; this.voces = 0; this.sordo = 0; this.sordoMax = 1; this.bucles = new Set(); this.volumen = 1; this.eco = 0; this.quieto = false; }
   iniciar() {
-    if (this.c) return; const c = (this.c = new (window.AudioContext || window.webkitAudioContext)()); this.maestro = c.createGain(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; this.maestro.connect(comp).connect(c.destination);
+    this.volumen = Juego.volumen; if (this.c) return; const c = (this.c = new (window.AudioContext || window.webkitAudioContext)()); this.maestro = c.createGain(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; this.maestro.connect(comp).connect(c.destination);
     this.filtro = c.createBiquadFilter(); this.filtro.type = 'lowpass'; this.filtro.frequency.value = 20000; this.mundo = c.createGain(); this.mundo.connect(this.filtro).connect(this.maestro);
     // eco de casco de acero: respuesta fabricada
     const n = c.sampleRate * 1.6 | 0, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { const u = i / n; y += (Math.random() * 2 - 1 - y) * (0.75 - 0.55 * u); d[i] = y * Math.exp(-5.2 * u) * (1 + 0.5 * Math.sin(i * 0.021) * Math.exp(-9 * u)); } }
     const rev = c.createConvolver(); rev.buffer = ir; this.ecoG = c.createGain(); this.ecoG.gain.value = 0; this.mundo.connect(this.ecoG).connect(rev).connect(this.filtro);
-    const andar = () => { if (c.state !== 'running') c.resume(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, andar, true);
+    this._fondo(c); const andar = () => { if (c.state !== 'running') c.resume(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, andar, true);
     this.listo = Promise.all(NOMBRES.map(async (x) => { try { this.buf[x] = await c.decodeAudioData(await (await fetch(ruta('sonidos/' + x + '.mp3'))).arrayBuffer()); } catch (e) { console.warn('sonido', x, e.message); } }));
   }
+  // mar, viento y máquinas: ruido filtrado que respira, sin archivos
+  _fondo(c) {
+    const n = c.sampleRate * 6, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { y = y * 0.985 + (Math.random() * 2 - 1) * 0.12; d[i] = y; } const m = c.sampleRate / 2; for (let i = 0; i < m; i++) { const u = i / m; d[i] = d[i] * u + d[n - m + i] * (1 - u); } }
+    const F = (this.fondo = {}), capa = (k, tipo, fr, q, tono, vr, prof) => { const f = c.createBufferSource(), w = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), a = c.createGain(), v = c.createGain(); f.buffer = b; f.loop = true; f.loopEnd = 5.5; f.playbackRate.value = tono; w.type = tipo; w.frequency.value = fr; w.Q.value = q; o.frequency.value = vr; a.gain.value = prof; v.gain.value = 1 - prof; o.connect(a).connect(v.gain); g.gain.value = 0; f.connect(w).connect(v).connect(g).connect(this.mundo); f.start(); o.start(); F[k] = g; };
+    capa('mar', 'lowpass', 520, 0.4, 1, 0.11, 0.35); capa('viento', 'bandpass', 900, 0.8, 1.6, 0.07, 0.45); capa('casco', 'lowpass', 95, 1.5, 0.5, 0.23, 0.12);
+    const g = (F.motor = c.createGain()); g.gain.value = 0; g.connect(this.mundo); for (const [fr, v] of [[31, 0.5], [46.5, 0.32], [62.4, 0.24], [93, 0.1]]) { const o = c.createOscillator(), a = c.createGain(); o.type = 'triangle'; o.frequency.value = fr; a.gain.value = v; o.connect(a).connect(g); o.start(); }
+  }
+  // cielo: 0 encerrado, 1 al aire libre; maquina: 0 lejos, 1 en la sala de máquinas
+  entorno(cielo, maquina) { if (!this.fondo) return; const t = this.c.currentTime, p = (k, v) => this.fondo[k].gain.setTargetAtTime(v, t, 0.6); p('mar', 0.05 + 0.26 * cielo); p('viento', 0.2 * cielo); p('casco', 0.5 * (1 - cielo)); p('motor', 0.012 + 0.12 * maquina); }
+  pausar(v) { if (v === this.quieto) return; this.quieto = v; if (this.c) this.mundo.gain.setTargetAtTime(v ? 0 : 1, this.c.currentTime, 0.05); }
+  // cierre de partida: tres notas que suben si ganaste y bajan si no
+  cierre(gano) { if (!this.c || this.c.state !== 'running') return; const c = this.c, L = gano ? [220, 277.2, 329.6, 440] : [220, 207.7, 164.8]; L.forEach((f, i) => { const t = c.currentTime + i * 0.2, g = c.createGain(); g.connect(this.maestro); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + (i === L.length - 1 ? 1.8 : 0.7)); for (const m of [1, 2.003, 0.5]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f * m; o.connect(g); o.start(t); o.stop(t + 2); } }); }
   _elegir(n) { let k = 0; while (this.buf[n + '_' + (k + 1)]) k++; return k ? this.buf[n + '_' + (1 + azarI(k))] : this.buf[n]; }
   _pan(pos, ref, max) { const p = this.c.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = 1; this._ubicar(p, pos); return p; }
   _ubicar(p, pos) { if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z); }

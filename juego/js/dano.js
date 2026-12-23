@@ -11,7 +11,7 @@ import { Sonido } from './sonido.js';
 import { calcos, part, luces, explosion as efectoExplosion, Etiqueta, CAL } from './efectos.js';
 import { pintarPieza, pm, armaSuelta, hueso } from './soldado.js';
 import { mallaVirote } from './proyectil.js';
-import { matArma, matAguaInterior, matBase, matBrillo } from './materiales.js';
+import { matArma, matAguaInterior, matBase, matBrillo, luzEn } from './materiales.js';
 import { tecla } from './entrada.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const CALADO = 8.6; const MAX_VIAS = 5, AR = V(0, 1, 0);
@@ -97,7 +97,7 @@ export class Dano {
   _eco(dt) {
     this._eco_t -= dt; if (this._eco_t <= 0) {
       this._eco_t = 0.5; let eco = 0; this._luz_meta = 0; const yo = G.jugador; this.adentro = false;
-      if (yo) { const p = mas(yo.position, V(0, 1.5, 0)); if (G.mundo.rayo(p, mas(p, V(0, 12, 0)), 1)) { let n = 0, L = 0; for (const d of [V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)]) { const h = G.mundo.rayo(p, mas(p, por(d, 25)), 1); if (h) { n++; L = Math.max(L, dist(h.position, p)); } } const b = this.comp_en(yo.position) >= 0; if (n >= 3 || (n >= 2 && b)) { eco = b || L > 9 ? 0.32 : 0.14; this._luz_meta = b ? 0.9 : 0.25; this._luz.alcance = b ? 18 : 9; this.adentro = true; } } } Sonido.ambiente(eco);
+      if (yo) { const p = mas(yo.position, V(0, 1.5, 0)); if (G.mundo.rayo(p, mas(p, V(0, 12, 0)), 1)) { let n = 0, L = 0; for (const d of [V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)]) { const h = G.mundo.rayo(p, mas(p, por(d, 25)), 1); if (h) { n++; L = Math.max(L, dist(h.position, p)); } } const b = this.comp_en(yo.position) >= 0; if (n >= 3 || (n >= 2 && b)) { eco = b || L > 9 ? 0.32 : 0.14; this._luz_meta = b ? 0.9 : 0.25; this._luz.alcance = b ? 18 : 9; this.adentro = true; } } } Sonido.ambiente(eco); if (yo) { const q = yo.position, m = q.y < 11 ? clamp(1 - Math.max(0, Math.abs(q.x + 57) - 11) / 22, 0, 1) : clamp(0.3 - Math.abs(q.x + 57) / 60, 0, 0.3); Sonido.entorno(luzEn(mas(q, V(0, 1.5, 0)))[2], m); }
     }
     if (G.camara) { this._luz_p.position.copy(posMundo(G.camara)).y += 0.3; this._luz.energia = acercar(this._luz.energia, this._luz_meta, dt * 1.5); }
   }

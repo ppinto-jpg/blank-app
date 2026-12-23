@@ -125,3 +125,10 @@ nav a{color:var(--grua);font:600 20px "Barlow Condensed",sans-serif;text-underli
 #expl.conpanel .guardia,#expl.conpanel .mirando{display:none}
 @media(max-height:500px){#expl .guardia{top:62px;left:calc(56vh + 74px)}}
 @media(max-width:700px){#expl .guardia{top:112px;left:14px;width:min(300px,60vw)}#expl .barra{max-width:calc(100vw - 28px)}}
+/* ---- ajustes en pausa, guía y avisos ---- */
+.si{display:flex;gap:10px;align-items:center;min-height:42px;font-size:16px;color:var(--luz);cursor:pointer}.si input{width:20px;height:20px;min-height:0;accent-color:var(--grua)}
+#hud .pausa{background:rgba(9,16,26,.97);max-height:94vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}.pausa .ajustes{gap:8px;grid-template-columns:1fr 1fr;padding-top:8px;font-family:Barlow,sans-serif;font-weight:400}.pausa .completa{grid-column:1/-1;margin:4px 0 0}
+.pausa summary{cursor:pointer;font-size:19px;padding:9px 2px;border-top:1px solid var(--linea)}
+#hud .guia{left:50%;bottom:21vh;translate:-50% 8px;opacity:0;transition:opacity .25s,translate .25s;background:var(--placa);border:1px solid var(--linea);padding:10px 20px;text-align:center;max-width:min(560px,86vw);border-radius:4px}#hud .guia.on{opacity:1;translate:-50% 0}.guia p{font-size:21px;text-wrap:balance}.guia small{color:var(--gris);font:400 14px Barlow,sans-serif}.guia kbd{font:600 17px "Barlow Condensed",sans-serif;border:1px solid var(--gris);border-radius:3px;padding:1px 8px;margin:0 2px}
+.guia.hecho{border-color:#7fe08a!important}.guia.hecho p{color:#a5f0ad}.tactil .guia{pointer-events:auto!important;bottom:auto!important;top:27vh}.tactil .guia p{font-size:17px}
+#carga button{margin-top:16px}#hud .pausa .ctl .teclas{display:block}.tactil .ctl{display:none}

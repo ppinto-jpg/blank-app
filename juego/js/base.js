@@ -28,7 +28,7 @@ export const G = { t: 0, escena: null, camara: null, jugador: null, partida: nul
   tactil: typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0) && matchMedia('(pointer: coarse)').matches };
 
 // Señales al estilo Godot: s = senal(); s.con(fn); s.emitir(...)
-export const senal = () => { const l = []; return { con: (f) => l.push(f), emitir: (...a) => { for (const f of l.slice()) f(...a); }, vaciar: () => { l.length = 0; } }; };
+export const senal = () => { const l = []; return { con: (f) => l.push(f), sin: (f) => { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }, emitir: (...a) => { for (const f of l.slice()) f(...a); }, vaciar: () => { l.length = 0; } }; };
 
 // Relojes y animaciones atados al tiempo del juego (se pausan y se limpian con la partida).
 const _luego = [], _anim = [];

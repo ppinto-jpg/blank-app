@@ -14,10 +14,10 @@ export const DIFICULTAD = {
   normal: { nombre: 'Normal', punteria: 1, reaccion: 1, dano: 1 },
   dificil: { nombre: 'Difícil', punteria: 1.35, reaccion: 0.7, dano: 1.2 },
 };
-const CLAVES = ['nombre', 'modo', 'dificultad', 'bots', 'sensibilidad', 'calidad', 'campo_vision', 'elegida', 'equipo'];
+const CLAVES = ['nombre', 'modo', 'dificultad', 'bots', 'sensibilidad', 'calidad', 'campo_vision', 'elegida', 'equipo', 'volumen', 'invertir', 'alternar', 'sens_mira', 'vibrar', 'guia'];
 const VENT = ['maratonista', 'manos', 'sombra'], EQUIPO = () => Object.fromEntries(Clases.LISTA.map((k) => [k, { ...Clases.partes(k), ventajas: [...VENT] }])), ventOk = (v) => (Array.isArray(v) ? RANURAS.map((r, i) => (r[2].includes(v[i]) ? v[i] : VENT[i])) : [...VENT]);
 export const Juego = {
-  nombre: 'Marinero', modo: 'equipos', dificultad: 'normal', bots: 11, sensibilidad: 1, calidad: 'alta', campo_vision: 78,
+  nombre: 'Marinero', modo: 'equipos', dificultad: 'normal', bots: 11, sensibilidad: 1, calidad: 'alta', campo_vision: 78, volumen: 0.8, invertir: false, alternar: false, sens_mira: 0.55, vibrar: true, guia: false,
   red: '', sala: '', auto: '', elegida: 'asalto', equipo: null, activas: [], probar_red: false, _fija: '',
   // la clase con su equipo, como texto (ver clases.js)
   get clase() { return this._fija || Clases.codigo(this.equipo[this.elegida]); },
