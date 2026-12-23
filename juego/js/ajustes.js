@@ -10,7 +10,7 @@ export const MODOS = {
   equipos: { nombre: 'Equipos', desc: 'Puente contra Proa. Cuentan las bajas de todo el equipo.', equipos: true, cortes: { bajas: [30, [15, 30, 50, 75, 100]], tiempo: TIEMPOS, puntos: [3000, [1500, 3000, 5000, 7500, 10000]] } },
   conquista: { nombre: 'Conquista de bases', desc: 'Cinco bases de popa a proa. Quedate cerca para tomarlas; cada base suma puntos.', equipos: true, cortes: { puntos: [200, [50, 100, 200, 300, 500]], tiempo: TIEMPOS } },
   bomba: { nombre: 'Buscar y destruir', desc: 'Sin reaparecer. Atacantes plantan la carga en A (sala de máquinas) o B (bodega 2); defensores la desactivan.', equipos: true, cortes: { rondas: [4, [1, 2, 3, 4, 6]] } },
-  caceria: { nombre: 'Cacería', desc: 'Vos solo, con el revólver con silenciador y el cuchillo. Bajá marineros sin que te vean, saboteá el casco en cuatro puntos y hundí el buque. Si te descubren suena la alarma y salen a buscarte. De tu clase quedan el personaje y las ventajas.', equipos: false, solo: true },
+  caceria: { nombre: 'Cacería', desc: 'Vos solo, con el revólver con silenciador y el cuchillo. Bajá marineros sin que te vean, saboteá el casco en cuatro puntos y hundí el buque. Si te descubren suena la alarma y van al lugar donde te vieron u oyeron. Los que bajás vuelven de a uno, muy despacio. De tu clase quedan el personaje y las ventajas.', equipos: false, solo: true },
 };
 export const EQUIPOS = { puente: { nombre: 'Puente', color: C(0.36, 0.78, 1) }, proa: { nombre: 'Proa', color: C(1, 0.35, 0.29) }, saboteador: { nombre: 'el saboteador', color: C(1, 0.8, 0.3) }, marineros: { nombre: 'la tripulación', color: C(1, 0.35, 0.29) } };
 export const DIFICULTAD = {
@@ -18,10 +18,10 @@ export const DIFICULTAD = {
   normal: { nombre: 'Normal', punteria: 1, reaccion: 1, dano: 1 },
   dificil: { nombre: 'Difícil', punteria: 1.35, reaccion: 0.7, dano: 1.2 },
 };
-const CLAVES = ['nombre', 'modo', 'dificultad', 'bots', 'sensibilidad', 'calidad', 'campo_vision', 'elegida', 'equipo', 'volumen', 'invertir', 'alternar', 'sens_mira', 'vibrar', 'guia', 'guia_caza', 'cortes'];
+const CLAVES = ['nombre', 'modo', 'dificultad', 'bots', 'marineros', 'sensibilidad', 'calidad', 'campo_vision', 'elegida', 'equipo', 'volumen', 'invertir', 'alternar', 'sens_mira', 'vibrar', 'guia', 'guia_caza', 'cortes'];
 const VENT = ['maratonista', 'manos', 'sombra'], EQUIPO = () => Object.fromEntries(Clases.LISTA.map((k) => [k, { ...Clases.partes(k), ventajas: [...VENT] }])), ventOk = (v) => (Array.isArray(v) ? RANURAS.map((r, i) => (r[2].includes(v[i]) ? v[i] : VENT[i])) : [...VENT]);
 export const Juego = {
-  nombre: 'Marinero', modo: 'equipos', dificultad: 'normal', bots: 11, sensibilidad: 1, calidad: 'alta', campo_vision: 78, volumen: 0.8, invertir: false, alternar: false, sens_mira: 0.55, vibrar: true, guia: false, guia_caza: false, cortes: {}, en_caza: false,
+  nombre: 'Marinero', modo: 'equipos', dificultad: 'normal', bots: 11, marineros: 20, sensibilidad: 1, calidad: 'alta', campo_vision: 78, volumen: 0.8, invertir: false, alternar: false, sens_mira: 0.55, vibrar: true, guia: false, guia_caza: false, cortes: {}, en_caza: false,
   red: '', sala: '', auto: '', elegida: 'asalto', equipo: null, activas: [], probar_red: false, _fija: '',
   // la clase con su equipo, como texto (ver clases.js)
   get clase() { return this.en_caza ? `asalto.revolver_sil.cuchillo.frag.flash.marcar.${this.mio.skin}` : this._fija || Clases.codigo(this.equipo[this.elegida]); },
@@ -45,7 +45,7 @@ export const Juego = {
     const q = new URLSearchParams(location.search);
     for (const k of ['modo', 'nombre', 'auto', 'calidad']) if (q.get(k)) this[k] = q.get(k);
     if (q.get('sala')) this.sala = q.get('sala').toLowerCase();
-    if (q.get('bots')) this.bots = parseInt(q.get('bots'), 10) || 0;
+    if (q.get('bots')) this.bots = this.marineros = parseInt(q.get('bots'), 10) || 0;
     if (q.get('clase')) this._fija = Clases.normal(q.get('clase')); if (q.get('ventajas')) for (const k in this.equipo) this.equipo[k].ventajas = q.get('ventajas').split(',');
     if (q.has('probar')) this.probar_red = true;
     if (!MODOS[this.modo]) this.modo = 'equipos'; if (!this.cortes || typeof this.cortes !== 'object') this.cortes = {}; if (q.get('corte') && MODOS[this.modo].cortes) { const [t, v] = q.get('corte').split(':'); this.poner_corte(this.modo, t, +v); }

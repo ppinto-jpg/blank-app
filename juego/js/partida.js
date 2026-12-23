@@ -15,7 +15,7 @@ import { matArma, matBase, matBrillo } from './materiales.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Datos } from './carga.js';
 
-const NOMBRES_BOT = ['Contramaestre', 'Timonel', 'Gaviero', 'Fogonero', 'Cocinero', 'Marconi', 'Calderero', 'Tercer oficial', 'Pañolero', 'Aceitero', 'Grumete', 'Electricista', 'Mecánico', 'Vigía', 'Práctico', 'Botero'];
+const NOMBRES_BOT = ['Contramaestre', 'Timonel', 'Gaviero', 'Fogonero', 'Cocinero', 'Marconi', 'Calderero', 'Tercer oficial', 'Pañolero', 'Aceitero', 'Grumete', 'Electricista', 'Mecánico', 'Vigía', 'Práctico', 'Botero', 'Bodeguero', 'Soldador', 'Primer oficial', 'Engrasador'];
 const CENTRO = V(-8, 11.83, 0);
 export class Partida {
   constructor() {

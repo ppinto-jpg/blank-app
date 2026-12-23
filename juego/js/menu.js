@@ -13,14 +13,14 @@ export class Menu {
   constructor(o) {
     this.o = o; const n = (this.n = $('menu')); $('nombre').value = Juego.nombre; $('codigo').value = Juego.sala; this.armeria = new Armeria(); this.maniqui = new Maniqui(); this.armeria.alCambiar = () => this.maniqui.poner(Juego.clase);
     $('modos').innerHTML = Object.entries(MODOS).map(([k, m]) => `<button type="button" data-k="${k}">${m.nombre}</button>`).join(''); for (const b of $('modos').children) b.onclick = () => this.modo(b.dataset.k); $('dificultad').innerHTML = Object.entries(DIFICULTAD).map(([k, d]) => `<option value="${k}">${d.nombre}</option>`).join('');
-    ponerOpciones($('ajustes'), true); const c = { dificultad: 'dificultad', bots: 'bots' }; for (const i in c) { const e = $(i); e.value = Juego[c[i]]; e.oninput = () => { Juego[c[i]] = e.type === 'range' ? +e.value : e.value; this.valores(); Juego.guardar(); }; } $('nombre').oninput = () => { Juego.nombre = $('nombre').value.trim() || 'Marinero'; Juego.guardar(); };
+    ponerOpciones($('ajustes'), true); for (const i of ['dificultad', 'bots']) { const e = $(i); e.value = Juego[i]; e.oninput = () => { Juego[i === 'bots' && MODOS[Juego.modo].solo ? 'marineros' : i] = e.type === 'range' ? +e.value : e.value; this.valores(); Juego.guardar(); }; } $('nombre').oninput = () => { Juego.nombre = $('nombre').value.trim() || 'Marinero'; Juego.guardar(); };
     $('armar').onclick = () => { this.n.classList.remove('on'); this.armeria.abrir(() => { this.n.classList.add('on'); this.clases(); $('armar').focus(); }); };
     for (const b of n.querySelectorAll('.embarcar')) b.onclick = () => { Juego.red = ''; this.va(); }; $('recorrer').onclick = () => { Juego.guardar(); this.o.recorrer(); }; $('crear').onclick = () => { if (!['todos', 'equipos'].includes(Juego.modo)) this.modo('todos'); Juego.red = 'anfitrion'; Juego.sala = ''; this.va(); }; $('unirme').onclick = () => { const k = $('codigo').value.trim().toLowerCase(); if (!k) { $('estado').textContent = 'Poné el código de la sala.'; $('codigo').focus(); return; } Juego.red = 'invitado'; Juego.sala = k; this.va(); }; $('codigo').onkeydown = (e) => { if (e.key === 'Enter') $('unirme').click(); };
     if (Juego.sala) $('estado').textContent = `Te invitaron a la sala «${Juego.sala}». Poné tu nombre y tocá Unirme.`; this.valores();
   }
   va() { Juego.guardar(); this.o.jugar(); }
-  valores() { $('botsV').textContent = Juego.bots; }
-  modo(k) { Juego.modo = k; for (const b of $('modos').children) b.setAttribute('aria-pressed', b.dataset.k === k); $('modoD').textContent = MODOS[k].desc; $('botsN').textContent = MODOS[k].solo ? 'Marineros' : 'Bots'; this.corte(); Juego.guardar(); }
+  valores() { const s = MODOS[Juego.modo].solo, e = $('bots'); e.max = s ? 20 : 15; e.value = $('botsV').textContent = s ? Juego.marineros : Juego.bots; }
+  modo(k) { Juego.modo = k; for (const b of $('modos').children) b.setAttribute('aria-pressed', b.dataset.k === k); $('modoD').textContent = MODOS[k].desc; $('botsN').textContent = MODOS[k].solo ? 'Marineros' : 'Bots'; this.valores(); this.corte(); Juego.guardar(); }
   // cómo termina: primero el tipo y después cuánto
   corte() {
     const m = Juego.modo, l = MODOS[m].cortes, n = $('corte'); n.hidden = !l; if (!l) return; const k = Juego.corte(m), foco = document.activeElement?.dataset?.c, b = (c, on, t) => `<button type="button" data-c="${c}" aria-pressed="${on}">${t}</button>`;
