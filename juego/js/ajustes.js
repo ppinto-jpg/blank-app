@@ -10,7 +10,7 @@ export const MODOS = {
   equipos: { nombre: 'Equipos', desc: 'Puente contra Proa. Cuentan las bajas de todo el equipo.', equipos: true, cortes: { bajas: [30, [15, 30, 50, 75, 100]], tiempo: TIEMPOS, puntos: [3000, [1500, 3000, 5000, 7500, 10000]] } },
   conquista: { nombre: 'Conquista de bases', desc: 'Cinco bases de popa a proa. Quedate cerca para tomarlas; cada base suma puntos.', equipos: true, cortes: { puntos: [200, [50, 100, 200, 300, 500]], tiempo: TIEMPOS } },
   bomba: { nombre: 'Buscar y destruir', desc: 'Sin reaparecer. Atacantes plantan la carga en A (sala de máquinas) o B (bodega 2); defensores la desactivan.', equipos: true, cortes: { rondas: [4, [1, 2, 3, 4, 6]] } },
-  caceria: { nombre: 'Cacería', desc: 'Vos solo, con el revólver con silenciador y el cuchillo. Bajá marineros sin que te vean, saboteá el casco en cuatro puntos y hundí el buque. Si te descubren suena la alarma y van al lugar donde te vieron u oyeron. Los que bajás vuelven de a uno, muy despacio. De tu clase quedan el personaje y las ventajas.', equipos: false, solo: true },
+  caceria: { nombre: 'Cacería', desc: 'Vos solo, con el revólver con silenciador y el cuchillo. Bajá marineros sin que te vean, saboteá el casco en cuatro puntos y hundí el buque. Si te descubren suena la alarma y van al lugar donde te vieron u oyeron. Los que bajás vuelven de a uno, cada tanto. De tu clase quedan el personaje y las ventajas.', equipos: false, solo: true },
 };
 export const EQUIPOS = { puente: { nombre: 'Puente', color: C(0.36, 0.78, 1) }, proa: { nombre: 'Proa', color: C(1, 0.35, 0.29) }, saboteador: { nombre: 'el saboteador', color: C(1, 0.8, 0.3) }, marineros: { nombre: 'la tripulación', color: C(1, 0.35, 0.29) } };
 export const DIFICULTAD = {

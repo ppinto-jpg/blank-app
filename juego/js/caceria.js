@@ -6,7 +6,7 @@ import * as Armas from './armas.js';
 import { Sonido } from './sonido.js';
 import { luces, part, Etiqueta } from './efectos.js';
 
-const LLENO = 7.17, PIDE = 0.6, MECHA = 20, ALARMA = 60, VOZ = 24, RELEVO = { facil: 40, normal: 30, dificil: 22 }; // metros de agua a tope, parte que hay que inundar, segundos de mecha, de alarma, y metros a los que se oye un grito; cada cuántos segundos vuelve uno de los caídos
+const LLENO = 7.17, PIDE = 0.6, MECHA = 20, ALARMA = 60, VOZ = 24, RELEVO = { facil: 26, normal: 18, dificil: 13 }; // metros de agua a tope, parte que hay que inundar, segundos de mecha, de alarma, y metros a los que se oye un grito; cada cuántos segundos vuelve uno de los caídos
 const INICIO = V(64.9, 11.83, -7.15), TRIPULANTES = ['pistola', 'subfusil', 'pistola', 'escopeta', 'fusil', 'pistola', 'semi'], ROPA = ['tripulante', 'obrero', 'tripulante', 'buzo'];
 // [identificador, nombre, tipo, compartimento, lugar]
 const PUNTOS = [
@@ -41,11 +41,11 @@ export class Caceria {
     const j = this.P.jugador, o = j.ojo(), F = [...this.puntos.filter((s) => !s.hecho).map((s) => s.pos), ...(this.foco ? [this.foco.p] : [])];
     for (const [x0, x1] of [[-74, -48], [54, 78], [-40, 50]]) for (let i = 0; i < 25; i++) { const q = this.P._punto_nav({ x0, x1 }), d = dist(q, j.position); if (q.x < x0 || q.x > x1 || d < 30 || F.some((p, i) => dist(p, q) < (this.foco && i === F.length - 1 ? 28 : 14)) || (d < 80 && !G.mundo.rayo(o, mas(q, V(0, 1.4, 0)), 1))) continue; return q; } return null;
   }
-  // los caídos vuelven de a uno y despacio, y nunca delante del jugador. Con la alarma sonando no entra nadie nuevo
+  // los caídos vuelven de a uno, y nunca delante del jugador. Con la alarma sonando no entra nadie nuevo, pero la espera corre igual
   _relevar(dt) {
-    const j = this.P.jugador, l = this.marineros().filter((q) => !q.vivo); if (!l.length || this.hundiendo || this.fin) { this.relevo = RELEVO[Juego.dificultad] || 30; return; } if (this.alarma > 0) return; this.relevo -= dt; if (this.relevo > 0) return;
-    const q = l.filter((v) => G.t - v.cayo > 15 && (dist(v.nodo.position, j.position) > 25 || (dist(v.nodo.position, j.position) > 8 && G.mundo.rayo(j.ojo(), mas(v.nodo.position, V(0, 0.4, 0)), 1)))).sort((a, b) => a.cayo - b.cayo)[0]; this._sale = q && this._lejos(); if (!this._sale) { this.relevo = 2; return; }
-    this.relevo = RELEVO[Juego.dificultad] || 30; const c = this.cuerpos.find((v) => v.nodo === q.nodo); if (c) { this.cuerpos.splice(this.cuerpos.indexOf(c), 1); for (const v of this.marineros()) if (v.nodo.hallazgo === c) { v.nodo.hallazgo = null; v.nodo.avisa = 0; } } this.P._reaparecer(q.id);
+    const j = this.P.jugador, l = this.marineros().filter((q) => !q.vivo); if (!l.length || this.hundiendo || this.fin) { this.relevo = RELEVO[Juego.dificultad] || 18; return; } this.relevo -= dt; if (this.alarma > 0 || this.relevo > 0) return;
+    const q = l.filter((v) => G.t - v.cayo > 10 && (dist(v.nodo.position, j.position) > 25 || (dist(v.nodo.position, j.position) > 8 && G.mundo.rayo(j.ojo(), mas(v.nodo.position, V(0, 0.4, 0)), 1)))).sort((a, b) => a.cayo - b.cayo)[0]; this._sale = q && this._lejos(); if (!this._sale) { this.relevo = 2; return; }
+    this.relevo = RELEVO[Juego.dificultad] || 18; const c = this.cuerpos.find((v) => v.nodo === q.nodo); if (c) { this.cuerpos.splice(this.cuerpos.indexOf(c), 1); for (const v of this.marineros()) if (v.nodo.hallazgo === c) { v.nodo.hallazgo = null; v.nodo.avisa = 0; } } this.P._reaparecer(q.id);
   }
   // Lo que saben es un lugar, no dónde está el jugador: el foco queda fijo hasta que alguien vuelva a oír o a ver algo.
   _aprox(p, r) { return G.nav.puntoCercano(mas(p, V(azar(-r, r), 0, azar(-r, r)))) || p.clone(); }
