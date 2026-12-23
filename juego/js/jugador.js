@@ -8,7 +8,7 @@ import { Soldado } from './soldado.js';
 import { Aguante, esHoja, ESQUIVE, cortarAlPasar } from './hojas.js';
 import { Sonido } from './sonido.js';
 import { tecla, teclas, raton, pulsada } from './entrada.js';
-const CAMINAR = 5.2, CORRER = 7.8, AGACHADO = 2.6, SALTO = 5.4, GRAV = 18, ALTURA = 1.75, OJOS = 1.62;
+const CAMINAR = 5.2, CORRER = 7.8, AGACHADO = 2.6, SALTO = 5.4, GRAV = 18, ALTURA = 1.75, OJOS = 1.62, CAIDAS = [0.6, 0.5, 0.8, 1, 1.2, 1.45].flatMap((t) => [0, 0.35, -0.35, 0.7, -0.7].map((o) => [t, o])).sort((a, b) => a[0] + Math.abs(a[1]) - b[0] - Math.abs(b[1]));
 export class Jugador extends THREE.Group {
   constructor(camara) {
     super(); this.es = 'jugador'; this.cid = 0; this.partida = null; this.vel = V(); this.cuerpo = { pos: this.position, vel: this.vel, r: 0.34, alto: ALTURA, activo: true, dueno: this, mask: 9, cosPiso: Math.cos(grados(52)), pegar: 0.45, enPiso: false, enPared: false, nPared: V(), nPiso: V(0, 1, 0) }; G.mundo.cuerpos.push(this.cuerpo);
@@ -70,9 +70,26 @@ export class Jugador extends THREE.Group {
     const b = V(b0.x + n.x * 0.62, 0, b0.z + n.z * 0.62), py = t.position.y + 0.12; if (M.rayo(V(p.x, py + 0.35, p.z), V(b.x, py + 0.35, b.z), 9)) return false; const s = M.rayo(V(b.x, py + 0.3, b.z), V(b.x, 0.3, b.z), 1); if (!s || s.position.y < 1 || s.normal.y < 0.6) return false;
     b.y = Math.max(s.position.y + 0.04, p.y - 0.25); if (!M.capsulaLibre(mas(b, V(0, 0.06, 0)), 0.34, this.cuerpo.alto, 9, -0.03)) return false; this._pasa = { a: p.clone(), b, y: Math.max(py - 0.55, Math.max(p.y, b.y) + 0.15), t: 0, n }; this.vel.set(0, 0, 0); this.tactil_saltar = false; this._pisada(p, -6, 0.8); return true;
   }
+  // ventana rota que hay enfrente: por dónde cruzarla y dónde se cae del otro lado
+  _ventana(dir) {
+    if (!G.dano) return null; const h = V(dir.x, 0, dir.z), p = this.position, M = G.mundo; if (h.length() < 0.2) { h.copy(frenteDe(this)); h.y = 0; } h.normalize();
+    for (const [i, v] of G.dano.vidrios) {
+      const f = v.roto && G.dano.formas['v' + i]; if (!f || Math.abs(f.c.x - p.x) > 2.5 || Math.abs(f.c.z - p.z) > 2.5) continue; const x = f.h.x < f.h.z, e = x ? 'x' : 'z', l = x ? 'z' : 'x', d = f.c[e] - p[e], s = Math.sign(d) || 1;
+      const alfeizar = f.mn.y, dintel = f.mx.y; if (Math.abs(d) > 1.1 || h[e] * s < 0.5 || f.h[l] < 0.4 || dintel - alfeizar < 0.7 || alfeizar - p.y > 1.65 || dintel - p.y < 1.2 || p[l] < f.mn[l] - 0.15 || p[l] > f.mx[l] + 0.15) continue;
+      const q = clamp(p[l], f.mn[l] + 0.38, f.mx[l] - 0.38), en = (t, y, o = 0) => { const r = V(0, y, 0); r[e] = f.c[e] + s * t; r[l] = q + o; return r; }, y = (alfeizar + dintel) / 2; if (M.rayo(V(p.x, y, p.z), en(-0.3, y), 1) || M.rayo(en(-0.3, y), en(0.4, y), 1)) continue; // marco, puerta o mueble en el medio
+      let b = null; // primer lugar libre para caer: derecho, después más lejos (pasando un murete o una baranda) o a un costado de un mueble
+      for (const [t, o] of CAIDAS) { const c = en(t, y, o); if (M.rayo(en(0.3, y), c, 1)) continue; const a = M.rayo(c, en(t, 0.3, o), 1); if (!a || a.position.y < 1 || a.normal.y < 0.6) continue; c.y = a.position.y + 0.04; if (M.capsulaLibre(mas(c, V(0, 0.06, 0)), 0.32, ALTURA * 0.62, 9, -0.03)) { b = c; break; } }
+      if (!b) continue; const n = V(0, 0, 0); n[e] = s; return { b, n, y: alfeizar, dintel };
+    }
+    return null;
+  }
+  _pasar_ventana(dir) {
+    const w = this._ventana(dir); if (!w) return false; const p = this.position; this._agachar(true); // agachado y con los ojos en el medio del hueco
+    this._pasa = { a: p.clone(), b: w.b, n: w.n, t: 0, dura: 0.55, y: Math.min(w.y - 0.3, w.dintel - 1.35), agachado: true }; this.vel.set(0, 0, 0); this.tactil_saltar = false; this._pisada(p, -6, 0.8); return true;
+  }
   fisica(dt) {
     const p = this.position, v = this.vel, k = this.cuerpo, P = this.partida;
-    if (this._pasa) { const s = this._pasa; s.t += dt / 0.36; const u = clamp(s.t, 0, 1), w = suave(0, 1, u), y = lerp(s.a.y, s.b.y, u); p.set(lerp(s.a.x, s.b.x, w), y + (s.y - (s.a.y + s.b.y) * 0.5) * Math.sin(u * Math.PI), lerp(s.a.z, s.b.z, w)); this.rotation.y = this.mirar_y; this.cabeza.rotation.x = this.mirar_x; v.set(0, 0, 0); this._salto_antes = true; if (u >= 1 || !this.vivo) { v.copy(s.n).multiplyScalar(3); this._pasa = null; } return; }
+    if (this._pasa) { const s = this._pasa; s.t += dt / (s.dura || 0.36); const u = clamp(s.t, 0, 1), w = suave(0, 1, u), y = lerp(s.a.y, s.b.y, u); p.set(lerp(s.a.x, s.b.x, w), y + (s.y - (s.a.y + s.b.y) * 0.5) * Math.sin(u * Math.PI), lerp(s.a.z, s.b.z, w)); if (s.agachado) { if (s.b.y < s.a.y - 0.6) p.y = u < 0.5 ? lerp(s.a.y, s.y, suave(0, 0.5, u)) : lerp(s.y, Math.max(s.b.y, s.y - 0.5), suave(0.5, 1, u)); this.cabeza.position.y = lerp(this.cabeza.position.y, OJOS - 0.55, Math.min(1, dt * 14)); } this.rotation.y = this.mirar_y; this.cabeza.rotation.x = this.mirar_x; v.set(0, 0, 0); this._salto_antes = true; if (u >= 1 || !this.vivo) { v.copy(s.n).multiplyScalar(3); this._pasa = null; } return; }
     this._destrabar(dt); this.en_escala = G.mundo.escalaEn(p, this.en_escala, this.enPiso);
     if (p.y < 0.4) { const q = G.nav.puntoCercano(V(p.x, Math.max(p.y, 1.4), p.z)); if (q) { p.copy(q).y += 0.15; v.set(0, 0, 0); } } // red de seguridad
     const yo = P && P.p.get(this.cid); if (yo) this.vida = yo.vida; this.adrenalina = Math.max(0, this.adrenalina - dt); this.carrera = Math.max(0, this.carrera - dt); this.habilidad_espera = Math.max(0, this.habilidad_espera - dt); for (const [c, t] of this.marcados) if (t - dt <= 0) this.marcados.delete(c); else this.marcados.set(c, t - dt);
@@ -100,7 +117,7 @@ export class Jugador extends THREE.Group {
     }
     this._dir = dir; let ac = this.enPiso ? 12 : 3; this._sin_control = Math.max(0, this._sin_control - dt); if (this._sin_control > 0) ac = 0.8; v.x = acercar(v.x, dir.x * vel, ac * vel * dt); v.z = acercar(v.z, dir.z * vel, ac * vel * dt); const salta = tecla('Space') || this.tactil_saltar, nuevo = salta && !this._salto_antes; if (this.enPiso) this._doble = false;
     if (nada) { const y = qa ? -2 : clamp((this.agua - 1.42 - p.y) * 1.8, -1.4, 1.4); v.y = lerp(v.y, y, Math.min(1, dt * 3)); if (nuevo) v.y = 3.4; k.enPiso = false; }
-    else if (nuevo && this._aturdido <= 0 && this._pasar_baranda(dir)) { this._salto_antes = salta; return; }
+    else if (nuevo && this._aturdido <= 0 && (this._pasar_ventana(dir) || this._pasar_baranda(dir))) { this._salto_antes = salta; return; }
     else if (!this.enPiso) { v.y -= GRAV * dt; if (nuevo && (dc.pared || Juego.tiene('trepador')) && k.enPared && this._salto_pared <= 0) { const n = k.nPared; v.set(n.x * 6.5 + v.x * 0.4, SALTO * 1.05, n.z * 6.5 + v.z * 0.4); this._salto_pared = 0.35; this.tactil_saltar = false; this._pisada(p, -4, 0.8); } else if (nuevo && !this._doble && esHoja(a.tipo) && this._aturdido <= 0) { this._doble = true; v.y = SALTO * 1.15; this.tactil_saltar = false; Sonido.reproducir('empuje', p, -16, 1.8); } }
     else if (salta && this._aturdido <= 0) { v.y = SALTO; this.tactil_saltar = false; k.enPiso = false; }
     this._salto_antes = salta; if (this._empuje.lengthSq() > 0) { v.add(this._empuje); if (Math.hypot(this._empuje.x, this._empuje.z) > 3) this._sin_control = 0.45; this._empuje.set(0, 0, 0); if (v.y > 0.5) { p.y += 0.05; k.enPiso = false; } }

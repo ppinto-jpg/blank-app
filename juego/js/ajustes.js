@@ -18,10 +18,10 @@ export const DIFICULTAD = {
   normal: { nombre: 'Normal', punteria: 1, reaccion: 1, dano: 1 },
   dificil: { nombre: 'Difícil', punteria: 1.35, reaccion: 0.7, dano: 1.2 },
 };
-const CLAVES = ['nombre', 'modo', 'dificultad', 'bots', 'marineros', 'sensibilidad', 'calidad', 'campo_vision', 'elegida', 'equipo', 'volumen', 'invertir', 'alternar', 'sens_mira', 'vibrar', 'guia', 'guia_caza', 'cortes'];
+const CLAVES = ['nombre', 'modo', 'dificultad', 'bots', 'marineros', 'm10', 'sensibilidad', 'calidad', 'campo_vision', 'elegida', 'equipo', 'volumen', 'invertir', 'alternar', 'sens_mira', 'vibrar', 'guia', 'guia_caza', 'cortes'];
 const VENT = ['maratonista', 'manos', 'sombra'], EQUIPO = () => Object.fromEntries(Clases.LISTA.map((k) => [k, { ...Clases.partes(k), ventajas: [...VENT] }])), ventOk = (v) => (Array.isArray(v) ? RANURAS.map((r, i) => (r[2].includes(v[i]) ? v[i] : VENT[i])) : [...VENT]);
 export const Juego = {
-  nombre: 'Marinero', modo: 'equipos', dificultad: 'normal', bots: 11, marineros: 20, sensibilidad: 1, calidad: 'alta', campo_vision: 78, volumen: 0.8, invertir: false, alternar: false, sens_mira: 0.55, vibrar: true, guia: false, guia_caza: false, cortes: {}, en_caza: false,
+  nombre: 'Marinero', modo: 'equipos', dificultad: 'normal', bots: 11, marineros: 10, m10: true, sensibilidad: 1, calidad: 'alta', campo_vision: 78, volumen: 0.8, invertir: false, alternar: false, sens_mira: 0.55, vibrar: true, guia: false, guia_caza: false, cortes: {}, en_caza: false,
   red: '', sala: '', auto: '', elegida: 'asalto', equipo: null, activas: [], probar_red: false, _fija: '',
   // la clase con su equipo, como texto (ver clases.js)
   get clase() { return this.en_caza ? `asalto.revolver_sil.cuchillo.frag.flash.marcar.${this.mio.skin}` : this._fija || Clases.codigo(this.equipo[this.elegida]); },
@@ -38,6 +38,7 @@ export const Juego = {
     if (tactil) { this.calidad = 'media'; this.bots = 7; }
     try {
       const g = JSON.parse(localStorage.getItem('obt.ajustes') || '{}');
+      if (!g.m10) delete g.marineros; // antes el valor de fábrica era 20
       for (const k of CLAVES) if (k in g) this[k] = g[k];
       if (!g.equipo && typeof g.clase === 'string') { const e = Clases.partes(g.clase); this.elegida = e.base; this.equipo = EQUIPO(); for (const k in this.equipo) this.equipo[k].ventajas = ventOk(g.ventajas); Object.assign(this.equipo[e.base], e); } // guardado del formato anterior
     } catch { /* ajustes rotos: valores de fábrica */ }
