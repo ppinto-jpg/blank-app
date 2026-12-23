@@ -24,6 +24,7 @@ export const PORTE = {
   tommy: { vida: 30, vel: 0.95, l: 1 }, recortada: { vida: 40, vel: 0.95, l: 2 }, escudo: { vida: 60, vel: 0.95, l: 1, t: 4 }, bayoneta: { vida: 20, vel: 0.95 }, blaster: { vida: 10, vel: 1.05, pared: true }, hoja_faro: { vida: 40, vel: 1.08, pared: true }, hoja_niebla: { vida: 45, vel: 1.04 },
 };
 export const PRINCIPALES = ['fusil', 'famas', 'semi', 'subfusil', 'silenciado', 'uzis', 'tommy', 'ametralladora', 'pesada', 'escopeta', 'recortada', 'francotirador', 'cerrojo', 'bayoneta', 'ballesta', 'blaster', 'cohete', 'revolver', 'hoja_faro', 'hoja_niebla', 'escudo', 'guantes', 'cuchillo'];
+export const ESPECIALES = ['revolver_sil', 'pistola']; // válidas pero no se eligen en la armería: son del modo Cacería
 export const SECUNDARIAS = ['pistola', 'revolver', 'recortada', 'uzis', 'cuchillo', 'guantes'], LETALES = ['frag', 'semtex'], TACTICAS = ['flash', 'concusion'];
 export const NOMBRE_GRANADA = { frag: 'Granada', flash: 'Flash', concusion: 'Concusión', semtex: 'Semtex' }, GRANADAS = ['frag', 'flash', 'concusion', 'semtex'];
 export const DESC_GRANADA = { frag: 'Rebota y explota a los pocos segundos.', semtex: 'Se pega donde cae.', flash: 'Enceguece y aturde el oído.', concusion: 'Marea y frena.' };
@@ -38,8 +39,8 @@ export const PREARMADAS = Object.keys(PRE);
 const de = (l, x, alt) => (l.includes(x) ? x : alt);
 // deja cualquier texto (también el que llega por red) en un equipo válido
 export function partes(c) {
-  c = String(c || ''); const [b, p, s, l, t, h, k] = (PRE[c] || c).slice(0, 120).split('.'), base = de(LISTA, b, 'asalto'), principal = de(PRINCIPALES, p, 'fusil'), sec = de(SECUNDARIAS, s, 'pistola');
-  return { base, principal, secundaria: sec === principal ? 'pistola' : sec, letal: de(LETALES, l, 'frag'), tactica: de(TACTICAS, t, 'flash'), hab: h in HABILIDADES ? h : 'adrenalina', skin: SKINS[k] ? k : 'tripulante' };
+  c = String(c || ''); const [b, p, s, l, t, h, k] = (PRE[c] || c).slice(0, 120).split('.'), base = de(LISTA, b, 'asalto'), principal = PRINCIPALES.includes(p) || ESPECIALES.includes(p) ? p : 'fusil', sec = de(SECUNDARIAS, s, 'pistola');
+  return { base, principal, secundaria: sec === principal ? (sec === 'pistola' ? 'cuchillo' : 'pistola') : sec, letal: de(LETALES, l, 'frag'), tactica: de(TACTICAS, t, 'flash'), hab: h in HABILIDADES ? h : 'adrenalina', skin: SKINS[k] ? k : 'tripulante' };
 }
 export const codigo = (e) => [e.base, e.principal, e.secundaria, e.letal, e.tactica, e.hab, e.skin].join('.');
 export const normal = (c) => codigo(partes(c));

@@ -1,5 +1,5 @@
 // Menú principal: modo, clase, sala online y ajustes. Las armas y las ventajas viven en la armería. Atrás se ve el buque en vivo.
-import { Juego, MODOS, DIFICULTAD } from './ajustes.js';
+import { Juego, MODOS, CORTES, DIFICULTAD } from './ajustes.js';
 import * as Clases from './clases.js';
 import * as Armas from './armas.js';
 import { SKINS } from './skins.js';
@@ -20,9 +20,15 @@ export class Menu {
   }
   va() { Juego.guardar(); this.o.jugar(); }
   valores() { $('botsV').textContent = Juego.bots; }
-  modo(k) { Juego.modo = k; for (const b of $('modos').children) b.setAttribute('aria-pressed', b.dataset.k === k); $('modoD').textContent = MODOS[k].desc; Juego.guardar(); }
+  modo(k) { Juego.modo = k; for (const b of $('modos').children) b.setAttribute('aria-pressed', b.dataset.k === k); $('modoD').textContent = MODOS[k].desc; $('botsN').textContent = MODOS[k].solo ? 'Marineros' : 'Bots'; this.corte(); Juego.guardar(); }
+  // cómo termina: primero el tipo y después cuánto
+  corte() {
+    const m = Juego.modo, l = MODOS[m].cortes, n = $('corte'); n.hidden = !l; if (!l) return; const k = Juego.corte(m), foco = document.activeElement?.dataset?.c, b = (c, on, t) => `<button type="button" data-c="${c}" aria-pressed="${on}">${t}</button>`;
+    n.innerHTML = `<h3>La partida termina por</h3><div class="tipos" role="group" aria-label="Tipo de corte">${Object.keys(l).map((t) => b(t, t === k.tipo, CORTES[t].nombre)).join('')}</div><div class="tipos" role="group" aria-label="Cantidad">${l[k.tipo][1].map((v) => b(v, v === k.valor, v.toLocaleString('es-AR') + (k.tipo === 'tiempo' ? ' min' : ''))).join('')}</div><p class="nota">${CORTES[k.tipo].texto(k.valor)}</p>`;
+    for (const e of n.querySelectorAll('button')) e.onclick = () => { const c = e.dataset.c; if (CORTES[c]) Juego.poner_corte(m, c); else Juego.poner_corte(m, k.tipo, +c); Juego.guardar(); this.corte(); }; if (foco) n.querySelector(`[data-c="${foco}"]`)?.focus();
+  }
   clases() { const n = $('clases'); n.innerHTML = Clases.LISTA.map((k) => `<button type="button" data-k="${k}" aria-pressed="${k === Juego.elegida}">${tarjeta(k)}</button>`).join(''); for (const b of n.children) b.onclick = () => { Juego.elegir(b.dataset.k); Juego.guardar(); this.clases(); n.querySelector(`[data-k=${b.dataset.k}]`).focus(); }; this.maniqui.poner(Juego.clase); }
-  mostrar() { this.n.classList.add('on'); ponerOpciones($('ajustes'), true); this.modo(Juego.modo); this.clases(); const p = progreso(), [n, x, q] = nivel_de(p.xp); $('nivel').innerHTML = p.partidas ? `<b>Nivel ${n}</b><span class="xp"><i style="width:${x / q * 100}%"></i></span>${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'}, mejor racha ${p.mejor_racha}` : ''; }
+  mostrar() { Juego.en_caza = false; this.n.classList.add('on'); ponerOpciones($('ajustes'), true); this.modo(Juego.modo); this.clases(); const p = progreso(), [n, x, q] = nivel_de(p.xp); $('nivel').innerHTML = p.partidas ? `<b>Nivel ${n}</b><span class="xp"><i style="width:${x / q * 100}%"></i></span>${p.partidas} ${p.partidas === 1 ? 'partida' : 'partidas'}, mejor racha ${p.mejor_racha}` : ''; }
   ocultar() { this.n.classList.remove('on'); this.armeria.n.classList.remove('on'); this.maniqui.liberar(); }
   proceso(dt) { this.maniqui.proceso(dt, this.n.classList.contains('on') || this.armeria.abierta); }
 }

@@ -27,6 +27,11 @@ class Audio_ {
   pausar(v) { if (v === this.quieto) return; this.quieto = v; if (this.c) this.mundo.gain.setTargetAtTime(v ? 0 : 1, this.c.currentTime, 0.05); }
   // cierre de partida: tres notas que suben si ganaste y bajan si no
   cierre(gano) { if (!this.c || this.c.state !== 'running') return; const c = this.c, L = gano ? [220, 277.2, 329.6, 440] : [220, 207.7, 164.8]; L.forEach((f, i) => { const t = c.currentTime + i * 0.2, g = c.createGain(); g.connect(this.maestro); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + (i === L.length - 1 ? 1.8 : 0.7)); for (const m of [1, 2.003, 0.5]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f * m; o.connect(g); o.start(t); o.stop(t + 2); } }); }
+  // sirena de alarma general: dos tonos que se alternan, por los parlantes del buque
+  sirena(v) {
+    if (this._sir) { const s = this._sir; this._sir = null; s.g.gain.setTargetAtTime(0, this.c.currentTime, 0.15); setTimeout(() => { for (const o of s.o) o.stop(); s.g.disconnect(); }, 900); } if (!v || !this.c) return; const c = this.c, g = c.createGain(), f = c.createBiquadFilter(), lfo = c.createOscillator(), a = c.createGain(), O = [lfo];
+    lfo.type = 'square'; lfo.frequency.value = 0.8; a.gain.value = 95; lfo.connect(a); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7; for (const [m, k] of [[1, 0.6], [2.01, 0.25]]) { const o = c.createOscillator(), h = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 520 * m; h.gain.value = k; a.connect(o.frequency); o.connect(h).connect(f); O.push(o); } g.gain.value = 0; g.gain.setTargetAtTime(0.075, c.currentTime, 0.1); f.connect(g).connect(this.mundo); for (const o of O) o.start(); this._sir = { g, o: O };
+  }
   _elegir(n) { let k = 0; while (this.buf[n + '_' + (k + 1)]) k++; return k ? this.buf[n + '_' + (1 + azarI(k))] : this.buf[n]; }
   _pan(pos, ref, max) { const p = this.c.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = 1; this._ubicar(p, pos); return p; }
   _ubicar(p, pos) { if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z); }
@@ -53,6 +58,6 @@ class Audio_ {
     if (this.c.state !== 'running' || !this.oyente) return;
     for (const h of this.bucles) { const p = h.nodo.isVector3 ? h.nodo : posMundo(h.nodo), d = p.distanceTo(this.oyente); if (d > 30 || (h.nodo.visible === false)) { if (h.f) { try { h.f.stop(); } catch { /* ya paró */ } h.g.disconnect(); h.f = null; } continue; } if (!h.f) { this._arrancar(h); if (!h.f) continue; } this._ubicar(h.p, p); h.g.gain.value = db(h.vol) * clamp((30 - d) / 5, 0, 1); h.f.playbackRate.value = h.tono; }
   }
-  limpiar() { for (const h of [...this.bucles]) h.parar(); this.sordo = 0; this.eco = 0; }
+  limpiar() { this.sirena(false); for (const h of [...this.bucles]) h.parar(); this.sordo = 0; this.eco = 0; }
 }
 export const Sonido = new Audio_();

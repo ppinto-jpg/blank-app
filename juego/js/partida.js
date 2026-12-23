@@ -5,6 +5,7 @@ import * as Clases from './clases.js';
 import * as Armas from './armas.js';
 import { Sonido } from './sonido.js';
 import { Bot } from './bot.js';
+import { Caceria } from './caceria.js';
 import { Granada } from './granada.js';
 import { Proyectil } from './proyectil.js';
 import { esHoja, usarPoder, verPoder, blanco } from './hojas.js';
@@ -19,13 +20,15 @@ const CENTRO = V(-8, 11.83, 0);
 export class Partida {
   constructor() {
     this.baja = senal(); this.aviso = senal(); this.impacto = senal(); this.modo = Juego.modo; this.jugador = null; this.p = new Map(); this._sig = 0; this.tiempo = 360; this.terminada = false; this.ganador = ''; this.marcador = { puente: 0, proa: 0 }; this.meta = 30;
-    this.bases = []; this.sitios = []; this.bomba = {}; this.ronda = 0; this.rondas = { puente: 0, proa: 0 }; this.atacantes = 'proa'; this.cajas = []; this.red = null; this.espejo = false; this._puntos_t = 0; this.paquetes = new Map(); this._paquete_sig = 0; this._aura_t = 0; this.lista = false; this._devuelto = false; this._enfriando = new Map();
+    this.bases = []; this.sitios = []; this.bomba = {}; this.ronda = 0; this.rondas = { puente: 0, proa: 0 }; this.atacantes = 'proa'; this.cajas = []; this.red = null; this.espejo = false; this._puntos_t = 0; this.paquetes = new Map(); this._paquete_sig = 0; this._aura_t = 0; this.lista = false; this._devuelto = false; this._enfriando = new Map(); this.caza = null; Juego.en_caza = false; this.corte = { tipo: 'bajas', valor: 30 }; this.desempate = false;
   }
   empezar() { this.lista = true; if (!this.espejo) this._empezar(); }
+  nombre_bot(i) { return NOMBRES_BOT[i % NOMBRES_BOT.length]; }
   _empezar() {
+    if (this.modo === 'caceria') { if (!this.red) { Juego.en_caza = true; this.tiempo = 0; this.caza = new Caceria(this); return this.caza.empezar(); } Juego.modo = this.modo = 'todos'; } // la cacería es de a uno
     const eq = Juego.conEquipos() ? 'puente' : ''; this._agregar('jugador', Juego.nombre, eq, this.jugador); this.jugador.cid = 0; this.p.get(0).clase = Juego.clase; const n = Juego.bots;
     for (let i = 0; i < n; i++) { const e = Juego.conEquipos() ? (i < Math.floor(n / 2) ? 'puente' : 'proa') : ''; this.sumarBot(NOMBRES_BOT[i % NOMBRES_BOT.length], e, Clases.paraBot(i + azarI(3))); }
-    const m = this.modo; if (m === 'todos') { this.meta = 30; this.tiempo = 360; } else if (m === 'equipos') { this.meta = 30; this.tiempo = 480; } else if (m === 'conquista') { this.meta = 200; this.tiempo = 600; this._armar_bases(); } else if (m === 'bomba') { this.meta = 4; this._armar_sitios(); this._ronda_bomba(true); return; }
+    const m = this.modo, k = (this.corte = Juego.corte(m)); this.meta = k.tipo === 'tiempo' ? Infinity : k.valor; this.tiempo = k.tipo === 'tiempo' ? k.valor * 60 : 0; if (m === 'conquista') this._armar_bases(); else if (m === 'bomba') { this._armar_sitios(); this._ronda_bomba(true); return; }
     this._armar_cajas(); for (const c of this.p.keys()) this._reaparecer(c); this.aviso.emitir(MODOS[m].nombre + (eq === '' ? '' : ' · jugás en el equipo Puente'));
   }
   sumarBot(nombre, equipo, clase) { const b = new Bot(this, { dif: DIFICULTAD[Juego.dificultad], equipo, nombre, clase }); b.cid = this._agregar('bot', nombre, equipo, b); this.p.get(b.cid).clase = clase; return b; }
@@ -46,7 +49,7 @@ export class Partida {
       const desde = this.pecho_de(at), f = this.factor_bloqueo(vi, desde);
       if (f < 1) { cuanto *= f; Sonido.reproducir('escudo', donde, -4, azar(0.9, 1.2)); }
     }
-    if (v.blindaje > 0 && !cabeza) { const q = Math.min(v.blindaje, cuanto * 0.6); v.blindaje -= q; cuanto -= q; }
+    if (this.caza) cuanto = this.caza.sorpresa(vi, cuanto, at); if (v.blindaje > 0 && !cabeza) { const q = Math.min(v.blindaje, cuanto * 0.6); v.blindaje -= q; cuanto -= q; }
     v.vida -= cuanto; v.ultimo_dano = G.t; const n = v.nodo; if (n.es === 'bot' && at !== -1 && a) n.alertar(at, this.pecho_de(at)); if (n.es === 'jugador' && a) n.herido(cuanto, this.pecho_de(at));
     const mato = v.vida <= 0; if (at === this.jugador.cid) this.impacto.emitir(cabeza, mato); if (v.tipo === 'remoto' && this.red && a) this.red.avisar_dano(vi, cuanto, this.pecho_de(at)); if (mato) this._matar(vi, at, cabeza);
   }
@@ -74,12 +77,13 @@ export class Partida {
   _mostrar(c, id, o, d) { if (this.red) this.red.enviar_poder(c, id, o, d); verPoder(this, c, id, o, d); }
   poder(c, id, o, d) { if (this.espejo) { if (id === 'empuje') this.empuje(c, o, d); else if (id === 'ahogo' && blanco(this, c, o, d) === -1) return false; else { this.red.pedir_poder(id, o, d); if (id !== 'ahogo') verPoder(this, c, id, o, d); } return true; } return usarPoder(this, c, id, o, d); }
   _matar(vi, at, cabeza) {
-    const v = this.p.get(vi); v.vivo = false; v.vida = 0; v.muertes++; v.reaparece = this.modo !== 'bomba' ? 4 : 1e9; const n = v.nodo; n.morir(); if (n.es === 'remoto' && this.red) this.red.avisar_muerte(vi);
+    const v = this.p.get(vi); v.vivo = false; v.vida = 0; v.muertes++; v.reaparece = this.modo !== 'bomba' && !this.caza ? 4 : 1e9; const n = v.nodo; n.morir(); if (n.es === 'remoto' && this.red) this.red.avisar_muerte(vi);
     let na = 'el mar', ca = C(0.7, 0.8, 0.9); const a = at !== -1 ? this.p.get(at) : null; if (a) { a.bajas++; a.puntos += 100 + (cabeza ? 25 : 0); na = a.nombre; ca = this.color_de(at); if (a.equipo !== '' && this.modo === 'equipos') this.marcador[a.equipo]++; }
     const cv = this.color_de(vi); this.baja.emitir(na, v.nombre, cabeza, ca, cv, at, vi); if (this.red) this.red.enviar_baja(na, v.nombre, cabeza, ca, cv, at, vi);
-    if (n.es === 'bot' && this.bomba.cargador === vi) { this.bomba.cargador = -1; this.bomba.suelta = n.position.clone(); } this._revisar_fin();
+    if (n.es === 'bot' && this.bomba.cargador === vi) { this.bomba.cargador = -1; this.bomba.suelta = n.position.clone(); } if (this.caza) this.caza.murio(vi); this._revisar_fin();
   }
-  ruido_disparo(c, pos) {
+  ruido_disparo(c, pos, fuerza = 1) {
+    if (this.caza) { const q = this.p.get(c); if (fuerza > 0) q.disparo = G.t; return this.caza.ruido(c, pos, fuerza > 0 ? (Juego.tiene('sombra') && c === 0 ? 30 : 45) : Juego.tiene('sombra') ? 4 : 7); }
     let oye = 40; const q = this.p.get(c); if (q) { q.disparo = G.t; if ((q.ventajas || []).includes('sombra')) { q.disparo = -100; oye = 14; } } // con sombra no sale en el minimapa y lo oyen de más cerca
     for (const [k, o] of this.p) if (o.nodo.es === 'bot' && o.vivo && this.es_enemigo(k, c) && dist(o.nodo.position, pos) < oye && o.nodo.enemigo === -1) o.nodo.alertar(c, pos);
   }
@@ -87,15 +91,15 @@ export class Partida {
   _conectado(q) { return G.nav.conectado(q, CENTRO); }
   _lado(eq) { if (this.modo === 'bomba') return eq === this.atacantes ? { x0: 22, x1: 55 } : { x0: -45, x1: -10 }; return eq === 'puente' ? { x0: -75, x1: -25 } : { x0: 20, x1: 66 }; }
   punto_aparicion(c) {
-    const eq = this.p.get(c).equipo; if (this.modo === 'conquista') { const m = this.bases.filter((b) => b.dueno === eq); if (m.length) return this._punto_nav({ cerca: m[azarI(m.length)].pos, radio: 9 }); }
+    if (this.caza) return this.caza.donde_aparece(c); const eq = this.p.get(c).equipo; if (this.modo === 'conquista') { const m = this.bases.filter((b) => b.dueno === eq); if (m.length) return this._punto_nav({ cerca: m[azarI(m.length)].pos, radio: 9 }); }
     if (eq !== '') return this._punto_nav({ ...this._lado(eq), spawn: true }); let mejor = CENTRO.clone(), md = -1; for (let i = 0; i < 10; i++) { const q = this._punto_nav({ spawn: true }); let d = 1e9; for (const k of this.enemigos_de(c)) d = Math.min(d, dist(q, this.pecho_de(k))); if (d > md) { md = d; mejor = q; } } return mejor;
   }
   _reaparecer(c) {
     const v = this.p.get(c), d = Clases.dato(v.clase || 'asalto'); v.vivo = true; v.vida_max = v.vida = d.vida; v.blindaje = d.blindaje; const q = this.punto_aparicion(c), pos = mas(q, V(0, 0.1, 0));
-    if (this.red) this.red.enviar_clase(c, v.clase); v.nodo.reaparecer(pos); if (v.nodo.es === 'remoto' && this.red) this.red.avisar_reaparicion(c, pos);
+    if (this.red) this.red.enviar_clase(c, v.clase); v.nodo.reaparecer(pos); if (this.caza) this.caza.vestir(c); if (v.nodo.es === 'remoto' && this.red) this.red.avisar_reaparicion(c, pos);
   }
   objetivo_de(b) {
-    const m = this.modo;
+    if (this.caza) return this.caza.destino(b); const m = this.modo;
     if (m === 'conquista') { let mejor = null, md = 1e9; for (const s of this.bases) { if (s.dueno === b.equipo && s.quien !== 'disputa') continue; const d = dist(b.position, s.pos) + Math.random() * 25; if (d < md) { md = d; mejor = s.pos; } } if (mejor) return this._punto_nav({ cerca: mejor, radio: 4 }); }
     else if (m === 'bomba') { const B = this.bomba; if (B.activa) { if (b.equipo === this.atacantes) return B.plantada ? this._punto_nav({ cerca: B.pos, radio: 6, bajo: true }) : this.sitios[B.sitio_ataque].pos.clone(); return B.plantada ? B.pos.clone() : this._punto_nav({ cerca: this.sitios[b.cid % this.sitios.length].pos, radio: 7, bajo: true }); } }
     else if (m === 'equipos') { const r = Math.random(); if (r < 0.35) return this._punto_nav({ x0: -35, x1: 25 }); if (r < 0.6) return this._punto_nav(this._lado(b.equipo === 'puente' ? 'proa' : 'puente')); const t = this._tiro_reciente(b); if (t) return this._punto_nav({ cerca: t, radio: 8 }); }
@@ -107,20 +111,27 @@ export class Partida {
   proceso(dt) {
     for (const s of this.bases) if (s.tela) s.tela.rotation.y = Math.sin(G.t * 1.3 + s.pos.x) * 0.25;
     if (!this.lista || this.terminada || this.espejo) return;
-    if (this.modo !== 'bomba') { this.tiempo -= dt; if (this.tiempo <= 0) { this.tiempo = 0; this._terminar_por_tiempo(); return; } }
+    if (this.modo !== 'bomba') { if (this.corte.tipo === 'tiempo' && !this.caza) { this.tiempo = Math.max(0, this.tiempo - dt); if (this.tiempo <= 0 && this._terminar_por_tiempo()) return; } else { this.tiempo += dt; if (this.corte.tipo === 'puntos' && !this.caza) this._revisar_fin(); } }
     for (const [c, v] of this.p) if (!v.vivo && v.reaparece < 1e8) { v.reaparece -= dt; if (v.reaparece <= 0) this._reaparecer(c); }
-    if (this.modo === 'conquista') this._paso_bases(dt); else if (this.modo === 'bomba') this._paso_bomba(dt); this._paso_cajas(dt); this._paso_salud(dt); this._paso_paquetes(dt);
+    if (this.modo === 'conquista') this._paso_bases(dt); else if (this.modo === 'bomba') this._paso_bomba(dt); else if (this.caza) this.caza.paso(dt); this._paso_cajas(dt); this._paso_salud(dt); this._paso_paquetes(dt);
   }
-  _revisar_fin() { if (this.modo === 'todos') { for (const q of this.p.values()) if (q.bajas >= this.meta) this._fin(q.nombre); } else if (this.modo === 'equipos') { for (const e in this.marcador) if (this.marcador[e] >= this.meta) this._fin(e); } else if (this.modo === 'bomba') this._revisar_ronda(); }
-  _terminar_por_tiempo() { if (this.modo === 'todos') { let m = null; for (const q of this.p.values()) if (!m || q.bajas > m.bajas) m = q; this._fin(m.nombre); } else this._fin(this.marcador.puente >= this.marcador.proa ? 'puente' : 'proa'); }
-  _fin(q) { if (this.terminada) return; this.terminada = true; this.ganador = EQUIPOS[q] ? EQUIPOS[q].nombre : q; const yo = this.p.get(this.jugador.cid), mio = yo ? yo.equipo : '', gane = mio !== '' ? q === mio : !!yo && q === yo.nombre; this.gane = gane; if (this.red) this.red.avisar_fin(this.ganador); this.aviso.emitir((gane ? '¡Ganaste! ' : 'Perdiste. ') + 'Gana ' + this.ganador); }
+  // lo que cuenta para ganar, según el corte elegido: bajas o puntos (en conquista, los de las bases)
+  _cuenta(q) { return this.corte.tipo === 'puntos' ? q.puntos : q.bajas; }
+  _del_equipo(e) { if (this.modo !== 'equipos' || this.corte.tipo !== 'puntos') return this.marcador[e]; let n = 0; for (const q of this.p.values()) if (q.equipo === e) n += q.puntos; return n; }
+  // [quién, cuánto] de mayor a menor
+  _orden() { return (this.modo === 'todos' ? [...this.p.values()].map((q) => [q.nombre, this._cuenta(q), q.id]) : ['puente', 'proa'].map((e) => [e, this._del_equipo(e)])).sort((a, b) => b[1] - a[1]); }
+  _revisar_fin() { if (this.caza) return; if (this.modo === 'bomba') return this._revisar_ronda(); const l = this._orden()[0]; if (l && l[1] >= this.meta) this._fin(l[0], l[2]); }
+  // devuelve true si terminó; con empate se sigue hasta que alguien se adelante
+  _terminar_por_tiempo() { const [a, b] = this._orden(); if (a && (!b || a[1] > b[1])) { this._fin(a[0], a[2]); return true; } if (!this.desempate) { this.desempate = true; this.aviso.emitir(`Empate: define ${this.modo === 'conquista' ? 'el próximo punto' : 'la próxima baja'}`); } return false; }
+  _fin(q, id = -1) { if (this.terminada) return; this.terminada = true; this.ganador = EQUIPOS[q] ? EQUIPOS[q].nombre : q; const yo = this.p.get(this.jugador.cid), mio = yo ? yo.equipo : '', gane = mio !== '' ? q === mio : !!yo && (id === -1 ? q === yo.nombre : id === yo.id); this.gane = gane; if (this.red) this.red.avisar_fin(this.ganador); this.aviso.emitir(this.caza ? this.caza.final().titulo : (gane ? '¡Ganaste! ' : 'Perdiste. ') + 'Gana ' + this.ganador); }
   tabla() { return [...this.p.values()].sort((a, b) => b.puntos - a.puntos || b.bajas - a.bajas); }
   texto_marcador() {
-    if (this.espejo) return this.red ? this.red.marcador_txt : ''; const m = this.marcador;
-    if (this.modo === 'todos') { if (!this.p.size) return ''; const l = this.tabla()[0], yo = this.p.get(this.jugador.cid); return `Vos ${yo ? yo.bajas : 0} · Líder ${l.nombre} ${l.bajas} / ${this.meta}`; }
-    if (this.modo === 'bomba') return `Ronda ${this.ronda} · Puente ${this.rondas.puente} · Proa ${this.rondas.proa}  (a ${this.meta})`; return `Puente ${m.puente} · Proa ${m.proa}  (a ${this.meta})`;
+    if (this.espejo) { const t = this.red ? this.red.marcador_txt : '', yo = this.p.get(this.jugador.cid); return yo ? t.replace(/^Vos [\d.]+/, `Vos ${(/puntos$/.test(t) ? yo.puntos : yo.bajas).toLocaleString('es-AR')}`) : t; } // el texto viene con las cuentas del anfitrión const m = this.marcador;
+    if (this.caza) return this.caza.marcador(); const N = (n) => n.toLocaleString('es-AR'), a = this.corte.tipo === 'tiempo' ? '' : N(this.meta), pt = this.corte.tipo === 'puntos' ? ' puntos' : '';
+    if (this.modo === 'todos') { if (!this.p.size) return ''; const l = this._orden()[0], yo = this.p.get(this.jugador.cid); return `Vos ${yo ? N(this._cuenta(yo)) : 0} · Líder ${l[0]} ${N(l[1])}${a && ' / ' + a}${pt}`; }
+    if (this.modo === 'bomba') return `Ronda ${this.ronda} · Puente ${this.rondas.puente} · Proa ${this.rondas.proa}  (a ${this.meta})`; return `Puente ${N(this._del_equipo('puente'))} · Proa ${N(this._del_equipo('proa'))}${a && `  (a ${a}${pt})`}`;
   }
-  texto_tiempo() { if (this.espejo) return this.red ? this.red.tiempo_txt : ''; const t = this.modo !== 'bomba' ? this.tiempo : this.bomba.tiempo || 0; return Math.floor(t / 60) + ':' + String(Math.floor(t) % 60).padStart(2, '0'); }
+  texto_tiempo() { if (this.espejo) return this.red ? this.red.tiempo_txt : ''; if (this.desempate) return 'DESEMPATE'; const t = this.modo !== 'bomba' ? this.tiempo : this.bomba.tiempo || 0; return Math.floor(t / 60) + ':' + String(Math.floor(t) % 60).padStart(2, '0'); }
   // ---- conquista ----
   _armar_bases() { for (const b of Datos.colisiones.bases || []) { const pos = G.nav.puntoCercano(V(...b.p)), dueno = pos.x < -30 ? 'puente' : pos.x > 40 ? 'proa' : '', n = this._bandera(pos, b.id); this.bases.push({ id: b.id, nombre: b.name, pos, dueno, prog: dueno !== '' ? 1 : 0, quien: '', ...n }); } }
   _bandera(pos, letra) {
@@ -172,7 +183,7 @@ export class Partida {
   _revisar_ronda() { const B = this.bomba; if (!B.activa) return; const n = { puente: 0, proa: 0 }; for (const q of this.p.values()) if (q.vivo) n[q.equipo]++; const d = this.atacantes === 'proa' ? 'puente' : 'proa'; if (n[this.atacantes] === 0 && !B.plantada) this._fin_ronda(d, 'eliminaron a los atacantes'); else if (n[d] === 0) this._fin_ronda(this.atacantes, 'eliminaron a los defensores'); }
   _fin_ronda(eq, porque) { const B = this.bomba; if (!B.activa) return; B.activa = false; this.rondas[eq]++; this.marcador = { ...this.rondas }; if (B.nodo) B.nodo.removeFromParent(); this.aviso.emitir(`Ronda para ${EQUIPOS[eq].nombre}: ${porque}`); if (this.rondas[eq] >= this.meta) return this._fin(eq); luego(4, () => { if (!this.terminada) this._ronda_bomba(false); }); }
   // ---- munición y salud ----
-  _armar_cajas() { for (let i = 0; i < 10; i++) { const pos = this._punto_nav(), n = this._caja_municion(V(0.6, 0.32, 0.36), C(0.22, 0.26, 0.16), 'MUNICIÓN', 26); n.position.copy(pos).add(V(0, 0.16, 0)); n.rotation.y = Math.random() * TAU; this.cajas.push({ nodo: n, pos, espera: 0 }); } }
+  _armar_cajas(n0 = 10, z = {}) { for (let i = 0; i < n0; i++) { const pos = this._punto_nav(z), n = this._caja_municion(V(0.6, 0.32, 0.36), C(0.22, 0.26, 0.16), 'MUNICIÓN', 26); n.position.copy(pos).add(V(0, 0.16, 0)); n.rotation.y = Math.random() * TAU; this.cajas.push({ nodo: n, pos, espera: 0 }); } }
   _caja_municion(t, color, texto, tam) {
     const k = pm(color, 0.25, 0.65), osc = pm(color.clone().multiplyScalar(0.55), 0.4, 0.6), l = [pintarPieza(new THREE.BoxGeometry(t.x, t.y * 0.72, t.z), k, V(0, -t.y * 0.14, 0)), pintarPieza(new THREE.BoxGeometry(t.x * 1.02, t.y * 0.26, t.z * 1.03), osc, V(0, t.y * 0.37, 0))];
     for (const s of [-1, 1]) { l.push(pintarPieza(new THREE.BoxGeometry(0.02, t.y * 0.3, 0.05), pm(C(0.5, 0.5, 0.48), 0.8, 0.4), V(s * t.x * 0.51, t.y * 0.15, 0))); l.push(pintarPieza(new THREE.BoxGeometry(0.05, t.y * 0.3, 0.015), pm(C(0.5, 0.5, 0.48), 0.8, 0.4), V(s * t.x * 0.3, t.y * 0.2, t.z * 0.52))); }
@@ -181,7 +192,7 @@ export class Partida {
   _rotulo(texto, tam, color, pos, rot) { const e = new Etiqueta(texto, { tam, color, borde: 4 }), m = new THREE.Mesh(new THREE.PlaneGeometry(e.scale.x, e.scale.y), new THREE.MeshBasicNodeMaterial({ map: e.tx, transparent: true, depthWrite: false })); m.position.copy(pos); m.rotation.set(rot.x, rot.y, rot.z); return m; }
   _paso_cajas(dt) {
     const j = this.jugador, yo = j && this.p.get(j.cid); if (!yo || !yo.vivo) return;
-    for (const c of this.cajas) { if (c.espera > 0) { c.espera -= dt; c.nodo.visible = c.espera <= 0; continue; } if (dist(j.position, c.pos) < 1.3 && j.arma.reserva < 240) { j.arma.reserva = Math.min(240, j.arma.reserva + 90); c.espera = 25; c.nodo.visible = false; Sonido.reproducir('recarga', c.pos, -6, 1.3); this.aviso.emitir('+90 balas'); } }
+    for (const c of this.cajas) { if (c.espera > 0) { c.espera -= dt; c.nodo.visible = c.espera <= 0; continue; } if (dist(j.position, c.pos) >= 1.3) continue; if (this.caza) { if (this.caza.municion(c)) { c.espera = 60; c.nodo.visible = false; } } else if (j.arma.reserva < 240) { j.arma.reserva = Math.min(240, j.arma.reserva + 90); c.espera = 25; c.nodo.visible = false; Sonido.reproducir('recarga', c.pos, -6, 1.3); this.aviso.emitir('+90 balas'); } }
   }
   _paso_salud(dt) {
     for (const v of this.p.values()) { if (!v.vivo) continue; if (v.vida < v.vida_max && G.t - v.ultimo_dano > 6) v.vida = Math.min(v.vida_max, v.vida + 15 * dt); const r = Clases.dato(v.clase || 'asalto').regen; if (r > 0) v.vida = Math.min(v.vida_max, v.vida + r * dt); }
