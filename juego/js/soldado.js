@@ -101,8 +101,10 @@ function construir(v, primera, enPistola) {
       const hierro = pm(C(0.2, 0.2, 0.22), 0.7, 0.4); k.tubo(0.015, 1.25, hierro, V(0, 0.062, -0.78)); k.caja(V(0.046, 0.045, 1), madera, V(0, 0.03, -0.62)); k.caja(V(0.05, 0.07, 0.26), madera, V(0, 0.02, -0.02)); k.caja(V(0.044, 0.1, 0.3), madera, V(0, -0.03, 0.22), V(-0.22, 0, 0));
       k.caja(V(0.012, 0.05, 0.1), acero, V(0.03, 0.04, -0.06)); k.caja(V(0.012, 0.045, 0.016), acero, V(0.036, 0.08, -0.02), V(-0.5, 0, 0)); for (const z of [-0.45, -0.85, -1.08]) k.caja(V(0.05, 0.052, 0.022), laton, V(0, 0.036, z));
       for (const s of S) k.caja(V(0.006, 0.02, 0.008), hierro, V(0.0085 * s, 0.1, -0.2)); k.caja(V(0.023, 0.014, 0.012), hierro, V(0, 0.083, -0.2)); k.caja(V(0.0045, 0.032, 0.01), laton, V(0, 0.091, -1.34)); k.caja(V(0.008, 0.03, 0.42), acero, V(0, 0.02, -1.56), O, 'Hoja_bayoneta'); k.boca(V(0, 0.062, -1.42)); break; }
+    case 'revolver_sil': k.tubo(0.02, 0.2, negro, V(0, 0.05, -0.43)); k.tubo(0.0215, 0.012, acero, V(0, 0.05, -0.335)); // sigue con el revólver
+    // eslint-disable-next-line no-fallthrough
     case 'revolver':
-      k.tubo(0.032, 0.05, acero, V(0, 0.035, -0.06), -1, X90, 'Tambor'); k.tubo(0.011, 0.24, acero, V(0, 0.05, -0.22)); k.caja(V(0.012, 0.03, 0.2), acero, V(0, 0.068, -0.2)); k.caja(V(0.022, 0.08, 0.04), madera, V(0, -0.04, 0.05), V(0.3, 0, 0)); k.caja(V(0.004, 0.018, 0.012), laton, V(0, 0.091, -0.29)); k.boca(V(0, 0.05, -0.35)); break;
+      k.tubo(0.032, 0.05, acero, V(0, 0.035, -0.06), -1, X90, 'Tambor'); k.tubo(0.011, 0.24, acero, V(0, 0.05, -0.22)); k.caja(V(0.012, 0.03, 0.2), acero, V(0, 0.068, -0.2)); k.caja(V(0.022, 0.08, 0.04), madera, V(0, -0.04, 0.05), V(0.3, 0, 0)); k.caja(V(0.004, 0.018, 0.012), laton, V(0, 0.091, -0.29)); k.boca(V(0, 0.05, v === 'revolver' ? -0.35 : -0.54)); break;
     case 'uzis':
       for (const x of [0, -0.28]) {
         k.caja(V(0.042, 0.062, 0.27), negro, V(x, 0.05, -0.05)); k.caja(V(0.034, 0.012, 0.2), acero, V(x, 0.086, -0.05)); k.tubo(0.012, 0.07, acero, V(x, 0.052, -0.215)); k.caja(V(0.034, 0.12, 0.046), negro, V(x, -0.035, 0.06), V(0.12, 0, 0)); k.caja(V(0.022, 0.13, 0.03), acero, V(x, -0.135, 0.073), V(0.12, 0, 0));

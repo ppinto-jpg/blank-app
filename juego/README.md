@@ -14,7 +14,8 @@ Después, abrí `http://localhost:8000`. Para publicarlo alcanza con copiar la c
 
 ## Qué incluye
 
-- **Combate:** todos contra todos, equipos, conquista de bases, y buscar y destruir. Tiene bots, 4 clases que cada uno arma a su gusto, ventajas, granadas y habilidades.
+- **Combate:** todos contra todos, equipos, conquista de bases, buscar y destruir, y cacería. En cada modo se elige cómo termina la partida: por bajas, por tiempo, por puntos o por rondas. Tiene bots, 4 clases que cada uno arma a su gusto, ventajas, granadas y habilidades.
+- **Cacería** (de a uno): revólver silenciado y cuchillo contra la tripulación. Hay que poner cuatro cargas en el casco y aguantar hasta que el buque se hunda. Los marineros ven, oyen, encuentran cuerpos y dan la alarma. Romper la radio y el tablero de bombas es optativo y ayuda.
 - **Armería:** cada clase (Asalto, Médico, Ingeniero, Explorador) guarda su arma principal (23), secundaria, granada, táctica, habilidad, tres ventajas y aspecto (32, a elección). Se abre desde el menú o durante la partida con `B`. Todo queda guardado en el navegador.
 - **Números de cada arma:** al elegir se ve daño, tiros por segundo, en cuántos tiros derriba, alcance, precisión, retroceso, cargador y recarga, comparados con el arma que llevás. Salen de la misma tabla con que dispara el juego (`js/estadisticas.js`).
 - **Duelo con hojas de luz:** aguante, guardia que devuelve los tiros hacia donde mirás, parada justa, combo de cuatro golpes, esquive, doble salto y tres poderes por hoja, con cámara al hombro.

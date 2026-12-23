@@ -147,3 +147,14 @@ body:has(#armeria.on) #menu{visibility:hidden}
 @media(max-aspect-ratio:115/100){#armeria{background:rgba(6,12,20,.88)!important}}
 @media(max-height:520px){.cuerpo{grid-template-columns:170px minmax(0,1fr);gap:10px}.ranuras button{padding:5px 9px}.ranuras b{font-size:16px}.ficha{grid-template-columns:1.35fr .9fr 1.5fr 1.05fr}}
 body:has(#armeria.enjuego.on) #hud{visibility:hidden}
+
+/* ---- cómo termina la partida ---- */
+#corte{margin:4px 0 14px}#corte h3{font-size:18px;color:var(--gris);font-weight:600;margin-bottom:8px}.tipos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.tipos button{flex:0 1 auto;min-width:72px}#corte .nota{min-height:0;margin-top:6px}
+#modos button:last-child:nth-child(odd){grid-column:1/-1}#modoD{margin-bottom:12px}
+/* ---- cacería ---- */
+#hud:has(.barra.on) .guia{opacity:0!important}
+#hud .caza{left:max(14px,env(safe-area-inset-left));top:12px;display:none;width:236px;background:linear-gradient(90deg,rgba(8,14,23,.78),rgba(8,14,23,.4));padding:8px 12px 9px;border-left:3px solid #7fe08a;--e:#7fe08a}#hud .caza.on{display:block}
+#hud .caza[data-e=sospecha]{--e:#ffcc4d;border-color:#ffcc4d}#hud .caza[data-e=visto]{--e:#ff9a4d;border-color:#ff9a4d}#hud .caza[data-e=alarma]{--e:#ff5a4d;border-color:#ff5a4d}
+.caza .est{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.caza .est b{font-size:21px;color:var(--e)}.caza .est span{font-size:15px;color:#dfe8ee}.caza .sos{display:block;height:4px;margin:4px 0 6px;background:linear-gradient(90deg,var(--e) calc(var(--v,0)*100%),rgba(255,255,255,.16) 0)}
+.caza ul{list-style:none;margin:0;padding:0;font-size:16px;line-height:1.32}.caza li{display:flex;gap:6px}.caza li b{color:#ff8066;width:13px}.caza li.opt b{color:#8cd8ff}.caza li em{font-style:normal;margin-left:auto;color:#cfdce6;font-variant-numeric:tabular-nums;white-space:nowrap}.caza li.ya{opacity:.75}.caza li.ya b{color:#7fe08a}
+#hud.tactil .caza{left:auto;right:max(8px,env(safe-area-inset-right));top:6px;width:min(196px,26vw);padding:4px 8px}.tactil .caza .est b{font-size:15px}.tactil .caza .est span{font-size:12px}.tactil .caza ul{font-size:12.5px;line-height:1.22}#hud.tactil:has(.caza.on) .lista{display:none}

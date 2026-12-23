@@ -25,11 +25,11 @@
   <div class="hoja">
     <header><h1>OBT 12.000 <span>A bordo</span></h1><p>Combate en el buque portacontenedores AG-01</p><div id="nivel"></div></header>
     <div class="fila arr"><label class="campo">Nombre<input id="nombre" maxlength="16" autocomplete="off" spellcheck="false"></label><button type="button" class="principal embarcar">Embarcar</button></div>
-    <section><h2>Modo</h2><div id="modos" class="botones dos"></div><p id="modoD" class="nota"></p>
-      <div class="fila"><label class="campo">Dificultad<select id="dificultad"></select></label><label class="campo ancho">Bots <output id="botsV"></output><input id="bots" type="range" min="1" max="15"></label></div></section>
+    <section><h2>Modo</h2><div id="modos" class="botones dos"></div><p id="modoD" class="nota"></p><div id="corte"></div>
+      <div class="fila"><label class="campo">Dificultad<select id="dificultad"></select></label><label class="campo ancho"><span id="botsN">Bots</span> <output id="botsV"></output><input id="bots" type="range" min="1" max="15"></label></div></section>
     <section><h2>Tu clase</h2><div id="clases" class="tarjetas"></div><button type="button" id="armar">Personalizar clases, armas y aspecto</button></section>
     <button type="button" class="principal embarcar">Embarcar</button>
-    <section><h2>Online con amigos</h2><div class="fila"><button type="button" id="crear">Crear sala</button><label class="campo ancho">Código<input id="codigo" maxlength="12" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button type="button" id="unirme">Unirme</button></div><p id="estado" class="nota" role="status">El que crea la sala elige el modo (Todos contra todos o Equipos) y tiene que dejar su juego abierto. Los demás entran con el código o con el link.</p></section>
+    <section><h2>Online con amigos</h2><div class="fila"><button type="button" id="crear">Crear sala</button><label class="campo ancho">Código<input id="codigo" maxlength="12" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button type="button" id="unirme">Unirme</button></div><p id="estado" class="nota" role="status">El que crea la sala elige el modo (Todos contra todos o Equipos) y cómo termina, y tiene que dejar su juego abierto. Los demás entran con el código o con el link.</p></section>
     <section><h2>Ajustes</h2><div id="ajustes" class="ajustes"></div></section>
     <section><h2>Recorrido 3D del proyecto</h2><p class="nota">Caminá el buque sin combate, miralo de afuera, cortalo por crujía o por cubierta y abrí la ficha de cada pieza.</p><button type="button" id="recorrer">Recorrer el buque</button></section>
   </div>

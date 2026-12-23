@@ -37,7 +37,7 @@ export class Ambiente {
       const es = texture(N, p.mul(0.23).add(vec2(U.t.mul(0.02), U.t.mul(-0.015)))).z, cre = smoothstep(0.38, 0.6, h.add(es.sub(0.5).mul(0.4))).mul(0.5), bor = baja(0, 2.6, dc.add(es.mul(2.2)).sub(0.6)).mul(smoothstep(0.2, 0.75, es.add(0.25))), foam = max(cre.mul(smoothstep(0.6, 0.95, es)), bor).mul(baja(60, 400, d)).clamp();
       const c = mix(agua, ref, fr).add(U.sol.mul(0.1).mul(bri).mul(float(1).sub(casco))); return mix(c, vec3(2.9, 3.05, 3.1), foam);
     })();
-    const o = (this.agua = new THREE.Mesh(g, m)); o.position.y = 8.6; o.frustumCulled = false; this.e.add(o); G.mar = { inclinar: (x, z) => { this.incl.value.set(Math.tan(x), 0, Math.tan(z)); } };
+    const o = (this.agua = new THREE.Mesh(g, m)); o.position.y = 8.6; o.frustumCulled = false; this.e.add(o); G.mar = { inclinar: (x, z) => { this.incl.value.set(Math.tan(x), 0, Math.tan(z)); }, nivel: (y) => { o.position.y = 8.6 + y; } };
   }
   // textura repetible: xy = normal de olitas, z = dibujo de espuma
   normales() {
