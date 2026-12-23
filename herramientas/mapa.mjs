@@ -454,7 +454,7 @@ const BORDA = x => mangaCub(x) - 0.2;
   hueco([7.6, 18.0, -2.9, 2.9], D.plat - 0.5, D.plat + 0.5);            // abertura del motor
   // costados y mamparos
   for (const s of [-1, 1]) muro('x', s * (hw + TC / 2), x0, x1, D.df - 0.3, D.ppal - LOSA, C.smPared, { t: TC, k: 'casco' });
-  muro('z', x0 - TC / 2, -hw - TC, hw + TC, D.df - 0.3, D.ppal - LOSA, C.smPared, { t: TC, k: 'casco' });
+  muro('z', x0 - TC / 2, -hw - TC, hw + TC, D.df - 0.3, D.ppal - LOSA, C.smPared, { t: TC, k: 'mamparo', aberturas: [{ a: -0.6, b: 0.6, y0: D.plat - D.df + 0.3, y1: D.plat - D.df + 2.3, tipo: 'puerta' }] });
   // mamparo SM / bodega 2 con puerta estanca al eje
   muro('z', x1 + TC / 2, -HZ - TC, HZ + TC, D.df - 0.3, D.ppal - LOSA, C.smPared, { t: TC, k: 'mamparo', aberturas: [{ a: -0.6, b: 0.6, y0: 0.3, y1: 2.3, tipo: 'puerta' }] });
   // baranda alrededor de la abertura del motor
@@ -474,18 +474,18 @@ const BORDA = x => mangaCub(x) - 0.2;
   caja([19.6, D.df, 3.0], [22.38, 4.6, 5.6], C.tubo, { k: 'tanque' });
   for (const [xx, zz] of [[5.2, -5.8], [5.2, 5.8], [19.6, -1.2]]) caja([xx - 0.6, D.df, zz - 0.6], [xx + 0.6, D.df + 1.3, zz + 0.6], C.verde, { k: 'maquina' });
   // cuartos de la plataforma: control (CCM), separadoras y taller
-  const cuarto = (x0c, x1c, z0c, z1c, puertaZ, nombre, mueble) => {
+  const cuarto = (x0c, x1c, z0c, z1c, puertaZ, nombre, mueble, alPasillo) => {   // alPasillo: la ventana de proa va al lado de la puerta
     const y = D.plat, h = 2.6;
     interior([x0c, y, z0c], [x1c, y + h, z1c], 1.0);
     muro('z', x0c, z0c, z1c, y, y + h, C.casaInt, { aberturas: [ventana(z0c + 0.6, Math.min(1.6, z1c - z0c - 1.2), 0.9, 1.9)] });
-    muro('z', x1c, z0c, z1c, y, y + h, C.casaInt, { aberturas: [ventana(z0c + 0.6, Math.min(1.6, z1c - z0c - 1.2), 0.9, 1.9)] });
-    muro('x', puertaZ < 0 ? z0c : z1c, x0c, x1c, y, y + h, C.casaInt, { aberturas: [puerta(x0c + 0.5)] });
+    muro('z', x1c, z0c, z1c, y, y + h, C.casaInt, alPasillo ? {} : { aberturas: [ventana(z0c + 0.6, Math.min(1.6, z1c - z0c - 1.2), 0.9, 1.9)] });
+    muro('x', puertaZ < 0 ? z0c : z1c, x0c, x1c, y, y + h, C.casaInt, { aberturas: [puerta(x0c + 0.5), ...(alPasillo ? [ventana(x0c + 1.9, 1.4, 0.9, 1.9)] : [])] });
     caja([x0c - 0.1, y + h, z0c - 0.1], [x1c + 0.1, y + h + 0.12, z1c + 0.1], C.casaInt, { k: 'techo' });
     interior([x0c, y, z0c], [x1c, y + h, z1c], 1.0);
     if (mueble) mueble(x0c, x1c, z0c, z1c, y);
   };
   cuarto(3.7, 7.4, -8.25, -4.6, 1, 'Control', (a, b, za, zb, y) => { caja([a + 0.08, y, za - 0.04], [b - 0.08, y + 1.0, za + 0.7], C.consola, { k: 'mueble' }); });
-  cuarto(3.7, 7.4, 4.6, 8.25, -1, 'Separadoras', (a, b, za, zb, y) => { caja([a + 0.08, y, zb - 1.2], [a + 1.2, y + 1.5, zb + 0.04], C.verde, { k: 'maquina' }); caja([a + 2.5, y, zb - 1.2], [b - 0.08, y + 1.5, zb + 0.04], C.verde, { k: 'maquina' }); });
+  cuarto(3.7, 7.4, 4.6, 8.25, -1, 'Separadoras', (a, b, za, zb, y) => { caja([a + 0.08, y, zb - 1.2], [a + 1.2, y + 1.5, zb + 0.04], C.verde, { k: 'maquina' }); caja([a + 2.5, y, zb - 1.2], [b - 0.08, y + 1.5, zb + 0.04], C.verde, { k: 'maquina' }); }, true);
   cuarto(19.55, 22.36, 5.8, 8.25, -1, 'Taller', (a, b, za, zb, y) => { caja([a + 0.08, y, zb - 0.7], [b - 0.08, y + 0.95, zb + 0.04], C.mueble, { k: 'mueble' }); });
   // escalera abierta plataforma ↔ fondo (babor)
   escalera({ eje: 'x', u0: 18.4, dir: -1, v0: -7.9, w: 1.1, L: 1.0, run: 6.0, y0: D.df, subidas: [D.plat - D.df], paredes: false });
@@ -493,6 +493,29 @@ const BORDA = x => mangaCub(x) - 0.2;
   // tronco de escalera SM: fondo → plataforma → cub. principal (adentro de la casa)
   escalera({ eje: 'x', u0: 12.55, v0: 4.6, w: 1.35, L: 1.3, run: 4.2, y0: D.df, subidas: [2.685, 2.685, 2.565, 2.565], extra: 3.1 - LOSA, abierto: true,
     puertas: [{ cara: 'v0', y: D.df, a: 0.08, b: 1.15 }, { cara: 'v0', y: D.plat, a: 0.08, b: 1.15 }, { cara: 'v0', y: D.ppal, a: 0.08, b: 1.15 }] });
+  // La escalera principal sigue hasta abajo: mismo descanso, un tramo doble al lado, encerrado, con puertas a la plataforma y al fondo.
+  {
+    const v0 = 4.1, w = 1.45, z1 = v0 + 2 * w + 0.12, xh = ESC.x0 + ESC.L;
+    escalera({ eje: 'x', u0: ESC.x0, v0, w, L: ESC.L, run: ESC.run, y0: D.df, subidas: [...Array(4).fill((D.plat - D.df) / 4), ...Array(4).fill((D.ppal - D.plat) / 4)], extra: -LOSA, abierto: true,
+      puertas: [{ cara: 'v0', y: D.df, a: 0.05, b: 1.15 }, { cara: 'v0', y: D.plat, a: 0.05, b: 1.15 }] });
+    const lam = (a, b) => cajaVis(a, b, C.lampara, { luz: 2.0 }), yt = D.A - LOSA;   // apliques en los descansos y plafones arriba, para que se vea el paso desde el pasillo
+    for (const y of [D.df, (D.df + D.plat) / 2, D.plat, (D.plat + D.ppal) / 2, D.ppal]) lam([ESC.x0, y + 2.12, v0 + 1.1], [ESC.x0 + 0.06, y + 2.27, v0 + 1.9]);
+    lam([ESC.x0, D.ppal + 2.12, 2.5], [ESC.x0 + 0.06, D.ppal + 2.27, 3.3]); lam([9.6, yt - 0.05, z1 + 0.45], [10.4, yt, z1 + 0.85]); lam([7.9, yt - 0.05, v0 + 1.2], [8.5, yt, v0 + 1.6]);
+    baranda('x', z1 + 0.1, xh, ESC.x1 - 0.08, D.ppal); baranda('z', xh - 0.03, v0 - 0.05, v0 + w, D.ppal);
+  }
+  // Local del servomotor, a popa de máquinas: ahí llegan las escaleras de afuera, y una puerta estanca da a la plataforma.
+  {
+    const xa = -1.8, xb = x0 - TC, hw = 8.4, y = D.plat;
+    interior([xa, y, -hw], [xb, D.ppal - LOSA, hw], 1.0);
+    losa(y, [xa, xb, -hw, hw], C.pisoSM, { t: 0.12 });
+    for (const s of [-1, 1]) muro('x', s * (hw + 0.04), xa - 0.08, xb, y - 0.12, D.ppal - LOSA, C.smPared, { t: 0.08, k: 'casco' });
+    muro('z', xa - 0.04, -hw, hw, y - 0.12, D.ppal - LOSA, C.smPared, { t: 0.08, k: 'casco' });
+    // mecha del timón con sus dos cilindros, bomba hidráulica y tablero
+    caja([-0.6, y, -0.75], [0.9, y + 0.9, 0.75], C.maquinaOsc, { k: 'maquina' }); caja([-0.25, y + 0.9, -0.4], [0.55, y + 1.35, 0.4], C.maquina, { k: 'maquina' });
+    for (const s of [-1, 1]) caja([-0.05, y + 0.3, s > 0 ? 0.75 : -2.3], [0.4, y + 0.75, s > 0 ? 2.3 : -0.75], C.verde, { k: 'maquina' });
+    caja([2.55, y, 2.0], [xb - 0.02, y + 1.9, 3.4], C.consola, { k: 'mueble' }); caja([2.4, y, -3.5], [xb - 0.02, y + 1.1, -2.1], C.verde, { k: 'maquina' });
+    for (const z of [-6.2, 0, 6.2]) cajaVis([1.9, D.ppal - LOSA - 0.06, z - 0.6], [2.2, D.ppal - LOSA, z + 0.6], C.lampara, { luz: 2.0, caras: 'y' });
+  }
   // escala de escape del guardacalor (popa babor) hasta la cubierta A
 }
 
@@ -742,7 +765,7 @@ function casa(c, i) {
   muro('x', 0.8, ESC.x1, x1, y, y + h, C.casaInt, { aberturas: c.est === 'ppal' ? [puerta(12.55, 1.1), puerta(18.9, 1.1)] : [puerta(12.55, 1.1)] });
   muro('z', ESC.x0 - T / 2, 0.8, hw, y, y + h, C.casaInt);
   muro('z', ESC.x1 + T / 2, 0.8, hw, y, y + h, C.casaInt);
-  muro('x', ESC.zf, ESC.x0, ESC.x1, y, y + h, C.casaInt);
+  muro('x', ESC.zf, ESC.x0, ESC.x1, y, y + h, C.casaInt, i === 0 ? { aberturas: [{ a: ESC.x0 + 0.05, b: ESC.x0 + ESC.L - 0.05, y0: 0, y1: 2.4, tipo: 'paso' }] } : {});   // en la principal, del descanso se sigue bajando a máquinas
   // guardacalor
   caja([CASING[0], y, Math.min(CASING[2], -hw)], [CASING[1], y + alto, CASING[3]], C.casaInt, { k: 'mamparo' });
   // muebles por cuarto
@@ -874,6 +897,9 @@ baranda('x', 0.86, ESC.x0 + ESC.L, ESC.x1, D.naveg); baranda('x', ESC.zf, ESC.x0
 // escaleras exteriores a popa (babor y estribor): principal → A → B → C → botes
 for (const s of [1, -1]) {
   escalera({ eje: 'z', u0: s * 3.9, dir: s, v0: -1.4, w: 1.1, L: 1.1, run: 2.6, y0: D.ppal, subidas: Array(8).fill(1.55), paredes: false, abierto: true, col: C.escaleraAm });
+  // y siguen para abajo hasta el local del servomotor
+  escalera({ eje: 'z', u0: s * 3.9, dir: s, v0: -1.4, w: 1.1, L: 1.1, run: 2.2, y0: D.plat, subidas: Array(4).fill((D.ppal - D.plat) / 4), paredes: false, abierto: true, col: C.escaleraAm });
+  baranda('z', -1.52, s > 0 ? 5.0 : -8.42, s > 0 ? 8.42 : -5.0, D.ppal); baranda('x', s * 8.42, -1.52, 0.88, D.ppal);
 }
 // cubierta de popa (amarre)
 for (const s of [-1, 1]) { caja([-1.6, D.ppal, s * 3.3 - 0.3], [-1.0, D.ppal + 0.7, s * 3.3 + 0.3], C.oscuro, { k: 'maquina' }); caja([-1.3, D.ppal, s > 0 ? 1.1 : -2.5], [0.1, D.ppal + 1.1, s > 0 ? 2.5 : -1.1], C.verde, { k: 'maquina' }); }

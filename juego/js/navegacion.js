@@ -109,7 +109,7 @@ export class Agente {
   siguiente(pos) {
     if (this.fin) return pos.clone();
     if (!this.pts.length) { this.pts = this.nav.camino(pos, this.meta); this.i = 0; if (!this.pts.length) { this.fin = true; return pos.clone(); } }
-    while (this.i < this.pts.length - 1 && Math.hypot(this.pts[this.i].x - pos.x, this.pts[this.i].z - pos.z) < 0.7 && Math.abs(this.pts[this.i].y - pos.y) < 1.1) this.i++;
+    while (this.i < this.pts.length - 1 && Math.hypot(this.pts[this.i].x - pos.x, this.pts[this.i].z - pos.z) < 0.35 && Math.abs(this.pts[this.i].y - pos.y) < 1.1) this.i++;
     const q = this.pts[this.i]; // si se fue lejos del camino, lo recalcula
     if (this.i > 0) { const a = this.pts[this.i - 1], dx = q.x - a.x, dy = q.y - a.y, dz = q.z - a.z, L = dx * dx + dy * dy + dz * dz || 1e-9, t = Math.min(1, Math.max(0, ((pos.x - a.x) * dx + (pos.y - a.y) * dy + (pos.z - a.z) * dz) / L)); if (Math.hypot(a.x + dx * t - pos.x, a.y + dy * t - pos.y, a.z + dz * t - pos.z) > 3) { this.pts = this.nav.camino(pos, this.meta); this.i = 0; return this.siguiente2(pos); } }
     if (this.i === this.pts.length - 1 && dist(q, pos) < 1) this.fin = true;

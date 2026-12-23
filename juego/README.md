@@ -55,7 +55,7 @@ Los del juego están en `js/skins.js` y los agregados en `js/skins_extra.js`. Un
 
 ## Cómo se arma la luz
 
-La luz del buque está precalculada. Con `herramientas/` se regenera en este orden: `mapa.mjs` (la geometría, con `GODOT=1`; de sus colisiones se copian a mano los cambios a `datos/colisiones.json`), `cielo.py`, `texturas.py`, `preparar.mjs`, `hornear.cpp`, `empaquetar.mjs`. `fichas.mjs` arma `datos/plano.json` a partir de `cad.json`.
+La luz del buque está precalculada. Con `herramientas/` se regenera en este orden: `mapa.mjs` (la geometría, con `GODOT=1`), `colisiones.mjs` (`datos/colisiones.json`), `caminos.mjs` (por dónde andan los bots, `datos/navegacion_teselas.json`), `cielo.py`, `texturas.py`, `preparar.mjs`, `hornear.cpp`, `empaquetar.mjs`. `fichas.mjs` arma `datos/plano.json` a partir de `cad.json`.
 
 Las cabezas de los personajes (`modelos/cabezas.glb`) salen de `cabezas.py`, a partir de los datos de MakeHuman del paquete npm `ara3d-data`.
 
