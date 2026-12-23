@@ -13,7 +13,7 @@ export function datos(a) {
   return { dano: da, cab: d.perdigones || ['cohete', 'virote'].includes(d.proyectil) ? 0 : d.cabeza, cad, n, ttk: t, alcance: d.alcance ?? (d.proyectil ? 0 : d.alcance_caida), prec: 1 - (d.abre + d.abre_cadera * 0.7) / 0.08, golpe: (d.patada.x + d.patada.y) / 2 * (0.4 + Math.min(1.6, 0.25 / d.cadencia)), cargador: d.cargador, reserva: d.reserva, recarga: d.recarga, cartucho: !!d.por_cartucho };
 }
 export function etiquetas(a) {
-  const d = Armas.d(a), l = []; if (Armas.esMano(a)) { l.push('Sin munición'); if (d.especial === 'cuchillo') l.push('150 por la espalda'); if (d.especial === 'escudo') l.push('Frena los tiros'); if (esHoja(a)) l.push('Devuelve tiros', 'Tres poderes'); return l; }
+  const d = Armas.d(a), l = []; if (Armas.esMano(a)) { l.push('Sin munición'); if (d.especial === 'cuchillo') l.push('150 por la espalda'); if (d.especial === 'escudo') l.push('Frena los tiros'); if (esHoja(a)) l.push('Devuelve los tiros hacia donde mirás', 'Tres poderes'); return l; }
   l.push(d.auto ? 'Automática' : d.rafaga ? `Ráfaga de ${d.rafaga}` : d.cargador === 1 ? 'Un solo tiro' : 'Tiro a tiro'); if (d.perdigones) l.push(`${d.perdigones} perdigones`); if (d.telescopica) l.push('Mira telescópica'); else if (d.visor) l.push('Con visor'); if (d.penetra) l.push('Atraviesa'); if (EXPLOTA[d.proyectil]) l.push(EXPLOTA[d.proyectil]); if (d.ruido === 0) l.push('Silenciosa'); if (d.especial === 'bayoneta') l.push('Bayoneta'); return l;
 }
 // filas: [nombre, valor para comparar, texto, barra 0..1, si más es mejor]

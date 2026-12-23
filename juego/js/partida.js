@@ -55,12 +55,18 @@ export class Partida {
     if (tipo === 'explosion' || !this.bloqueo_sable(vi, this.pecho_de(at))) return false; const v = this.p.get(vi), n = v.nodo, g = n.aguante, justa = g.justa, cerca = Armas.esMano(this._arma_de(at)) && dist(this.pecho_de(at), this.pecho_de(vi)) < 4.2;
     this._mostrar(vi, 'choque', donde, V(+justa, 0, 0)); if (n.es === 'bot') n.alertar(at, this.pecho_de(at));
     const gasto = tipo === 'rayo' ? 5 : cerca ? 20 : Math.min(45, cuanto * 0.24); if (!justa || tipo === 'rayo') this.gastar(vi, gasto); if (justa && cerca) { this.aturdir(at, 1.1); this.gastar(at, 25); if (n.es === 'jugador') this.aviso.emitir('¡Parada justa!'); else if (n.es === 'remoto' && this.red) this.red.avisar_efecto(vi, 'justa', 0, V()); }
-    if (!cerca && tipo !== 'rayo') luego(0, () => this._rebotar(vi, at, cuanto * (justa ? 1.3 : 0.9), donde, justa)); return true;
+    if (!cerca && tipo !== 'rayo') luego(0, () => this._rebotar(vi, cuanto * (justa ? 1.3 : 0.9), donde)); return true;
   }
-  // el tiro devuelto sale hacia donde mira el que bloquea; en una parada justa vuelve siempre al que tiró
-  _rebotar(vi, at, cuanto, donde, justa) {
-    const v = this.p.get(vi); if (!v || !v.vivo) return; const n = v.nodo, o = this.pecho_de(vi); let m = -1; if (justa || (n.es === 'bot' && Math.random() < 0.45)) m = at; else if (n.es !== 'bot') { const f = n.apunte ? n.apunte() : n.frente(); let mk = 0.985; for (const c of this.enemigos_de(vi)) { const k = punto(f, norm(menos(this.pecho_de(c), o))); if (k > mk && !G.mundo.rayo(o, this.pecho_de(c), 1)) { mk = k; m = c; } } }
-    const q = m !== -1 && this.p.get(m), fin = q && q.vivo ? this.pecho_de(m) : mas(o, por(norm(mas(n.apunte ? n.apunte() : n.frente ? n.frente() : frenteDe(n), V(azar(-0.2, 0.2), azar(-0.05, 0.2), azar(-0.2, 0.2)))), 30)); this._mostrar(vi, 'rebote', donde, fin); if (q && q.vivo) this._devolver(m, Math.min(cuanto, 90), vi, fin);
+  // Hacia dónde manda un tiro el que lo frena con la hoja: siempre hacia donde está mirando, no hacia el que tiró.
+  // Los bots miran a su enemigo, y a veces les sale torcido. Devuelve [punto de salida, dirección].
+  mirada_de(c) {
+    const n = this.p.get(c).nodo; if (n.es === 'jugador') return [n.ojo(), n.frente()]; if (n.es === 'remoto') return [mas(n.position, V(0, n.agachado ? 1.05 : 1.6, 0)), n.apunte()];
+    const o = this.pecho_de(c), e = n._ve && this.p.get(n.enemigo), f = e && e.vivo ? norm(menos(this.pecho_de(n.enemigo), o)) : frenteDe(n); return [o, Math.random() < 0.45 ? f : norm(mas(f, V(azar(-0.2, 0.2), azar(-0.05, 0.2), azar(-0.2, 0.2))))];
+  }
+  _rebotar(vi, cuanto, donde) {
+    const v = this.p.get(vi); if (!v || !v.vivo) return; const [o, f] = this.mirada_de(vi), lejos = mas(o, por(f, 200)), ex = [v.nodo.cuerpo]; let h; for (let i = 0; i < 12; i++) { h = G.mundo.rayo(o, lejos, 3, ex); if (!h || !h.ent || this.es_enemigo(vi, h.ent.cid)) break; ex.push(h.cuerpo); } // a los compañeros no los toca
+    const fin = h ? h.position : lejos; this._mostrar(vi, 'rebote', donde, fin); if (!h) return;
+    if (h.ent) { const c = h.ent.cid; if (G.dano) G.dano.sangre(fin, f, false, 40); this._devolver(c, Math.min(cuanto, 90), vi, fin); } else if (G.dano) G.dano.golpe_bot(h, Math.min(cuanto, 90), f);
   }
   gastar(c, n) { const q = this.p.get(c); if (!q || !esHoja(this._arma_de(c))) return; if (q.nodo.es === 'remoto') { if (this.red) this.red.avisar_efecto(c, 'gasto', n, V()); } else q.nodo.gastar(n); }
   elevar(c, s) { const q = this.p.get(c); if (!q) return; if (q.nodo.es === 'remoto') { if (this.red) this.red.avisar_efecto(c, 'elevar', s, V()); } else q.nodo.elevar(s); }
