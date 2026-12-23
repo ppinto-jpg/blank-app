@@ -36,10 +36,10 @@ export class Caceria {
     if (c === 0) return INICIO.clone(); if (this.en_curso) return this._sale || this.P._punto_nav({ x0: -74, x1: -48 }); const s = this.puntos[(c - 1) % this.puntos.length]; const cerca = Math.min(6, Math.ceil(Juego.marineros * 0.4)); if (c <= cerca) return this.P._punto_nav({ cerca: s.pos, radio: 13, bajo: true });
     const n = Math.max(1, Juego.marineros - cerca), x0 = -70 + (c - cerca - 1) * 128 / n; for (let i = 0; i < 20; i++) { const q = this.P._punto_nav({ bajo: true, x0, x1: x0 + 128 / n }); if (dist(q, INICIO) > 22) return q; } return this.P._punto_nav({ bajo: true, x0: -70, x1: 40 }); // repartidos de popa a proa
   }
-  // Los relevos salen de la casilla (o de proa si el jugador anda por ahí): lejos de él, sin que los vea, y lejos del último lugar de alarma y de los sabotajes. De ahí van caminando.
+  // Los relevos salen de la casilla (o de proa, o de la cubierta del medio, si ahí no se puede): lejos de él, sin que los vea, y lejos del último lugar de alarma y de los sabotajes. De ahí van caminando.
   _lejos() {
     const j = this.P.jugador, o = j.ojo(), F = [...this.puntos.filter((s) => !s.hecho).map((s) => s.pos), ...(this.foco ? [this.foco.p] : [])];
-    for (const [x0, x1] of [[-74, -48], [54, 78]]) for (let i = 0; i < 25; i++) { const q = this.P._punto_nav({ x0, x1 }), d = dist(q, j.position); if (q.x < x0 || q.x > x1 || d < 30 || F.some((p, i) => dist(p, q) < (this.foco && i === F.length - 1 ? 28 : 14)) || (d < 80 && !G.mundo.rayo(o, mas(q, V(0, 1.4, 0)), 1))) continue; return q; } return null;
+    for (const [x0, x1] of [[-74, -48], [54, 78], [-40, 50]]) for (let i = 0; i < 25; i++) { const q = this.P._punto_nav({ x0, x1 }), d = dist(q, j.position); if (q.x < x0 || q.x > x1 || d < 30 || F.some((p, i) => dist(p, q) < (this.foco && i === F.length - 1 ? 28 : 14)) || (d < 80 && !G.mundo.rayo(o, mas(q, V(0, 1.4, 0)), 1))) continue; return q; } return null;
   }
   // los caídos vuelven de a uno y despacio, y nunca delante del jugador. Con la alarma sonando no entra nadie nuevo
   _relevar(dt) {
