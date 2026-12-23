@@ -28,8 +28,8 @@ export class Tactil {
   _mueve(e, i) {
     const j = G.jugador, x = e.clientX, y = e.clientY; if (!this.ult.has(i)) return;
     if (i === this.pal) { this.ult.set(i, [x, y]); const R = this.r() * 1.45; let dx = (x - this.po.x) / R, dy = (y - this.po.y) / R; if (dy < -1.55 && Math.abs(dx) < 0.8) this.trab = true; else if (dy > -0.4) this.trab = false; let l = Math.hypot(dx, dy); if (l > 1.3) { this.po = { x: x - dx / l * R * 1.3, y: y - dy / l * R * 1.3 }; dx *= 1.3 / l; dy *= 1.3 / l; l = 1.3; } const k = l > 1 ? 1 / l : 1; j.entrada_mover = this.trab ? { x: 0, y: -1 } : { x: dx * k, y: dy * k }; j.tactil_correr = this.trab; this._sucio = true; return; }
-    if (i !== this.mira && !this.bot.has(i)) return; const [ax, ay] = this.ult.get(i), dx = x - ax, dy = y - ay; this.ult.set(i, [x, y]); const b = this.bot.get(i);
-    if (b === 'disparar' || b === 'fuego2') { const z = this.zonas()[b]; if (Math.hypot(x - z[0], y - z[1]) > z[2]) { this.bot.delete(i); this._apretar(b, false); this.mira = i; this._sucio = true; } } // el dedo que se va del botón pasa a ser solo cámara
+    if (i !== this.mira && !this.bot.has(i)) return; const [ax, ay] = this.ult.get(i), dx = x - ax, dy = y - ay; this.ult.set(i, [x, y]);
+// el dedo que dispara sigue disparando y apuntando hasta que se levanta, aunque se vaya lejos del botón
     if (Math.hypot(dx, dy) > innerWidth * 0.2) return; const k = 3.2 / Math.max(1, innerWidth) * Juego.sensibilidad * (j.arma.apuntando ? Juego.sens_mira : 1); j.mirar(dx * k, dy * k);
   }
   _sube(i) { this.ult.delete(i); const b = this.bot.get(i); if (b) { this.bot.delete(i); this._apretar(b, false); } if (i === this.pal) { this.pal = -1; this.trab = false; const j = G.jugador; j.tactil_correr = false; j.entrada_mover = { x: 0, y: 0 }; } if (i === this.mira) this.mira = -1; this._sucio = true; }
