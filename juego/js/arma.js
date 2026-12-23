@@ -8,7 +8,7 @@ import { Sonido } from './sonido.js';
 import { luces, part, nube } from './efectos.js';
 import { matFogonazo } from './materiales.js';
 import { esHoja, COMBO, presa, avance, tajo } from './hojas.js';
-import { tecla, botones, capturado, pulsada, rueda } from './entrada.js';
+import { Entrada, tecla, botones, capturado, pulsada, rueda } from './entrada.js';
 const tramo = (u, a, b) => suave(a, b, u), sumar = (a, b, k = 1) => { a.x += b.x * k; a.y += b.y * k; a.z += b.z * k; }, _E = new THREE.Euler(0, 0, 0, 'YXZ');
 const REV = (t) => t === 'revolver' || t === 'revolver_sil';
 const COLOR_FOG = C(1, 0.75, 0.4), SIN_CARG = ['escopeta', 'recortada', 'bayoneta', 'tommy', 'uzis'];
@@ -81,7 +81,7 @@ export class Arma extends THREE.Group {
     if (this.tipo === 'pistola') { const c = b.pistola.getObjectByName('Corredera'); if (c) { c.userData.z ??= c.position.z; c.position.z = c.userData.z + clamp((this.espera - this.cadencia + 0.07) / 0.07, 0, 1) * 0.022; } } if (REV(this.tipo)) { const c = b.partes[this.tipo].getObjectByName('Tambor'); if (c) { this._tb = lerpAng(this._tb || 0, this._tambor, Math.min(1, dt * 14)); c.rotation.set(Math.PI / 2, 0, 0); c.rotateY(this._tb); } }
     // la pieza se ubica respecto de la cámara; los brazos la siguen con IK
     b.updateMatrix(); const M = new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromEuler(_E.set(rot.x, rot.y, rot.z)), V(1, 1, 1)).premultiply(b.matrix.clone().invert()); M.decompose(this.soporte.position, this.soporte.quaternion, this.soporte.scale); if (b.hoja) b.hoja.scale.x = 1 + Math.sin(t * 40) * 0.08;
-    this._gatillo(d, esp, mano); const f = this.espera > this.cadencia - 0.035 && !mano && d.proyectil !== 'plasma' && this.disparos_hechos > 0; this.fog.visible = f && b.visible; if (this.luz) this.luz.energia = f ? (d.ruido > 0 ? 2.5 : 0.4) : 0; if (f) { this.fog.material.rotation = Math.random() * TAU; this.fog.scale.setScalar(0.16 * azar(0.8, 1.25) * (esp === 'bayoneta' ? 2.2 : 1)); }
+    this._gatillo(d, esp, mano, dt); const f = this.espera > this.cadencia - 0.035 && !mano && d.proyectil !== 'plasma' && this.disparos_hechos > 0; this.fog.visible = f && b.visible; if (this.luz) this.luz.energia = f ? (d.ruido > 0 ? 2.5 : 0.4) : 0; if (f) { this.fog.material.rotation = Math.random() * TAU; this.fog.scale.setScalar(0.16 * azar(0.8, 1.25) * (esp === 'bayoneta' ? 2.2 : 1)); }
     if (this.brazos.visible) this.brazos.proceso(dt);
   }
   _pose_mano(dt, der, esp, pos, rot, cam) {
@@ -91,13 +91,14 @@ export class Arma extends THREE.Group {
     if (esp === 'sable') { sumar(pos, V(-0.1 * ba, 0.06 * ida, -0.14 * ida)); sumar(rot, V(-1.3 * ida, 0.75 * ba, 0.45 * ba)); } else if (esp === 'cuchillo') { sumar(pos, V(-0.12 * ba, 0.04 * ida, -0.12 * ida)); sumar(rot, V(-0.5 * ida, 0.9 * ba, 0.9 * ba + 0.6 * ida)); } else if (esp === 'guantes') sumar(pos, V(-0.05 * la - (la < 0 ? 0.12 : 0), 0.06, -0.32), ida); else if (esp === 'escudo') sumar(pos, V(0.1, 0, -0.35), ida);
     if (u > 0.4 && !this._corte_h) { this._corte_h = true; this._impacto_mano(); }
   }
-  _gatillo(d, esp, mano) {
-    const j = this.jugador, ga = ((botones.has(0) && capturado()) || this.disparo_tactil) && !j.aturdido() && j.vivo && !j.quieto, ok = d.auto || !this._ga; this._ga = ga;
+  _gatillo(d, esp, mano, dt) {
+    const j = this.jugador, ga = ((botones.has(0) && capturado()) || this.disparo_tactil) && !j.aturdido() && j.vivo && !j.quieto, ap = (ga && !this._ga) || (Entrada.clic && j.vivo && !j.quieto && !j.aturdido()), ok = d.auto || !this._ga; this._ga = ga; Entrada.clic = false;
+    this._pide = ap ? 0.2 : Math.max(0, (this._pide || 0) - dt); // un toque hecho durante la espera, o más corto que un cuadro, no se pierde: sale apenas el arma puede
     if (j.vivo && !j.quieto) { if (tecla('Digit1')) this.cambiar(this.armas[0]); if (tecla('Digit2') && this.armas.length > 1) this.cambiar(this.armas[1]); if (tecla('Digit3') && this.armas.length > 2) this.cambiar(this.armas[2]); const g = tecla('KeyG', 'Digit4'); if (g && !this._tecG) this.preparar_granada(); else if (!g && this._tecG) this.soltar_granada(); this._tecG = g; if (tecla('KeyV') || botones.has(1)) this.golpear(); }
     if (!j.vivo) { this._rafaga = 0; return; } if (mano) { if (ga && (ok || esp === 'guantes' || esp === 'sable') && this.espera <= 0 && this._cambio <= 0 && (!this.bloqueando || ['sable', 'guantes'].includes(esp))) this._golpe_mano(); return; }
     if (ga && this.recargando > 0 && this.cargador > 0 && d.por_cartucho) this.recargando = 0;
     if (this._rafaga > 0 && this.espera <= 0 && this.cargador > 0) { this._rafaga--; const s = Math.min(0, this.espera); this._disparar(); if (this._rafaga > 0) this.espera = (d.entre_rafaga ?? 0.065) + s; }
-    else if (ga && ok && this.espera <= 0 && this.recargando <= 0 && this._cambio <= 0 && this._golpe <= 0) { if (this.cargador > 0) { const s = Math.min(0, this.espera); this._disparar(); if (d.rafaga) { this._rafaga = d.rafaga - 1; this.espera = (d.entre_rafaga ?? 0.065) + s; } } else this.recargar(); } if (tecla('KeyR') && !j.quieto) this.recargar();
+    else if ((d.auto ? ga : this._pide > 0) && this.espera <= 0 && this.recargando <= 0 && this._cambio <= 0 && this._golpe <= 0) { this._pide = 0; if (this.cargador > 0) { const s = Math.min(0, this.espera); this._disparar(); if (d.rafaga) { this._rafaga = d.rafaga - 1; this.espera = (d.entre_rafaga ?? 0.065) + s; } } else this.recargar(); } if (tecla('KeyR') && !j.quieto) this.recargar();
   }
   // tajo: sigue el combo si es seguido, gasta aguante y se tira hacia el enemigo más a mano
   _tajar() {
