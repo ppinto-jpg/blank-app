@@ -6,7 +6,7 @@ import * as Armas from './armas.js';
 import { Sonido } from './sonido.js';
 import { luces, part, Etiqueta } from './efectos.js';
 
-const LLENO = 7.17, PIDE = 0.6, MECHA = 20, ALARMA = 45, VOZ = 24, RELEVO = { facil: 40, normal: 30, dificil: 22 }; // metros de agua a tope, parte que hay que inundar, segundos de mecha, de alarma, y metros a los que se oye un grito; cada cuántos segundos vuelve uno de los caídos
+const LLENO = 7.17, PIDE = 0.6, MECHA = 20, ALARMA = 60, VOZ = 24, RELEVO = { facil: 40, normal: 30, dificil: 22 }; // metros de agua a tope, parte que hay que inundar, segundos de mecha, de alarma, y metros a los que se oye un grito; cada cuántos segundos vuelve uno de los caídos
 const INICIO = V(64.9, 11.83, -7.15), TRIPULANTES = ['pistola', 'subfusil', 'pistola', 'escopeta', 'fusil', 'pistola', 'semi'], ROPA = ['tripulante', 'obrero', 'tripulante', 'buzo'];
 // [identificador, nombre, tipo, compartimento, lugar]
 const PUNTOS = [
@@ -33,23 +33,27 @@ export class Caceria {
     n.granadas = 0; n.granadas_t = {}; n._hab = 1e9; n.sosp = 0; n.alerta = 0; n.avisa = 0; n.inv = n.pista = n.donde = n.hallazgo = n.mira = null; n.pausa = azar(0, 3); n._ang = n.rotation.y = azar(0, 6.28);
   }
   donde_aparece(c) {
-    if (c === 0) return INICIO.clone(); if (this.en_curso) return this._lejos(); const s = this.puntos[(c - 1) % this.puntos.length]; const cerca = Math.min(6, Math.ceil(Juego.marineros * 0.4)); if (c <= cerca) return this.P._punto_nav({ cerca: s.pos, radio: 13, bajo: true });
+    if (c === 0) return INICIO.clone(); if (this.en_curso) return this._sale || this.P._punto_nav({ x0: -74, x1: -48 }); const s = this.puntos[(c - 1) % this.puntos.length]; const cerca = Math.min(6, Math.ceil(Juego.marineros * 0.4)); if (c <= cerca) return this.P._punto_nav({ cerca: s.pos, radio: 13, bajo: true });
     const n = Math.max(1, Juego.marineros - cerca), x0 = -70 + (c - cerca - 1) * 128 / n; for (let i = 0; i < 20; i++) { const q = this.P._punto_nav({ bajo: true, x0, x1: x0 + 128 / n }); if (dist(q, INICIO) > 22) return q; } return this.P._punto_nav({ bajo: true, x0: -70, x1: 40 }); // repartidos de popa a proa
   }
-  // un lugar que el jugador no ve y que no le queda cerca
-  _lejos() { const j = this.P.jugador, o = j.ojo(); let m = null, md = -1; for (let i = 0; i < 24; i++) { const x0 = azar(-72, 54), q = this.P._punto_nav({ bajo: true, x0, x1: x0 + 12 }), d = dist(q, j.position), ve = d < 70 && !G.mundo.rayo(o, mas(q, V(0, 1.4, 0)), 1); if (!ve && d > 30) return q; const w = d - (ve ? 100 : 0); if (!m || w > md) { md = w; m = q; } } return m; }
-  // los caídos vuelven de a uno y despacio, y nunca delante del jugador
+  // Los relevos salen de la casilla (o de proa, o de la cubierta del medio, si ahí no se puede): lejos de él, sin que los vea, y lejos del último lugar de alarma y de los sabotajes. De ahí van caminando.
+  _lejos() {
+    const j = this.P.jugador, o = j.ojo(), F = [...this.puntos.filter((s) => !s.hecho).map((s) => s.pos), ...(this.foco ? [this.foco.p] : [])];
+    for (const [x0, x1] of [[-74, -48], [54, 78], [-40, 50]]) for (let i = 0; i < 25; i++) { const q = this.P._punto_nav({ x0, x1 }), d = dist(q, j.position); if (q.x < x0 || q.x > x1 || d < 30 || F.some((p, i) => dist(p, q) < (this.foco && i === F.length - 1 ? 28 : 14)) || (d < 80 && !G.mundo.rayo(o, mas(q, V(0, 1.4, 0)), 1))) continue; return q; } return null;
+  }
+  // los caídos vuelven de a uno y despacio, y nunca delante del jugador. Con la alarma sonando no entra nadie nuevo
   _relevar(dt) {
-    const j = this.P.jugador, l = this.marineros().filter((q) => !q.vivo); if (!l.length || this.hundiendo || this.fin) { this.relevo = RELEVO[Juego.dificultad] || 30; return; } this.relevo -= dt; if (this.relevo > 0) return;
-    const q = l.filter((v) => G.t - v.cayo > 15 && (dist(v.nodo.position, j.position) > 25 || (dist(v.nodo.position, j.position) > 8 && G.mundo.rayo(j.ojo(), mas(v.nodo.position, V(0, 0.4, 0)), 1)))).sort((a, b) => a.cayo - b.cayo)[0]; if (!q) { this.relevo = 2; return; }
+    const j = this.P.jugador, l = this.marineros().filter((q) => !q.vivo); if (!l.length || this.hundiendo || this.fin) { this.relevo = RELEVO[Juego.dificultad] || 30; return; } if (this.alarma > 0) return; this.relevo -= dt; if (this.relevo > 0) return;
+    const q = l.filter((v) => G.t - v.cayo > 15 && (dist(v.nodo.position, j.position) > 25 || (dist(v.nodo.position, j.position) > 8 && G.mundo.rayo(j.ojo(), mas(v.nodo.position, V(0, 0.4, 0)), 1)))).sort((a, b) => a.cayo - b.cayo)[0]; this._sale = q && this._lejos(); if (!this._sale) { this.relevo = 2; return; }
     this.relevo = RELEVO[Juego.dificultad] || 30; const c = this.cuerpos.find((v) => v.nodo === q.nodo); if (c) { this.cuerpos.splice(this.cuerpos.indexOf(c), 1); for (const v of this.marineros()) if (v.nodo.hallazgo === c) { v.nodo.hallazgo = null; v.nodo.avisa = 0; } } this.P._reaparecer(q.id);
   }
   // Lo que saben es un lugar, no dónde está el jugador: el foco queda fijo hasta que alguien vuelva a oír o a ver algo.
   _aprox(p, r) { return G.nav.puntoCercano(mas(p, V(azar(-r, r), 0, azar(-r, r)))) || p.clone(); }
-  _foco(p) { this.pista = p.clone(); this.foco = { p: this.pista, t: G.t }; const l = this.marineros().filter((q) => q.vivo && q.nodo.alerta > 0).map((q) => q.nodo).sort((a, b) => dist(a.position, p) - dist(b.position, p)); l.forEach((b, i) => { b.pista = null; b.va = i < Math.max(3, Math.ceil(Juego.marineros * 0.5)) && i < 6; b._objetivo_t = Math.min(b._objetivo_t, azar(0, 1.2)); }); } // van los seis más cercanos, el resto cuida los otros lugares
+  _foco(p) { this.pista = p.clone(); this.foco = { p: this.pista, t: G.t }; const l = this.marineros().filter((q) => q.vivo && q.nodo.alerta > 0).map((q) => q.nodo).sort((a, b) => dist(a.position, p) - dist(b.position, p)); l.forEach((b, i) => { b.pista = null; b.va = i < Math.max(3, l.length - 2); b._objetivo_t = Math.min(b._objetivo_t, azar(0, 1.2)); }); } // van todos menos los dos que están más lejos, que cuidan los otros lugares
   // ---- por dónde andan ----
+  _en(p, r) { for (let i = 0; i < 8; i++) { const q = this.P._punto_nav({ cerca: p, radio: r, bajo: true }); if (Math.abs(q.y - p.y) < 2) return q; } return G.nav.puntoCercano(p) || p.clone(); } // en la misma cubierta
   destino(b) {
-    const P = this.P; if (b.alerta > 0) { b._objetivo_t = azar(7, 12); if (b.pista || b.va) return P._punto_nav({ cerca: b.pista || this.pista, radio: b.pista ? 5 : 9, bajo: true }); return P._punto_nav({ cerca: this.puntos[azarI(this.puntos.length)].pos, radio: 9, bajo: true }); }
+    const P = this.P; if (b.alerta > 0) { b._objetivo_t = azar(7, 12); const m = b.pista || (b.va && this.pista); if (m) { if (dist(b.position, m) < 6 && Math.abs(b.position.y - m.y) < 2) return this._en(m, 10); b._objetivo_t = 60; return this._en(m, 3); } /* primero llega, después revisa alrededor */ return P._punto_nav({ cerca: this.puntos[azarI(this.puntos.length)].pos, radio: 9, bajo: true }); }
     if (b.inv) { b._objetivo_t = 25; if (b.inv.fue) { b.inv = null; b.pausa = azar(3, 5); return b.position.clone(); } b.inv.fue = true; return G.nav.puntoCercano(b.inv.p) || b.position.clone(); }
     b._objetivo_t = 45; b.pausa = azar(1.5, 5); b._ang = b.rotation.y; if (Math.random() < 0.4) return P._punto_nav({ cerca: this.puntos[azarI(this.puntos.length)].pos, radio: 12, bajo: true }); return P._punto_nav({ cerca: b.position, radio: 30, bajo: true });
   }
