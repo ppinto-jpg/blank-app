@@ -19,7 +19,7 @@ Después, abrí `http://localhost:8000`. Para publicarlo alcanza con copiar la c
 - **Armería:** cada clase (Asalto, Médico, Ingeniero, Explorador) guarda su arma principal (23), secundaria, granada, táctica, habilidad, tres ventajas y aspecto (32, a elección). Se abre desde el menú o durante la partida con `B`. Todo queda guardado en el navegador.
 - **Números de cada arma:** al elegir se ve daño, tiros por segundo, en cuántos tiros derriba, alcance, precisión, retroceso, cargador y recarga, comparados con el arma que llevás. Salen de la misma tabla con que dispara el juego (`js/estadisticas.js`).
 - **Duelo con hojas de luz:** aguante, guardia que devuelve los tiros hacia donde mirás, parada justa, combo de cuatro golpes, esquive, doble salto y tres poderes por hoja, con cámara al hombro.
-- **Daño del buque:** vidrios, puertas, boquetes en mamparos, incendios, vías de agua, inundación y escora.
+- **Daño del buque:** vidrios (por la ventana rota se pasa con el salto), puertas, boquetes en mamparos, incendios, vías de agua, inundación y escora.
 - **Online:** salas con código o link. La partida corre en el navegador del que la crea. Los navegadores se encuentran a través del servidor público de PeerJS.
 - **Recorrido 3D:** caminata libre, vista exterior, corte por crujía y por cubierta, ficha de cada pieza, carta con 14 sectores, bitácora y guardia de inspección.
 - **Ajustes** en el menú y en la pausa: volumen, sensibilidad (también al apuntar), campo de visión, calidad, eje vertical invertido y apuntar con un clic. Sin otros jugadores conectados, la pausa frena el juego.
@@ -55,7 +55,7 @@ Los del juego están en `js/skins.js` y los agregados en `js/skins_extra.js`. Un
 
 ## Cómo se arma la luz
 
-La luz del buque está precalculada. Con `herramientas/` se regenera en este orden: `cielo.py`, `texturas.py`, `preparar.mjs`, `hornear.cpp`, `empaquetar.mjs`. `fichas.mjs` arma `datos/plano.json` a partir de `cad.json`.
+La luz del buque está precalculada. Con `herramientas/` se regenera en este orden: `mapa.mjs` (la geometría, con `GODOT=1`; de sus colisiones se copian a mano los cambios a `datos/colisiones.json`), `cielo.py`, `texturas.py`, `preparar.mjs`, `hornear.cpp`, `empaquetar.mjs`. `fichas.mjs` arma `datos/plano.json` a partir de `cad.json`.
 
 Las cabezas de los personajes (`modelos/cabezas.glb`) salen de `cabezas.py`, a partir de los datos de MakeHuman del paquete npm `ara3d-data`.
 
