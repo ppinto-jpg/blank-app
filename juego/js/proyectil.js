@@ -25,7 +25,7 @@ export class Proyectil extends THREE.Group {
   _impacto(h) {
     const pos = h.position.clone(), P = this.partida, c = h.ent && h.ent.cid !== undefined ? h.ent.cid : -1, D = G.dano;
     if (c !== -1 && P && P.p.has(c) && P.bloqueo_sable(c, menos(this.position, norm(this._v)))) {
-      Sonido.reproducir('sable_choque', pos, 0, 1.2); this._ex = [h.cuerpo]; let ha = por(norm(this._v), -1); if (P.p.has(this.atacante)) ha = norm(menos(P.pecho_de(this.atacante), pos)); this._v = por(ha, this._v.length()); this.atacante = c; this.position.copy(mas(pos, por(ha, 0.3))); this._mirar(); return;
+      Sonido.reproducir('sable_choque', pos, 0, 1.2); this._ex = [h.cuerpo]; const [o, f] = P.mirada_de(c), m = G.mundo.rayo(o, mas(o, por(f, 200)), 3, [h.cuerpo]), t = menos(m ? m.position : mas(o, por(f, 200)), pos), ha = t.length() > 1 && t.dot(f) > 0 ? norm(t) : f.clone(); /* sale hacia donde mira el que lo frenó */ this._v = por(ha, this._v.length()); this.atacante = c; this.position.copy(mas(pos, por(ha, 0.3))); this._mirar(); return;
     }
     if (this.tipo === 'cohete') { pos.addScaledVector(h.normal, 0.2); explosion(pos, 'cohete'); if (D) D.explosion(pos, 8, 260, this.autoritativa, this.atacante, 3.4); if (P) P.explosion_cohete(pos, this.atacante, this.autoritativa); }
     else if (this.tipo === 'virote') { // punta explosiva: se clava, pita y explota
