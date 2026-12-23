@@ -16,6 +16,7 @@ Después, abrí `http://localhost:8000`. Para publicarlo alcanza con copiar la c
 
 - **Combate:** todos contra todos, equipos, conquista de bases, y buscar y destruir. Tiene bots, 4 clases que cada uno arma a su gusto, ventajas, granadas y habilidades.
 - **Armería:** cada clase (Asalto, Médico, Ingeniero, Explorador) guarda su arma principal (23), secundaria, granada, táctica, habilidad, tres ventajas y aspecto (32, a elección). Se abre desde el menú o durante la partida con `B`. Todo queda guardado en el navegador.
+- **Números de cada arma:** al elegir se ve daño, tiros por segundo, en cuántos tiros derriba, alcance, precisión, retroceso, cargador y recarga, comparados con el arma que llevás. Salen de la misma tabla con que dispara el juego (`js/estadisticas.js`).
 - **Duelo con hojas de luz:** aguante, guardia que devuelve tiros, parada justa, combo de cuatro golpes, esquive, doble salto y tres poderes por hoja, con cámara al hombro.
 - **Daño del buque:** vidrios, puertas, boquetes en mamparos, incendios, vías de agua, inundación y escora.
 - **Online:** salas con código o link. La partida corre en el navegador del que la crea. Los navegadores se encuentran a través del servidor público de PeerJS.

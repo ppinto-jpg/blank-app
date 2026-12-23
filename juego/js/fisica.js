@@ -146,9 +146,9 @@ export class Mundo {
       y -= Math.max(libre, 0.001); if (p.y - y > largo) return;
     }
   }
-  escalaEn(p, actual) {
-    const toca = (e) => p.x + 0.4 > e.mn.x && p.x - 0.4 < e.mx.x && p.z + 0.4 > e.mn.z && p.z - 0.4 < e.mx.z && p.y + 1.7 > e.mn.y && p.y + 0.1 < e.mx.y;
-    if (actual && toca(actual)) return actual; return this.escalas.find(toca) || null;
+  escalaEn(p, actual, enPiso = false) {
+    const toca = (e) => (enPiso && Math.abs(p.y - e.arriba.y) < 0.4 && Math.hypot(p.x - e.arriba.x, p.z - e.arriba.z) < 0.8) || p.x + 0.4 > e.mn.x && p.x - 0.4 < e.mx.x && p.z + 0.4 > e.mn.z && p.z - 0.4 < e.mx.z && p.y + 1.7 > e.mn.y && p.y + 0.1 < e.mx.y;
+    if (actual && !enPiso && toca(actual)) return actual; let m = null, md = 1e9; for (const e of this.escalas) { if (!toca(e)) continue; const d = Math.min(Math.hypot(p.x - e.c.x, p.z - e.c.z), Math.abs(p.y - e.arriba.y) < 0.4 ? Math.hypot(p.x - e.arriba.x, p.z - e.arriba.z) : 9); if (d < md) { md = d; m = e; } } return m; // si hay dos juntas, la más cercana
   }
   // ---- esferas con rebote ----
   bola(o) { const b = { pos: V(), vel: V(), giro: V(), r: 0.06, rebote: 0.35, roce: 0.8, freno: 0.15, g: 9.8, mask: 1, quieta: false, ...o }; this.bolas.push(b); return b; }
