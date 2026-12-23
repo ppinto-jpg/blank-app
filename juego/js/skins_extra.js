@@ -108,12 +108,25 @@ export const extra = ({ THREE, V, tubo, cil, toro, ORO, BRONCE, NEGRO, BLANCO, V
     capas: 10,
     armar(T) {
       const m = pelo((p) => (sin(p.y * 22 + p.x * 15) > 0.3 ? 0x6b4528 : 0x452a16), 0.036, 220),
-        MET = mt(0xa8b0b8, 0.3, 0, 0.9);
+        MET = mt(0xa8b0b8, 0.3, 0, 0.9),
+        PIEL = mt(0x7a5236, 0.8, 2),
+        HOC = mt(0x966b48, 0.8, 2),
+        NAR = mt(0x120d0b, 0.35, 0);
       T.base([0, 1, 8, 9], m, { inflar: 0.016, pelo: true }).base([0, 1, 8, 9], mt(0x3a2212, 0.95, 3), { inflar: 0.006 });
       T.pieza(elip(0.13, 0.155, 0.13), mt(0x3a2212, 0.95, 3), 'head', V(0, 1.69, 0))
         .pieza(elip(0.136, 0.16, 0.136), m, 'head', V(0, 1.69, 0), null, true)
-        .pieza(elip(0.032, 0.022, 0.028), mt(0x141212, 0.4, 0), 'head', V(0, 1.675, 0.132))
-        .par((s) => T.pieza(elip(0.016, 0.014, 0.012), mt(0x121212, 0.15, 0), 'head', V(s * 0.042, 1.725, 0.12)));
+        // cara: piel pelada, ceño, hocico con boca y colmillos
+        .pieza(elip(0.092, 0.098, 0.05), PIEL, 'head', V(0, 1.695, 0.125))
+        .pieza(elip(0.058, 0.044, 0.05), HOC, 'head', V(0, 1.648, 0.158))
+        .pieza(elip(0.026, 0.017, 0.02), NAR, 'head', V(0, 1.676, 0.2))
+        .pieza(elip(0.04, 0.0075, 0.012), NAR, 'head', V(0, 1.632, 0.198))
+        .par((s) =>
+          T.pieza(elip(0.018, 0.0135, 0.012), mt(0xe9e4d8, 0.2, 0), 'head', V(s * 0.038, 1.722, 0.166))
+            .pieza(elip(0.0105, 0.0105, 0.008), mt(0x2f6fa8, 0.08, 0), 'head', V(s * 0.038, 1.722, 0.175))
+            .pieza(elip(0.005, 0.005, 0.005), mt(0x050505, 0.05, 0), 'head', V(s * 0.038, 1.722, 0.182))
+            .pieza(elip(0.034, 0.011, 0.018), mt(0x2c190c, 0.95, 3), 'head', V(s * 0.04, 1.746, 0.164), V(0, 0, s * 0.22))
+            .pieza(new THREE.ConeGeometry(0.0055, 0.02, 8), mt(0xf0ead6, 0.4, 0), 'head', V(s * 0.022, 1.638, 0.2), V(PI, 0, 0)),
+        );
       T.cincha(0.75, 1.24, 0.055, 0.042, CUERO);
       for (let i = -3; i <= 3; i++) {
         T.pieza(cil(0.01, 0.01, 0.045, 8), MET, 'spine_003', V(i * 0.038, 1.24 + i * 0.034, 0.15), V(0, 0, 0.78));
@@ -127,7 +140,7 @@ export const extra = ({ THREE, V, tubo, cil, toro, ORO, BRONCE, NEGRO, BLANCO, V
     armar(T) {
       const TU = mt(0x523620, 0.94, 1),
         SOM = mt(0x070605, 1, 1),
-        OJ = mt(0xffdd22, 0.15, 0, 0, 1.0);
+        OJ = mt(0xffc21a, 0.15, 0, 0, 2.2);
       cuerpo(T, TU, TU, CUERO, mt(0x2a1a10, 0.85, 2)).base([12, 15], CUERO);
       T.banda('torso', 0.94, 1.49, TU, { off: 0.028 })
         .falda(0.98, 0.25, 0.21, 0.34, TU)
@@ -143,8 +156,9 @@ export const extra = ({ THREE, V, tubo, cil, toro, ORO, BRONCE, NEGRO, BLANCO, V
         ],
         TU,
       )
-        .pieza(elip(0.115, 0.12, 0.11), SOM, 'head', V(0, 1.685, 0.02))
-        .par((s) => T.pieza(elip(0.022, 0.02, 0.014), OJ, 'head', V(s * 0.04, 1.69, 0.125)))
+        .pieza(elip(0.1, 0.108, 0.05), SOM, 'head', V(0, 1.668, 0.142))
+        .pieza(new THREE.TorusGeometry(0.104, 0.017, 10, 36).scale(1, 1.1, 1), TU, 'head', V(0, 1.668, 0.148), V(-0.08, 0, 0))
+        .par((s) => T.pieza(elip(0.024, 0.021, 0.014), OJ, 'head', V(s * 0.041, 1.682, 0.184)))
         .brazal();
     },
   },
@@ -179,7 +193,6 @@ export const extra = ({ THREE, V, tubo, cil, toro, ORO, BRONCE, NEGRO, BLANCO, V
         CAP = mt(0x7c5a38, 0.92, 1);
       T.base([0, 1, 8, 9], m, { inflar: 0.014, pelo: true }).base([0, 1, 8, 9], mt(0x4a311c, 0.95, 3), { inflar: 0.005 });
       T.pieza(elip(0.135, 0.145, 0.13), mt(0x4a311c, 0.95, 3), 'head', V(0, 1.68, 0))
-        .pieza(elip(0.14, 0.15, 0.135), m, 'head', V(0, 1.68, 0), null, true)
         .copa(
           [
             [1.56, 0.155, 0.14, 0.16],
@@ -188,8 +201,11 @@ export const extra = ({ THREE, V, tubo, cil, toro, ORO, BRONCE, NEGRO, BLANCO, V
           ],
           CAP,
         )
-        .pieza(elip(0.026, 0.02, 0.022), mt(0x161210, 0.35, 0), 'head', V(0, 1.66, 0.135))
-        .par((s) => T.pieza(elip(0.018, 0.018, 0.014), mt(0x121212, 0.1, 0), 'head', V(s * 0.045, 1.71, 0.125)))
+        .pieza(elip(0.1, 0.092, 0.05), mt(0x8d6a45, 0.9, 3), 'head', V(0, 1.672, 0.13))
+        .pieza(elip(0.046, 0.034, 0.04), mt(0xb08d62, 0.9, 3), 'head', V(0, 1.642, 0.168))
+        .pieza(elip(0.02, 0.014, 0.014), mt(0x161210, 0.35, 0), 'head', V(0, 1.66, 0.204))
+        .pieza(elip(0.024, 0.005, 0.008), mt(0x2a1810, 0.7, 0), 'head', V(0, 1.627, 0.2))
+        .par((s) => T.pieza(elip(0.019, 0.019, 0.013), mt(0x140d08, 0.06, 0), 'head', V(s * 0.044, 1.696, 0.172)))
         .brazal();
     },
   },
