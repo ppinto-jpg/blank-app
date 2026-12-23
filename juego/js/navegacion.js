@@ -104,15 +104,20 @@ export class Navegacion {
 }
 // Equivalente a NavigationAgent3D: sigue el camino y avanza de punto en punto.
 export class Agente {
-  constructor(nav) { this.nav = nav; this.meta = V(1e9, 0, 0); this.pts = []; this.i = 0; this.fin = true; this.t = 0; }
+  constructor(nav) { this.nav = nav; this.meta = V(1e9, 0, 0); this.pts = []; this.i = 0; this.fin = true; this.t = 0; this.nado = false; } // nado: va flotando sobre el camino, la altura no cuenta
   ir(meta) { this.meta = meta.clone(); this.pts = []; this.fin = false; }
+  // flotando, lo más cercano puede ser el techo de un contenedor, que no lleva a ningún lado: ahí el camino sale desde el fondo
+  _camino(pos) {
+    const c = this.nav.camino(pos, this.meta), falta = (l) => (l.length ? dist(l[l.length - 1], this.meta) : 1e9); if (!this.nado || falta(c) < 2.5) return c;
+    const f = this.nav.camino(V(pos.x, 1.4, pos.z), this.meta); return falta(f) < falta(c) ? f : c;
+  }
   siguiente(pos) {
     if (this.fin) return pos.clone();
-    if (!this.pts.length) { this.pts = this.nav.camino(pos, this.meta); this.i = 0; if (!this.pts.length) { this.fin = true; return pos.clone(); } }
-    while (this.i < this.pts.length - 1 && Math.hypot(this.pts[this.i].x - pos.x, this.pts[this.i].z - pos.z) < 0.35 && Math.abs(this.pts[this.i].y - pos.y) < 1.1) this.i++;
+    if (!this.pts.length) { this.pts = this._camino(pos); this.i = 0; if (!this.pts.length) { this.fin = true; return pos.clone(); } }
+    while (this.i < this.pts.length - 1 && Math.hypot(this.pts[this.i].x - pos.x, this.pts[this.i].z - pos.z) < 0.35 && (this.nado || Math.abs(this.pts[this.i].y - pos.y) < 1.1)) this.i++;
     const q = this.pts[this.i]; // si se fue lejos del camino, lo recalcula
-    if (this.i > 0) { const a = this.pts[this.i - 1], dx = q.x - a.x, dy = q.y - a.y, dz = q.z - a.z, L = dx * dx + dy * dy + dz * dz || 1e-9, t = Math.min(1, Math.max(0, ((pos.x - a.x) * dx + (pos.y - a.y) * dy + (pos.z - a.z) * dz) / L)); if (Math.hypot(a.x + dx * t - pos.x, a.y + dy * t - pos.y, a.z + dz * t - pos.z) > 3) { this.pts = this.nav.camino(pos, this.meta); this.i = 0; return this.siguiente2(pos); } }
-    if (this.i === this.pts.length - 1 && dist(q, pos) < 1) this.fin = true;
+    if (this.i > 0) { const a = this.pts[this.i - 1], dx = q.x - a.x, dy = this.nado ? 0 : q.y - a.y, dz = q.z - a.z, L = dx * dx + dy * dy + dz * dz || 1e-9, t = Math.min(1, Math.max(0, ((pos.x - a.x) * dx + (pos.y - a.y) * dy + (pos.z - a.z) * dz) / L)); if (Math.hypot(a.x + dx * t - pos.x, this.nado ? 0 : a.y + dy * t - pos.y, a.z + dz * t - pos.z) > 3) { this.pts = this._camino(pos); this.i = 0; return this.siguiente2(pos); } }
+    if (this.i === this.pts.length - 1 && (this.nado ? Math.hypot(q.x - pos.x, q.z - pos.z) : dist(q, pos)) < 1) this.fin = true;
     return q.clone();
   }
   siguiente2(pos) { if (!this.pts.length) { this.fin = true; return pos.clone(); } this.i = Math.min(1, this.pts.length - 1); return this.pts[this.i].clone(); }
