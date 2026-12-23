@@ -23,7 +23,7 @@ class Audio_ {
     const g = (F.motor = c.createGain()); g.gain.value = 0; g.connect(this.mundo); for (const [fr, v] of [[31, 0.5], [46.5, 0.32], [62.4, 0.24], [93, 0.1]]) { const o = c.createOscillator(), a = c.createGain(); o.type = 'triangle'; o.frequency.value = fr; a.gain.value = v; o.connect(a).connect(g); o.start(); }
   }
   // cielo: 0 encerrado, 1 al aire libre; maquina: 0 lejos, 1 en la sala de máquinas
-  entorno(cielo, maquina) { if (!this.fondo) return; const t = this.c.currentTime, p = (k, v) => this.fondo[k].gain.setTargetAtTime(v, t, 0.6); p('mar', 0.05 + 0.26 * cielo); p('viento', 0.2 * cielo); p('casco', 0.5 * (1 - cielo)); p('motor', 0.012 + 0.12 * maquina); }
+  entorno(cielo, maquina) { if (!this.fondo) return; const t = this.c.currentTime, p = (k, v) => this.fondo[k].gain.setTargetAtTime(v, t, 0.6); p('mar', 0.04 + 0.26 * cielo); p('viento', 0.2 * cielo); p('casco', 0.1 * (1 - cielo)); p('motor', 0.004 + 0.04 * maquina); }
   pausar(v) { if (v === this.quieto) return; this.quieto = v; if (this.c) this.mundo.gain.setTargetAtTime(v ? 0 : 1, this.c.currentTime, 0.05); }
   // cierre de partida: tres notas que suben si ganaste y bajan si no
   cierre(gano) { if (!this.c || this.c.state !== 'running') return; const c = this.c, L = gano ? [220, 277.2, 329.6, 440] : [220, 207.7, 164.8]; L.forEach((f, i) => { const t = c.currentTime + i * 0.2, g = c.createGain(); g.connect(this.maestro); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + (i === L.length - 1 ? 1.8 : 0.7)); for (const m of [1, 2.003, 0.5]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f * m; o.connect(g); o.start(t); o.stop(t + 2); } }); }

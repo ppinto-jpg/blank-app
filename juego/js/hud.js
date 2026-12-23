@@ -32,7 +32,7 @@ export class HUD {
   }
   _volver() { this._pausa = false; if (Entrada.tactil) this._clases = false; else capturar(); }
   // con la pausa abierta, contra bots el juego se detiene; en una sala sigue para los demás
-  get detenido() { return !!this._t.v_pausa && !G.red && !G.jugador.paseo; }
+  get detenido() { return (!!this._t.v_pausa || (Entrada.tactil && innerHeight > innerWidth)) && !G.red && !G.jugador.paseo; }
   _tx(k, t, html) { if (this._t[k] === t) return; this._t[k] = t; const e = this.e[k]; if (html) e.innerHTML = t; else e.textContent = t; }
   _ver_(k, v) { const c = 'v_' + k; if (this._t[c] === v) return; this._t[c] = v; this.e[k].classList.toggle('on', v); }
   aviso(t) { this._tx('aviso', t); this._aviso_t = 4; }
