@@ -99,3 +99,7 @@ details summary { display: flex; align-items: center; gap: 8px; list-style: none
 
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } th { color: var(--soft); font-weight: 500; font-size: 12.5px; } th, td { text-align: right; padding: 6px 0; border-bottom: 1px solid var(--lane); } th:first-child, td:first-child { text-align: left; color: var(--soft); }
 .tile em.soft { color: var(--soft); font-weight: 500; }
+.pair { display: flex; gap: 8px; } .pair input { width: 88px; }
+.sheet .row.small > :first-child { min-width: 16px; }
+label.field > span:has(.i) { display: flex; align-items: center; }
+@media (max-width: 350px) { #tabs button { font-size: 10px; } }

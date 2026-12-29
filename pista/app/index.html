@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instalar Pista</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<link rel="icon" href="../icon.png"><link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../style.css?v=6">
+</head>
+<body>
+<main>
+<h1>Instalar Pista</h1>
+<section class="card"><p>Es la app para iPhone. Se instala gratis con SideStore: la computadora hace falta <b>una sola vez</b>, para instalar SideStore.</p></section>
+
+<section class="card"><h2>1. En el iPhone</h2>
+<ol><li>Tené un código de desbloqueo puesto.</li><li>Instalá <a class="link" href="https://apps.apple.com/app/wireguard/id1441195209">WireGuard</a> de la App Store.</li><li>Desde Safari, descargá <a class="link" href="https://github.com/SideStore/SideStore/releases/download/0.3.1/SideStore.conf">este archivo de SideStore</a>.</li><li>En WireGuard: <b>+ → Crear desde archivo</b>, elegilo y aceptá. Es un túnel dentro del propio teléfono: tus datos no salen a ningún servidor.</li></ol><p class="soft small">Si ya tenías LocalDevVPN, seguí usándola y no la borres: ya no está en la App Store.</p></section>
+
+<section class="card"><h2>2. En la computadora, una vez</h2>
+<ol><li>Descargá <a class="link" href="https://iloader.app">iloader</a> (Windows, Mac o Linux) y abrilo. En Windows necesita además iTunes.</li><li>Conectá el iPhone por cable y tocá <b>Confiar</b>.</li><li>Entrá con una cuenta de Apple. Conviene crear una aparte sólo para esto.</li><li>Elegí tu iPhone y <b>Install SideStore (Stable)</b>.</li></ol></section>
+
+<section class="card"><h2>3. Otra vez en el iPhone</h2>
+<ol><li><b>Ajustes → General → VPN y gestión de dispositivos</b>: tocá la cuenta y <b>Confiar</b>.</li><li><b>Ajustes → Privacidad y seguridad → Modo de desarrollador</b>: activalo. El iPhone se reinicia.</li><li>Conectado a Wi-Fi, prendé el túnel <b>SideStore</b> en WireGuard.</li><li>Abrí SideStore y aceptá el permiso de red local. En <b>Settings → User Customizations</b> activá <b>EMProxy (WireGuard) Server</b>, tocá <b>Restart Now</b> y volvé a abrirlo.</li><li>Entrá con la misma cuenta de Apple.</li><li>En <b>My Apps</b>, tocá el contador <b>7 DAYS</b> de SideStore.</li></ol></section>
+
+<section class="card"><h2>4. Pista</h2>
+<p>En Safari, desde el iPhone y con el túnel prendido:</p>
+<a class="button main" href="sidestore://source?url=https://ppinto-jpg.github.io/blank-app/pista/app/apps.json">Agregar Pista a SideStore</a>
+<p class="soft small">Después buscala en SideStore → Browse y tocá <b>Free</b>. Las versiones nuevas te aparecen ahí. Si el botón no hace nada:</p>
+<a class="button" href="sidestore://install?url=https://ppinto-jpg.github.io/blank-app/pista/app/Pista.ipa">Instalar directo</a></section>
+
+<section class="card"><h2>5. Pasar tus datos</h2>
+<ol><li>En Bluefy: Ajustes de Pista → Copia de seguridad → <b>Guardar</b> → Guardar en Archivos.</li><li>En la app nueva, en la primera pantalla: <b>Restaurar</b> y elegí ese archivo.</li><li>Cerrá Pista en Bluefy: la pulsera se conecta a una sola app a la vez.</li></ol></section>
+
+<section class="card"><h2>6. Que se renueve sola</h2>
+<ol><li>En <b>Atajos</b>, creá un atajo con estas acciones, en orden:<ul><li><b>Abrir app</b>: SideStore.</li><li>La acción de <b>VPN</b> del sistema: conectar <b>SideStore</b>.</li><li><b>Esperar</b> 5 segundos.</li><li><b>Refresh All Apps</b>, de SideStore.</li><li><b>Esperar</b> 60 segundos.</li><li>La acción de <b>VPN</b>: desconectar.</li></ul></li><li>Probalo a mano y mirá en SideStore → My Apps que Pista vuelva a <b>7 DAYS</b>.</li><li>En <b>Automatización → + → Hora del día</b>: todos los días, a una hora en que estés con Wi-Fi y el teléfono desbloqueado. Elegí <b>Ejecutar inmediatamente</b> y ese atajo.</li></ol>
+<p class="soft small">Vence a los 7 días sin renovar: alcanza con que funcione una vez por semana. Si un día falla no pasa nada, y si llega a vencer tus datos no se borran: la renovás desde SideStore y sigue todo.</p></section>
+
+<section class="card"><h2>Si algo falla</h2>
+<ul><li><b>«You are not signed in» en iOS 27:</b> abrí SideStore, dejalo de fondo y repetí. Mantenelo actualizado.</li><li><b>No renueva después de actualizar iOS:</b> puede hacer falta conectar de nuevo el iPhone a la computadora y repetir el paso 2.</li><li><b>No borres la app</b> para arreglarla: borrarla sí elimina los datos.</li></ul></section>
+</main>
+</body>
+</html>

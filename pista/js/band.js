@@ -1,5 +1,5 @@
-import { UUID, ask, parse, parseEvent, parseHeartRate, rmssd, isComplete, RichAssembler } from './protocol.js?v=5';
-import { day, daysBetween, clamp, median, MIN } from './util.js?v=5';
+import { UUID, ask, parse, parseEvent, parseHeartRate, rmssd, isComplete, RichAssembler } from './protocol.js?v=6';
+import { day, daysBetween, clamp, median, MIN } from './util.js?v=6';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const limit = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`sin respuesta (${what})`)), ms); })]).finally(() => clearTimeout(t)); };
@@ -55,7 +55,8 @@ export class Band {
         await step('Canal de sueño', () => this.#listen(c, b => { this.#note('⇐', b); for (const f of this.#assembler.feed(b)) if (f.type !== this.#reply?.type || f.body.length >= this.#reply.body.length) this.#reply = f; }));
         this.#richReady = true;
       } catch (e) { if (id !== this.#attempt) throw e; this.#note('!', [], `sin canal de sueño: ${e.message}`); }
-      this.link = 'connected'; this.#retry = 0; this.#askedAt = this.#frameAt = 0; this.on('change'); this.on('ready', d.id || d.name);
+      this.link = 'connected'; this.#retry = 0; this.#askedAt = this.#frameAt = 0; d.keep?.().catch(() => {}); // en la app propia: que quede siempre conectada
+      this.on('change'); this.on('ready', d.id || d.name);
     } catch (e) {
       if (id !== this.#attempt) return; // lo reemplazó otro intento
       this.#attempt++; this.#note('!', [], `${this.step}: ${e.message}`); d.gatt.disconnect?.(); // libera el pedido pendiente
@@ -73,7 +74,7 @@ export class Band {
     return this.resume(id); }
   /// Suelta la pulsera al irse de la página, para que vuelva a aparecer enseguida.
   release() { this.#device?.gatt?.disconnect?.(); }
-  disconnect() { this.#attempt++; const d = this.#device; this.#device = null; this.link = 'off'; this.live = false; d?.gatt?.disconnect?.(); this.on('change'); }
+  disconnect() { this.#attempt++; const d = this.#device; this.#device = null; this.link = 'off'; this.live = false; d?.gatt?.disconnect?.(); if (d?.keep) d.forget().catch(() => {}); this.on('change'); }
 
   // ── Pedidos ──
   #send(data, c = this.#write) {
@@ -147,6 +148,8 @@ export class Band {
   // ── En vivo ──
   startLive() { if (!this.live) { this.live = true; this.trace = []; this.#askedAt = this.#frameAt = this.#tries = 0; this.silent = false; this.#tick(); } }
   stopLive() { if (!this.live) return; this.live = false; this.hr = null; this.badContact = false; this.#send(ask.stop('hr', this.#type)).catch(() => {}); this.on('change'); }
+  /// Que la pulsera se haga notar (vibra o prende la pantalla, según el modelo).
+  find() { return this.#send(ask.find()); }
   sport(on) { this.#send(ask.sport(on)).catch(() => {}); }
   /// La pulsera corta sola cada tanto: si deja de mandar, se vuelve a pedir. Mientras busca el pulso manda
   /// ceros, y puede tardar medio minuto: pedirlo otra vez en ese momento la haría empezar de nuevo.

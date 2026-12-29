@@ -1,13 +1,16 @@
-import { day, daysBetween, num, signed, hm, clock, time, date, parseMark, clamp, sum, mean, round, uid, DAY } from './util.js?v=5';
-import { DISCIPLINES, KINDS, STAGES, EVENTS, isTimed, markRatio, inBed, asleep, stageMinutes, timeline, nightEnd, minutes, pace } from './model.js?v=5';
-import { analyze, STATUS, ILLNESS, STRESS, stressBand, timeInZones, workoutLoad, kcal, tcx, detectWorkouts } from './engine.js?v=5';
-import { Store, openDB, SERIES } from './store.js?v=5';
-import { Band } from './band.js?v=5';
-import { Recorder } from './recorder.js?v=5';
-import { demoHistory } from './demo.js?v=5';
-import { chart, hypnogram, route, enableTips, clearCharts } from './charts.js?v=5';
+import { day, daysBetween, num, signed, hm, clock, time, date, parseMark, clamp, sum, mean, round, uid, DAY } from './util.js?v=6';
+import { DISCIPLINES, KINDS, STAGES, EVENTS, isTimed, markRatio, inBed, asleep, stageMinutes, timeline, nightEnd, minutes, pace } from './model.js?v=6';
+import { analyze, STATUS, ILLNESS, STRESS, stressBand, timeInZones, workoutLoad, kcal, tcx, detectWorkouts } from './engine.js?v=6';
+import { Store, openDB, SERIES } from './store.js?v=6';
+import { Band } from './band.js?v=6';
+import { Recorder } from './recorder.js?v=6';
+import { Coach, weekText } from './coach.js?v=6';
+import { demoHistory } from './demo.js?v=6';
+import { chart, hypnogram, route, enableTips, clearCharts } from './charts.js?v=6';
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+/// Presente sólo dentro de la app de iPhone (ios/): ahí el Bluetooth no depende de la página.
+const app = globalThis.pistaApp;
 const params = new URLSearchParams(location.search), demo = params.get('demo');
 let store, report, tab = params.get('tab') ?? 'hoy', range = 30, perf = 'forma', metric = null, pendingEnds = [], dirty = false;
 
@@ -15,7 +18,7 @@ const CHECK = ['hr', 'spo2', 'pressure', 'stress'], EVERY = 3e5;
 const band = new Band((event, x) => {
   if (event === 'change') { paintStatus(); paintLive(); const b = $('[data-act=cancelcheck]'); if (b && band.measuring) b.textContent = checkText(); }
   if (event === 'hr') { recorder.heart(x); paintLive(); }
-  if (event === 'ready') { if (x) store.set('bandId', x); if (tab === 'vivo' || recorder.phase !== 'idle') band.startLive(); if (recorder.phase === 'idle') sync(); }
+  if (event === 'ready') { if (x) store.set('bandId', x); if (app && store.settings.alerts == null) app.allowNotices().then(on => store.set('alerts', on)).catch(() => {}); if (tab === 'vivo' || recorder.phase !== 'idle') band.startLive(); if (recorder.phase === 'idle') sync(); }
   if (event === 'sportEnded' && recorder.phase === 'idle') { pendingEnds.push(x); sync(); setTimeout(() => sync(), 36e4); }
 }, () => store?.settings.account || 'pista');
 const recorder = new Recorder(w => store?.set('draft', w));
@@ -83,7 +86,7 @@ function viewToday() {
     + (ready ? `<p class="verdict">${ready.title}${info('Preparación', `<p>${ready.advice}</p>${ready.components.map(c => component(c)).join('')}`)}</p>` : '<p class="soft verdict">Dormí con la pulsera y mañana ves tu preparación.</p>'), { cls: 'hero' });
   if (!store.data.checkIns.some(c => c.day === day(Date.now()))) h += card('', `<div class="row"><h2>¿Cómo amaneciste?${info('Check-in', '<p>Toma 10 segundos. Afina la preparación y el aviso de enfermedad con lo que la pulsera no puede medir.</p>')}</h2><button class="button slim" data-act="checkin">Anotar</button></div>`);
   const list = r.insights.filter(i => i.id !== 'ill'); if (list.length) h += card('', list.map(insight).join('<hr>'), { cls: 'list' });
-  if (!demo && Date.now() - k > 14 * DAY && store.lastSample) h += card('', `<div class="row"><h2>Guardá una copia${info('Copia de seguridad', '<p>Tus datos viven sólo en este teléfono, y iOS puede borrarlos si no abrís la app por varios días.</p>')}</h2><button class="button slim" data-act="backup">Guardar</button></div>`);
+  if (!demo && Date.now() - k > (app ? 60 : 14) * DAY && store.lastSample) h += card('', `<div class="row"><h2>Guardá una copia${info('Copia de seguridad', app ? '<p>La copia automática se borra junto con la app. Guardá una en iCloud o mandátela, por si cambiás de teléfono.</p>' : '<p>Tus datos viven sólo en este teléfono, y iOS puede borrarlos si no abrís la app por varios días.</p>')}</h2><button class="button slim" data-act="backup">Guardar</button></div>`);
   const base = d => d ? `normal ${num(d.baseline)}` : '';
   h += `<div class="tiles">${tile('restingHR', num(t.restingHR), base(r.rhrDeviation))}${tile('hrv', num(t.hrv), base(r.hrvDeviation))}${tile('spo2', num(t.spo2), t.spo2Low ? `mínima ${num(t.spo2Low)} %` : '')}${tile('stress', num(t.stress), t.stress != null ? STRESS[stressBand(t.stress)] : '')}${tile('steps', Math.max(t.steps, band.stepsToday?.day === t.day ? band.stepsToday.steps : 0).toLocaleString('es-AR'), `${num(t.meters / 1000, 1)} km`)}${tile('activeKcal', num(t.activeKcal), `${num(t.activeMinutes)} min intensos`)}</div>`;
   if (r.battery.length <= 6 && store.lastSample) h += card('Batería corporal', '<p class="soft">Aparece después de tu primera noche con la pulsera.</p>');
@@ -121,20 +124,28 @@ function clockCard() {
   const r = recorder, w = r.w, gps = KINDS[w.kind].gps, now = Date.now();
   return `<p class="big" style="text-align:center">${clock(r.elapsed(now))}</p>${gps ? `<div class="grid three">${stat('Distancia', num(w.meters / 1000, 2), 'km')}${stat('Ritmo', r.pace ? clock(r.pace) : '–', '/km')}${stat(`Vuelta ${w.laps.length + 1}`, clock(Math.max(0, now - r.lapStart) / 1000), '', `${num(w.meters - r.lapMeters)} m`)}</div>${r.denied ? '<p class="soft small">Sin permiso de ubicación: se graba sólo el pulso.</p>' : r.accuracy == null || r.accuracy > 25 ? '<p class="soft small">Buscando señal GPS…</p>' : ''}` : ''}`;
 }
+const repRow = (r, i) => `<div class="row small"><span class="soft">${i + 1}</span><b class="nums">${r.secs < 60 ? `${num(r.secs, 1)} s` : clock(r.secs)}</b><span class="soft nums">${r.meters ? `${num(r.meters)} m` : ''}</span><span class="soft nums">${r.hr ? `${r.hr} lpm` : ''}${r.drop != null ? ` · −${r.drop}` : ''}</span></div>`;
+const DROP = '<p>Pulso máximo de cada repetición y cuánto bajó al minuto de terminarla (o al final de la pausa, si es más corta).</p><p>Si baja cada vez menos, ya estás cansada: es buena señal para cortar o alargar la pausa.</p>';
+const phaseClock = () => { const c = recorder.coach, t = Math.max(0, c.clock(recorder.elapsed())); return clock(c.phase === 'work' && c.plan.by === 'm' ? Math.floor(t) : Math.ceil(t)); };
+function seriesCard() {
+  const c = recorder.coach, p = c.plan, on = recorder.phase === 'running', size = p.by === 'm' ? `${p.work} m` : clock(p.work);
+  const [title, action] = { ready: [`${p.reps} × ${size}, pausa ${clock(p.rest)}`, 'Empezar series'], count: ['Preparada…', 'Salir ya'], work: [`Repetición ${c.rep} de ${p.reps}`, p.by === 'm' ? 'Terminé' : 'Cortar acá'], rest: [`Pausa · sigue la ${c.rep + 1} de ${p.reps}`, 'Salir ya'], done: ['Series terminadas', null] }[c.phase];
+  return `<div class="row head"><h2>${title}${info('Series', DROP)}</h2></div>${['count', 'work', 'rest'].includes(c.phase) ? `<p class="big" id="phase" style="text-align:center;color:var(--${c.phase === 'work' ? 'track' : 'sky'})">${phaseClock()}</p>` : ''}${action ? `<button class="button main wide" data-act="rep" ${on ? '' : 'disabled'}>${action}</button>` : ''}${c.results.map(repRow).join('')}`;
+}
 function viewRecording() {
   const run = recorder.phase === 'running';
-  return header(KINDS[recorder.w.kind].label) + `<section class="card" id="clock">${clockCard()}</section><div class="actions"><button class="button" data-act="pause">${run ? 'Pausa' : 'Seguir'}</button><button class="button" data-act="lap" ${run ? '' : 'disabled'}>Vuelta</button><button class="button main" data-act="finish">Terminar</button></div><button class="button wide" data-act="pocket">Modo bolsillo</button><p class="foot">No bloquees el teléfono: usá Modo bolsillo${info('Modo bolsillo', '<p>Deja la pantalla negra y el táctil bloqueado, pero todo sigue grabando. Se sale manteniendo apretado 2 segundos.</p><p>Si apretás el botón de bloqueo, iOS frena el GPS y el pulso en vivo.</p>')}</p><section class="card" id="pulse">${pulseCard()}</section>`;
+  return header(KINDS[recorder.w.kind].label) + (recorder.coach.plan ? `<section class="card" id="series">${seriesCard()}</section>` : '') + `<section class="card" id="clock">${clockCard()}</section><div class="actions"><button class="button" data-act="pause">${run ? 'Pausa' : 'Seguir'}</button><button class="button" data-act="lap" ${run ? '' : 'disabled'}>Vuelta</button><button class="button main" data-act="finish">Terminar</button></div><button class="button wide" data-act="pocket">Modo bolsillo</button><p class="foot">${app ? 'Podés bloquear el teléfono: sigue grabando' : 'No bloquees el teléfono: usá Modo bolsillo'}${info('Modo bolsillo', `<p>Deja la pantalla negra y el táctil bloqueado, pero todo sigue grabando. Se sale manteniendo apretado 2 segundos.</p>${app ? '' : '<p>Si apretás el botón de bloqueo, iOS frena el GPS y el pulso en vivo.</p>'}`)}</p><section class="card" id="pulse">${pulseCard()}</section>`;
 }
 
 // ───────────── Sueño ─────────────
 
 const STAGE_COLOR = { deep: 'var(--deep)', light: 'var(--sky)', rem: 'var(--grass)', awake: 'var(--track)' };
 function viewSleep() {
-  const r = report, s = r.sleep; let h = header('Sueño');
+  const r = report, s = r.sleepShown; let h = header('Sueño');
   if (!s) h += empty('Sin datos de anoche', 'Dormí con la pulsera y abrí la app a la mañana.');
   else {
     const n = s.night, x = [n.start, nightEnd(n)], slept = asleep(n), late = s.minHR && (s.minHR.t - x[0]) / (x[1] - x[0]) > .75;
-    h += card('', `<div class="score"><span class="big">${s.score}</span><div><p class="mid">${s.score >= 85 ? 'Muy buena noche' : s.score >= 70 ? 'Buena noche' : s.score >= 55 ? 'Noche regular' : 'Noche floja'}</p><p class="soft">${time(x[0])} – ${time(x[1])}</p></div></div><div class="grid">${stat('Dormiste', hm(slept), '', `de ${hm(s.needMinutes)}`)}${stat(`Deuda${info('Deuda de sueño', '<p>Lo que dormiste de menos en las últimas 2 semanas, con más peso en los días recientes. Se paga de a poco: 30–60 minutos extra por noche.</p>')}`, hm(s.debtMinutes))}</div>${more('Qué sumó y qué restó', s.factors.map(f => component({ name: f.name, detail: f.value, score: f.points / f.maxPoints * 100 })).join(''))}`);
+    h += card('', `<div class="score"><span class="big">${s.score}</span><div><p class="mid">${s.score >= 85 ? 'Muy buena noche' : s.score >= 70 ? 'Buena noche' : s.score >= 55 ? 'Noche regular' : 'Noche floja'}</p><p class="soft">${r.sleep ? '' : `${date(n.day)} · `}${time(x[0])} – ${time(x[1])}</p></div></div><div class="grid">${stat('Dormiste', hm(slept), '', `de ${hm(s.needMinutes)}`)}${stat(`Deuda${info('Deuda de sueño', '<p>Lo que dormiste de menos en las últimas 2 semanas, con más peso en los días recientes. Se paga de a poco: 30–60 minutos extra por noche.</p>')}`, hm(s.debtMinutes))}</div>${more('Qué sumó y qué restó', s.factors.map(f => component({ name: f.name, detail: f.value, score: f.points / f.maxPoints * 100 })).join(''))}`);
     h += card('Fases', hypnogram(timeline(n), STAGE_COLOR, STAGES) + `<div class="stages">${['deep', 'rem', 'light', 'awake'].map(k => `<div><i class="dot" style="background:${STAGE_COLOR[k]}"></i>${STAGES[k]}<b>${hm(stageMinutes(n, k))}</b><span class="soft">${round(stageMinutes(n, k) / Math.max(k === 'awake' ? inBed(n) : slept, 1) * 100)} %</span></div>`).join('')}</div>`, { info: terms([['Profundo · ideal 13–23 %', 'Repara músculos y libera hormona de crecimiento.'], ['REM · ideal 20–25 %', 'Fija la técnica y regula el ánimo.'], ['Liviano · ideal 50–60 %', 'La transición entre fases; ocupa la mitad de la noche.'], ['Despierta · menos de 10 %', 'Es normal despertarse un rato y no recordarlo.']]) });
     if (s.hr.length > 6) h += card('Pulso nocturno', chart({ label: 'Pulso nocturno', x, unit: ' lpm', height: 135, layers: [{ type: 'line', pts: s.hr, color: 'var(--track)', gap: 12e5 }, { type: 'dot', ...s.minHR, color: 'var(--track)', name: s.minHR.v }] }) + `<div class="grid three">${stat('Promedio', num(s.avgHR), 'lpm')}${stat('Bajó', num(s.dip), '%')}${stat('HRV', num(s.avgHRV), 'ms')}</div>`, { sub: late ? 'El mínimo llegó tarde: te costó recuperar' : '', info: '<p>Conviene que el mínimo llegue en la primera parte de la noche. Si llega cerca del despertar, suele ser por cena tarde, alcohol o entrenamiento nocturno.</p><p>«Bajó» compara tu pulso dormida con el del día: lo ideal es 10–20 % o más.</p>' });
     h += fold('Más detalle', `<div class="grid">${stat('Eficiencia', num(s.efficiency * 100), '%')}${stat('Ciclos', s.cycles)}${stat('Despertares', s.awakenings, '', s.awakenings ? `el más largo, ${s.longestAwake} min` : '')}${stat('Hasta el profundo', s.minutesToDeep ?? '–', 'min')}${stat('Hasta el REM', s.minutesToREM ?? '–', 'min')}${stat('Profundo temprano', s.deepFirstHalf == null ? '–' : num(s.deepFirstHalf * 100), '%')}${stat('Oxígeno mínimo', num(s.minSpo2), '%')}${stat('Regularidad', s.irregularity == null ? '–' : `±${num(s.irregularity)}`, 'min')}</div>` + (s.hrv.length > 3 ? `<h3>HRV durante la noche</h3>${chart({ label: 'HRV nocturna', x, height: 110, unit: ' ms', layers: [{ type: 'line', pts: s.hrv, color: 'var(--sky)' }] })}` : ''), { info: terms([['Eficiencia', 'Cuánto del tiempo en cama dormiste. Bien: más de 85 %.'], ['Ciclos', 'Vueltas completas de liviano a REM. Lo habitual es 4–6.'], ['Hasta el REM', 'Lo habitual es 70–120 minutos.'], ['Profundo temprano', 'Qué parte del sueño profundo llegó en la primera mitad. Conviene que sea la mayor.'], ['Regularidad', 'Cuánto varía tu horario de una noche a otra.'], ['HRV', 'Lo ideal es que suba hacia la madrugada.']]) });
@@ -182,12 +193,13 @@ function viewActivities() {
   const all = [...store.data.workouts].reverse(), pend = all.filter(w => w.pending), weeks = new Map(), monday = t => day(t, -((new Date(t).getDay() + 6) % 7)), now = monday(Date.now());
   for (const w of all.filter(w => !w.pending).slice(0, 80)) { const k = monday(w.start); weeks.set(k, [...weeks.get(k) ?? [], w]); }
   return header('Actividades') + (pend.length ? card('¿Entrenaste?', pend.map(w => workoutRow(w) + `<div class="actions"><button class="button main slim" data-act="confirm:${w.id}">Sí, guardar</button><button class="button slim" data-act="deny:${w.id}">No era eso</button></div>`).join('<hr>'), { info: '<p>Lo deduje de tu pulso y tus pasos. Si lo guardás, cuenta para tu carga y tu rendimiento.</p>' }) : '')
-    + ([...weeks].map(([k, list]) => { const km = sum(list, w => w.meters) / 1000; return card(k === now ? 'Esta semana' : k === day(now, -7) ? 'Semana pasada' : `Semana del ${new Date(k).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`, list.map(workoutRow).join('<hr>'), { right: `<span class="soft small nums">${hm(sum(list, minutes))}${km > .2 ? ` · ${num(km, 1)} km` : ''}</span>` }); }).join('') || empty('Tu primer entrenamiento', 'Empezalo desde En vivo, o entrená con la pulsera puesta: al sincronizar lo detecto solo.'));
+    + ([...weeks].map(([k, list]) => { const km = sum(list, w => w.meters) / 1000; return card(k === now ? 'Esta semana' : k === day(now, -7) ? 'Semana pasada' : `Semana del ${new Date(k).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`, list.map(workoutRow).join('<hr>'), { right: `<span class="soft small nums">${hm(sum(list, minutes))}${km > .2 ? ` · ${num(km, 1)} km` : ''}</span>` }); }).join('') || empty('Tu primer entrenamiento', 'Empezalo desde En vivo, o entrená con la pulsera puesta: al sincronizar lo detecto solo.')) + (all.length ? '<button class="button wide" data-act="week">Compartir resumen de la semana</button>' : '');
 }
 function sheetWorkout(w) {
   const r = report, rest = r.restingHR ?? 60, p = store.profile, step = Math.ceil(w.points.length / 300), hr = w.points.filter(x => x.hr != null).filter((_, i) => i % step === 0).map(x => ({ t: x.t, v: x.hr })), cuts = [w.start, ...w.laps, w.end], at = t => w.points.findLast(x => x.t <= t && x.m != null)?.m ?? 0, map = route(w.points);
   sheet(KINDS[w.kind].label, `<p class="soft small">${date(w.start)}, ${time(w.start)} · ${SOURCE[w.source]}</p>` + (map ? card('', map) : '') + card('', `<div class="grid three">${stat('Tiempo', clock(w.active))}${w.meters > 200 ? stat('Distancia', num(w.meters / 1000, 2), 'km') : ''}${pace(w) && w.kind !== 'ride' ? stat('Ritmo', clock(pace(w)), '/km') : ''}${w.avgHR ? stat('Pulso medio', num(w.avgHR)) + stat('Pulso máx', num(w.maxHR)) : ''}${stat('Carga', num(workoutLoad(w, p, rest)))}${w.avgHR ? stat('Calorías', num(kcal(w, p))) : ''}</div>${w.filled ? `<p class="soft small">Pulso completado${info('Pulso completado', '<p>El teléfono se bloqueó en un tramo. Ese pulso viene de la memoria de la pulsera, con un dato cada 5 minutos.</p>')}</p>` : ''}`)
     + (hr.length > 3 ? card('Pulso', chart({ label: 'Pulso del entrenamiento', unit: ' lpm', layers: [{ type: 'line', pts: hr, color: 'var(--track)', gap: 7e5 }] })) + card('Tiempo en zonas', zoneList(r.zones, timeInZones(w.points, rest, r.maxHR))) : '')
+    + (w.reps?.length ? card('Series', w.reps.map(repRow).join(''), { info: DROP }) : '')
     + (w.laps.length ? card('Vueltas', cuts.slice(1).map((c, i) => `<div class="row"><span class="soft">${i + 1}</span><b class="nums">${clock((c - cuts[i]) / 1000)}</b><span class="nums soft">${num(at(c) - at(cuts[i]))} m</span></div>`).join('')) : '')
     + card('', `<label class="field">Tipo<select data-change="kind:${w.id}">${Object.entries(KINDS).map(([k, x]) => `<option value="${k}" ${k === w.kind ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label><label class="field">Esfuerzo (1–10)<select data-change="rpe:${w.id}"><option value="">Sin dato</option>${Array.from({ length: 10 }, (_, i) => `<option ${w.rpe === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>`)
     + card('Strava', `<button class="button main" data-act="export:${w.id}">Exportar archivo</button><a class="link small" href="https://www.strava.com/upload/select" target="_blank" rel="noopener">Abrir la página de subida de Strava</a>`, { info: '<p>1. Exportá y elegí «Guardar en Archivos».</p><p>2. Abrí la página de subida de Strava y elegí ese archivo. Es gratis.</p>' }) + `<button class="link danger" data-act="delete:${w.id}">Borrar actividad</button>`);
@@ -208,6 +220,7 @@ const profileFields = (p, blank) => `<label class="field">Nombre<input name="nam
 <label class="field">Especialidad<select name="discipline">${Object.entries(DISCIPLINES).map(([k, d]) => `<option value="${k}" ${k === p.discipline ? 'selected' : ''}>${d.label}</option>`).join('')}</select></label>`;
 const bluefy = '<p>Safari y Chrome de iPhone no permiten usar Bluetooth desde una página. Instalá <b>Bluefy</b> (gratis) y abrí esta misma dirección ahí.</p><a class="button main" href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055">Instalar Bluefy</a>';
 const guide = `<ol><li>Abrí <b>Atajos</b> → Automatización → <b>+</b>.</li><li>Elegí <b>Alarma</b> → <b>Se detiene</b> y tu alarma de la mañana.</li><li>Marcá <b>Ejecutar inmediatamente</b>.</li><li>Agregá la acción <b>Abrir URL</b> y pegá la dirección.</li></ol><button class="button" data-act="copylink">Copiar dirección</button>`;
+const renewGuide = `<ol><li>En <b>Atajos</b>, creá un atajo con: <b>Abrir app</b> SideStore, acción de <b>VPN</b> para conectar SideStore (o LocalDevVPN), <b>Esperar</b> 5 s, <b>Refresh All Apps</b> de SideStore, <b>Esperar</b> 60 s y <b>VPN</b> para desconectar.</li><li>Probalo a mano: en SideStore → My Apps, Pista tiene que volver a <b>7 DAYS</b>.</li><li>En <b>Automatización → + → Hora del día</b>, elegí todos los días a una hora con Wi-Fi y el teléfono desbloqueado.</li><li>Marcá <b>Ejecutar inmediatamente</b> y elegí ese atajo.</li></ol>`;
 const LINK = `bluefy://open?url=${location.origin}${location.pathname}%23volver`;
 const iconGuide = () => `<ol><li>Copiá la dirección de la página del ícono.</li><li>Pegala en <b>Safari</b> (no en Bluefy).</li><li>Tocá <b>Compartir</b> → <b>Agregar a inicio</b>.</li></ol><button class="button main" data-act="copyicon">Copiar dirección</button>${more('Si ese ícono no abre Bluefy', '<ol><li>Abrí <b>Atajos</b> → <b>+</b> → acción <b>Abrir URL</b>.</li><li>Pegá la dirección de abajo.</li><li>Tocá el nombre del atajo → <b>Agregar a pantalla de inicio</b>.</li></ol><button class="button" data-act="copylink">Copiar dirección para Atajos</button>')}`;
 /// Lo que registró la pulsera, sin elaborar: para controlar que mide y comparar con QWatch Pro.
@@ -223,11 +236,12 @@ function sheetRecords(ago = 0) {
 
 function sheetSettings() {
   const p = store.profile, s = store.settings;
-  sheet('Ajustes', card('Pulsera', `<div class="actions">${band.link === 'connected' ? '<button class="button main" data-act="sync">Sincronizar</button><button class="button" data-act="disconnect">Desconectar</button><button class="button" data-act="log">Exportar registro</button>' : Band.supported ? '<button class="button main" data-act="connect">Conectar</button><button class="button" data-act="connectany">No aparece</button><button class="button" data-act="log">Exportar registro</button>' : ''}</div>${Band.supported ? `<button class="link small" data-act="strap">${band.strap ? `${esc(band.strap.name)}: ${band.strap.on ? 'conectada' : 'buscando…'}` : 'Conectar una banda de pecho'}</button>` : bluefy}${s.lastReturn ? `<p class="soft tiny">${esc(s.lastReturn)}</p>` : ''}`, { sub: statusText(), info: '<p>La pulsera habla con una sola app a la vez. Cerrá QWatch Pro y, si no aparece, quitale el permiso de Bluetooth en los ajustes del iPhone.</p><p>«No aparece» muestra todos los dispositivos cercanos.</p><p>«Exportar registro» guarda lo que hablaron la app y la pulsera, para encontrar fallas. Incluye tus mediciones.</p>' })
-    + card('Copia de seguridad', `<div class="actions"><button class="button" data-act="backup">Guardar</button><label class="button">Restaurar<input type="file" accept=".json,application/json" data-change="restore" hidden></label></div>`, { sub: s.lastBackup ? `Última: ${date(s.lastBackup)}` : 'Todavía no guardaste ninguna', info: '<p>Tus datos viven sólo en este teléfono, y iOS puede borrarlos si no abrís la app por varios días. Guardá una copia cada tanto.</p>' })
+  sheet('Ajustes', card('Pulsera', `<div class="actions">${band.link === 'connected' ? '<button class="button main" data-act="sync">Sincronizar</button><button class="button" data-act="disconnect">Desconectar</button><button class="button" data-act="find">Buscar pulsera</button><button class="button" data-act="log">Exportar registro</button>' : Band.supported ? '<button class="button main" data-act="connect">Conectar</button><button class="button" data-act="connectany">No aparece</button><button class="button" data-act="log">Exportar registro</button>' : ''}</div>${Band.supported ? `<button class="link small" data-act="strap">${band.strap ? `${esc(band.strap.name)}: ${band.strap.on ? 'conectada' : 'buscando…'}` : 'Conectar una banda de pecho'}</button>` : bluefy}${app ? s.lastBackground ? `<p class="soft tiny">Última sincronización de fondo: ${date(s.lastBackground)}, ${time(s.lastBackground)}</p>` : '' : s.lastReturn ? `<p class="soft tiny">${esc(s.lastReturn)}</p>` : ''}`, { sub: statusText(), info: '<p>La pulsera habla con una sola app a la vez. Cerrá QWatch Pro y, si no aparece, quitale el permiso de Bluetooth en los ajustes del iPhone.</p><p>«No aparece» muestra todos los dispositivos cercanos.</p><p>«Exportar registro» guarda lo que hablaron la app y la pulsera, para encontrar fallas. Incluye tus mediciones.</p>' })
+    + card('Copia de seguridad', `<div class="actions"><button class="button" data-act="backup">Guardar</button><label class="button">Restaurar<input type="file" accept=".json,application/json" data-change="restore" hidden></label></div>`, { sub: s.lastBackup ? `Última: ${date(s.lastBackup)}` : 'Todavía no guardaste ninguna', info: app ? '<p>La app guarda sola una copia en Archivos → En mi iPhone → Pista, pero se borra junto con la app. Guardá una en iCloud de vez en cuando.</p>' : '<p>Tus datos viven sólo en este teléfono, y iOS puede borrarlos si no abrís la app por varios días. Guardá una copia cada tanto.</p>' })
     + fold('Perfil', `<form data-form="profile">${profileFields(p)}<label class="field">Pulso máximo<input type="number" inputmode="numeric" name="measuredMaxHR" min="140" max="225" value="${p.measuredMaxHR ?? ''}" placeholder="por edad"></label><label class="field">Horas de sueño<input type="number" inputmode="decimal" name="sleepNeedHours" min="6" max="11" step="0.5" value="${p.sleepNeedHours}"></label>${check('tracksCycle', 'Seguir mi ciclo', p.tracksCycle)}<button class="button main">Guardar perfil</button></form>`, { info: '<p>Se usa para las zonas, el VO₂ máx y las calorías.</p><p>Si mediste tu pulso máximo en un test, cargalo: es más preciso que el estimado por edad. En horas de sueño poné las que necesitás para sentirte bien.</p>' })
-    + fold('Ícono en la pantalla de inicio', iconGuide(), { info: '<p>El ícono abre Pista dentro de Bluefy. Si ya estaba abierta, vuelve sin recargar para no cortar la conexión.</p><p>En Ajustes → Pulsera ves si la última vez volvió sin recargar.</p>' })
-    + fold('Abrir sola a la mañana', guide)
+    + (app ? card('', `<label class="field"><span>Avisos del teléfono${info('Avisos', '<p>A la mañana, tu preparación y cómo dormiste, con las señales de que te podés estar enfermando. A la noche, si la pulsera no llega con la batería.</p><p>Salen cuando la app sincroniza de fondo: la hora la decide iPhone.</p>')}</span><input type="checkbox" data-change="alerts" ${s.alerts === false ? '' : 'checked'}></label>`) : '')
+    + (app ? fold('Que se renueve sola', renewGuide, { info: '<p>Apple hace vencer a los 7 días las apps instaladas por afuera de la App Store. SideStore la renueva desde el teléfono; con esta automatización lo intenta todos los días.</p><p>En SideStore → My Apps ves cuántos días quedan. Si baja de 5, abrí SideStore y tocá el contador.</p>' }) : fold('Ícono en la pantalla de inicio', iconGuide(), { info: '<p>El ícono abre Pista dentro de Bluefy. Si ya estaba abierta, vuelve sin recargar para no cortar la conexión.</p><p>En Ajustes → Pulsera ves si la última vez volvió sin recargar.</p>' })
+    + fold('Abrir sola a la mañana', guide))
     + '<button class="button wide" data-act="records">Ver todas las mediciones</button>'
     + fold('Avanzado', `<form data-form="account"><label class="field">Usuario de QWatch<input name="account" value="${esc(s.account ?? '')}" placeholder="pista" autocapitalize="off" autocorrect="off" maxlength="60"></label><button class="button">Guardar</button></form>`, { info: '<p><b>Usuario de QWatch:</b> si no llegan sueño ni oxígeno, poné la parte de tu mail anterior a la @ de QWatch Pro.</p>' }));
 }
@@ -235,7 +249,8 @@ const SHEETS = {
   checkin: () => sheet('Esta mañana', `<form data-form="checkin">${card('', scale('energy', 'Energía', 'Agotada', 'Con todo', 3) + scale('soreness', 'Dolor muscular', 'Nada', 'Mucho', 2) + scale('mood', 'Ánimo', 'Bajo', 'Muy bueno', 3) + '<hr>' + check('symptoms', 'Síntomas: garganta, congestión, fiebre o malestar') + check('alcohol', 'Alcohol anoche') + (store.profile.tracksCycle ? check('periodStart', 'Hoy empezó el período') : '') + '<button class="button main">Guardar</button>')}</form>`),
   mark: () => sheet('Nueva marca', `<form data-form="mark">${card('', `<label class="field">Prueba<select name="event">${EVENTS.map(e => `<option ${e === '1500 m' ? 'selected' : ''}>${e}</option>`).join('')}</select></label><label class="field">Fecha<input type="date" name="date" value="${iso(Date.now())}" max="${iso(Date.now())}" required></label><label class="field"><span>Resultado${info('Resultado', '<p>Carreras: minutos:segundos,décimas (4:41,2) o sólo segundos (12,34).</p><p>Saltos y lanzamientos: metros (5,48).</p>')}</span><input name="value" placeholder="4:41,2 o 5,48" required autocomplete="off"></label><button class="button main">Guardar</button>`)}</form>`),
   race: () => { const c = store.settings.competition; sheet('Competencia', `<form data-form="race">${card('', `<label class="field">Nombre<input name="name" value="${esc(c?.name)}" placeholder="Nacional"></label><label class="field">Fecha<input type="date" name="date" value="${iso(c?.date ?? Date.now() + 28 * DAY)}" min="${iso(Date.now())}" required></label><button class="button main">Guardar</button>${c ? '<button type="button" class="link danger" data-act="norace">Quitar competencia</button>' : ''}`)}</form>`); },
-  kinds: () => sheet('Elegí actividad', `<div class="kinds">${Object.entries(KINDS).map(([k, x]) => `<button class="button" data-act="begin:${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${KIND_ICON[k]}</svg>${x.label}</button>`).join('')}</div>`),
+  kinds: () => sheet('Elegí actividad', `<div class="kinds">${Object.entries(KINDS).map(([k, x]) => `<button class="button" data-act="begin:${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${KIND_ICON[k]}</svg>${x.label}</button>`).join('')}</div>${card('', `<label class="field"><span>Zona objetivo${info('Zona objetivo', '<p>Te avisa por voz si te pasás o te quedás corta durante más de 15 segundos. En las series no interviene.</p>')}</span><select data-change="zone"><option value="">Sin objetivo</option>${report.zones.map(z => `<option value="${z.id}" ${Number(store.settings.zone) === z.id ? 'selected' : ''}>Z${z.id} · ${z.low}–${z.high}</option>`).join('')}</select></label><label class="field">Avisos por voz<input type="checkbox" data-change="voice" ${store.settings.voice === false ? '' : 'checked'}></label>`)}`),
+  series: () => { const p = store.settings.plan ?? { reps: 6, by: 'm', work: 400, rest: 120 }; sheet('Series', `<form data-form="series">${card('', `<label class="field">Repeticiones<input type="number" inputmode="numeric" name="reps" min="1" max="60" value="${p.reps}" required></label><label class="field">Cada una<span class="pair"><input type="number" inputmode="numeric" name="work" min="5" max="10000" value="${p.work}" required aria-label="Cuánto dura cada repetición"><select name="by" aria-label="Unidad"><option value="m">metros</option><option value="s" ${p.by === 's' ? 'selected' : ''}>segundos</option></select></span></label><label class="field">Pausa (segundos)<input type="number" inputmode="numeric" name="rest" min="5" max="1800" value="${p.rest}" required></label><button class="button main">Empezar</button><button type="button" class="button" data-act="noseries">Sin series programadas</button>`, { info: '<p>Entrá en calor con el entrenamiento ya corriendo y, cuando estés lista, tocá «Empezar series».</p><p>Por metros: tocá el botón al terminar cada repetición. Por segundos: corta sola. La pausa siempre corre sola y la voz te avisa cuándo salir.</p>' })}</form>`); },
   finish: () => sheet(`¿Qué tan duro fue?${info('Esfuerzo percibido', '<p>En series, saltos y fuerza el pulso no muestra toda la carga: este número la corrige.</p>')}`, `<form data-form="finish">${card('', '<p class="mid" id="rpe">5 · Exigente</p><input type="range" name="rpe" min="1" max="10" value="5" data-input="rpe" aria-label="Esfuerzo percibido"><button class="button main">Guardar</button><button type="button" class="button" data-act="goon">Seguir entrenando</button><button type="button" class="link danger" data-act="discard">Descartar</button>')}</form>`),
 };
 const RPE = ['Muy suave', 'Suave', 'Cómodo', 'Algo duro', 'Exigente', 'Duro', 'Duro', 'Muy duro', 'Casi máximo', 'Máximo'];
@@ -254,7 +269,7 @@ function viewWelcome() {
   return header('Pista') + `<p class="soft">Tu pulsera H59, pensada para atletismo.</p><form data-form="welcome">${card('Tus datos', profileFields(store.profile, true) + '<button class="button main">Empezar</button>', { info: '<p>Se usan para las zonas cardíacas, el VO₂ máx y las calorías. Todo queda en este teléfono: sin cuentas ni servidores.</p>' })}</form>${Band.supported ? '' : card('Falta un paso', bluefy, { cls: 'warn' })}<a class="button" href="?demo=peak">Ver con datos de ejemplo</a><label class="link">Restaurar una copia<input type="file" accept=".json,application/json" data-change="restore" hidden></label>`;
 }
 const statusText = () => demo ? 'Estás viendo datos de ejemplo.' : band.syncing ? `Sincronizando · ${band.syncing}` : band.link === 'connected' ? `Conectada${band.battery != null ? ` · ${band.battery} % de batería` : ''}${band.charging ? ' · cargando' : ''}` : band.link === 'connecting' ? `Conectando: ${band.step.toLowerCase()}…` : band.link === 'lost' ? 'Desconectada. Reintento sola mientras la app esté abierta.' : 'Sin conectar';
-const AGAIN = '<p>Al recargar la página o cerrar Bluefy, iPhone corta el Bluetooth y puede pedir elegir la pulsera otra vez. Si Bluefy te ofrece <b>permitir conexiones futuras en segundo plano</b> con este dispositivo, dejalo activado.</p><p>No se pierde nada: la pulsera sigue midiendo y al reconectar baja lo que falta.</p><p>Si no aparece en la lista, cerrá QWatch Pro y apagá y prendé el Bluetooth del iPhone.</p>';
+const AGAIN = app ? '<p>La app la reconecta sola apenas la encuentra. Si tarda, acercá la pulsera y cerrá QWatch Pro.</p><p>No se pierde nada: la pulsera sigue midiendo y al reconectar baja lo que falta.</p><p>Si cambiaste de pulsera, tocá Reconectar y elegila.</p>' : '<p>Al recargar la página o cerrar Bluefy, iPhone corta el Bluetooth y puede pedir elegir la pulsera otra vez. Si Bluefy te ofrece <b>permitir conexiones futuras en segundo plano</b> con este dispositivo, dejalo activado.</p><p>No se pierde nada: la pulsera sigue midiendo y al reconectar baja lo que falta.</p><p>Si no aparece en la lista, cerrá QWatch Pro y apagá y prendé el Bluetooth del iPhone.</p>';
 function paintStatus() {
   const again = $('#again'), busy = band.link === 'connecting'; if (again) {
     again.hidden = demo || !Band.supported || !(busy || band.link === 'lost' || (band.link === 'off' && store.settings.bandId));
@@ -264,7 +279,7 @@ function paintStatus() {
   el.innerHTML = demo ? '<a class="pill" href="./">Salir</a>' : band.syncing || band.link === 'connecting' ? `<span class="pill"><i class="spin"></i>${band.syncing ? `Bajando ${band.progress}` : 'Conectando'}</span>` : on ? `<button class="pill" data-act="sync" aria-label="${statusText()}. Sincronizar">${band.battery != null ? `${cell}${band.battery} %` : 'Conectada'}<svg class="redo" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3.5V8h-4.5"/></svg></button>` : '<button class="pill main" data-act="connect">Conectar</button>';
   if (note) { const old = !on && last && !demo && Date.now() - last > 36e5; note.hidden = !band.error && !old; note.innerHTML = `${band.error ? `<p>${esc(band.error)}</p>` : ''}${old ? `<p>Datos de ${date(last)}, ${time(last)}</p>` : ''}`; }
 }
-function paintLive() { const a = $('#pulse'), b = $('#clock'); if (a) a.innerHTML = pulseCard(); if (b && recorder.w) b.innerHTML = clockCard(); if (!$('#pocket').hidden && recorder.w) $('#pocket-info').textContent = `${clock(recorder.elapsed())} · ${band.hr ?? '–'} lpm`; }
+function paintLive() { const a = $('#pulse'), b = $('#clock'); if (a) a.innerHTML = pulseCard(); if (b && recorder.w) b.innerHTML = clockCard(); if ($('#phase')) $('#phase').textContent = phaseClock(); if (!$('#pocket').hidden && recorder.w) $('#pocket-info').textContent = `${clock(recorder.elapsed())} · ${band.hr ?? '–'} lpm`; }
 let toastTimer; function toast(t) { const el = $('#toast'), host = $('#sheet').open ? $('#sheet') : document.body; host.append(el); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 4500); }
 /// Recalcula todo. Si hay una hoja abierta, espera a que se cierre para no mover la pantalla.
 function refresh() { const h = store.history(); h.bandBattery = demo ? 64 : band.battery; report = analyze(h); if ($('#sheet').open) dirty = true; else render(); }
@@ -276,10 +291,19 @@ async function sync() {
   // Se retoma desde la última sincronización que terminó, no desde el último dato: si una se corta, no quedan huecos.
   const done = await band.sync(store.settings.syncedTo, store.settings.richTo, (k, v) => k === 'nights' ? v.forEach(n => store.saveNight(n)) : store.saveSeries(k, v)); if (!done) return;
   store.set('syncedTo', Date.now()); if (done.rich) store.set('richTo', Date.now());
-  store.set('lastSync', Date.now()); store.fillGaps(); const now = Date.now(), from = day(now, -7);
+  store.set('lastSync', Date.now()); store.fillGaps(); keepCopy(); const now = Date.now(), from = day(now, -7);
   const found = detectWorkouts({ hr: store.series('hr', from), steps: store.series('steps', from), existing: store.data.workouts, ignored: store.data.ignored, profile: store.profile, rest: report.restingHR ?? 60, bandEnded: pendingEnds, now });
   found.forEach(w => store.saveWorkout(w)); pendingEnds = pendingEnds.filter(e => now - e < 36e5 && !store.data.workouts.some(w => w.source === 'band' && Math.abs(w.end - e) < 15e5));
-  refresh(); if (found.length) toast(found.some(w => w.pending) ? 'Encontré un entrenamiento: confirmalo en Actividades.' : 'Guardé el entrenamiento de la pulsera.');
+  refresh(); notices(); if (found.length) toast(found.some(w => w.pending) ? 'Encontré un entrenamiento: confirmalo en Actividades.' : 'Guardé el entrenamiento de la pulsera.');
+}
+/// Avisos del teléfono (sólo en la app): el resumen de la mañana, y cargar la pulsera antes de dormir.
+function notices() {
+  if (!app || store.settings.alerts === false) return; const now = Date.now(), today = day(now), hour = new Date(now).getHours(), s = report.sleep, sent = store.settings.sent ?? {}, once = (id, title, body) => { if (sent[id] === today) return; sent[id] = today; store.set('sent', sent); if (document.hidden) app.notify({ id, title, body }).catch(() => {}); };
+  if (s && hour >= 5 && hour < 14 && now - nightEnd(s.night) > 15 * 6e4) { // no avisar por un despertar en medio de la noche
+    const ill = report.illness.level, R = report.readiness, top = report.insights.find(i => ['alert', 'warning'].includes(i.severity) && i.id !== 'ill');
+    once('manana', ill === 'alert' ? ILLNESS.alert : R ? `Preparación ${R.score} · ${R.title}` : `Dormiste ${hm(asleep(s.night))}`, `${ill === 'alert' ? report.illness.signs.slice(0, 2).join('. ') : ill === 'watch' ? ILLNESS.watch : `Sueño ${s.score}/100, ${hm(asleep(s.night))}`}.${top ? ` ${top.title}.` : ''}`);
+  }
+  if (band.battery != null && band.battery <= 25 && !band.charging && hour >= 19) once('bateria', `Pulsera con ${band.battery} % de batería`, 'Cargala antes de dormir para no perder la noche.');
 }
 async function connect(f) {
   if (!Band.supported) { sheet('Conectar la pulsera', card('', bluefy)); return; }
@@ -292,6 +316,9 @@ async function share(name, text, type) {
   if (!/iPhone|iPad/.test(navigator.userAgent)) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); return true; }
   try { await navigator.clipboard.writeText(text); toast('No pude abrir Compartir. Copié el contenido: pegalo en una nota.'); return true; } catch { toast('Este navegador no deja guardar archivos.'); return false; }
 }
+/// En la app: una copia automática en el teléfono, visible en Archivos → En mi iPhone → Pista.
+let copied = 0;
+async function keepCopy(force) { if (!app || demo || !store?.settings.onboarded || (!force && Date.now() - copied < 6e5)) return; copied = Date.now(); try { await app.save(store.backup()); } catch { copied = 0; } }
 let lock = null;
 /// Que la pantalla no se apague mientras se graba.
 async function keepAwake(on) {
@@ -317,7 +344,8 @@ const ACT = {
   checkall: () => checkAll(), cancelcheck: () => band.cancel(), records: n => sheetRecords(n || 0),
   copylink: () => copy(LINK), copyicon: () => copy(new URL('icono.html', location.href.split(/[?#]/)[0]).href),
   measure: async m => { if (demo) return toast('Con datos de ejemplo no hay pulsera para medir.'); const p = band.measure(m); render(); const r = await p; if (r) store.upsert('spots', { ...r, id: uid() }, 'id', 't'); else toast('No pude medir. Ajustá la pulsera, quedate quieta y probá de nuevo.'); render(); },
-  begin: k => { closeSheet(); recorder.start(k); keepAwake(true); band.startLive(); band.sport(true); render(true); },
+  begin: k => k === 'track' ? SHEETS.series() : begin(k), noseries: () => begin('track'), rep: () => { speak(recorder.coach.tap(recorder.elapsed(), live())); render(); },
+  find: async () => { try { await band.find(); toast('Listo: fijate si vibra o se prende.'); } catch { toast('Conectá la pulsera primero.'); } }, week: shareWeek,
   pause: () => { recorder.phase === 'running' ? recorder.pause() : recorder.resume(); render(); }, lap: () => { recorder.lap(); toast(`Vuelta ${recorder.w.laps.length}`); paintLive(); },
   finish: () => { recorder.pause(); render(); SHEETS.finish(); }, goon: () => { recorder.resume(); closeSheet(); render(); }, discard: () => { if (confirm('¿Descartar este entrenamiento?')) { recorder.discard(); endWorkout(); } },
   pocket: () => { $('#pocket').hidden = false; peek(); document.documentElement.requestFullscreen?.().catch(() => {}); },
@@ -329,9 +357,24 @@ const ACT = {
   checkin: SHEETS.checkin, mark: SHEETS.mark, race: SHEETS.race, kinds: SHEETS.kinds,
 };
 const closeSheetIfOpen = () => { if ($('#sheet').open) closeSheet(); };
+function begin(k, plan = null) { closeSheet(); recorder.start(k, Date.now(), new Coach({ plan, zone: Number(store.settings.zone) || null })); keepAwake(true); band.startLive(); band.sport(true); render(true); }
+/// Lo que el acompañante necesita saber en cada momento.
+const live = () => { const hr = band.hr; return { hr, zone: hr ? report.zones.findLast(z => hr >= z.low)?.id ?? 0 : null, meters: recorder.w?.meters ?? 0, gps: !!KINDS[recorder.w?.kind]?.gps }; };
+function speak(list) {
+  if (!list.length || store.settings.voice === false) return; const text = list.join('. ');
+  if (app) return void app.say(text).catch(() => {});
+  if (globalThis.speechSynthesis) { const u = new SpeechSynthesisUtterance(text); u.lang = 'es-AR'; speechSynthesis.speak(u); }
+}
+async function shareWeek() {
+  const days = report.days.slice(-7), from = days[0].day, P = report.performance, c = store.settings.competition, n = c && daysBetween(Date.now(), c.date);
+  const text = weekText({ name: store.profile.name, days, load: report.load, performance: P, status: STATUS[P.status][0], workouts: store.data.workouts.filter(w => !w.pending && w.start >= from), marks: store.data.marks.filter(m => m.date >= from).map(m => `${m.event}, ${markText(m)}`), competition: n > 0 ? `${c.name}: faltan ${n} días` : null, hm, clock, kind: w => KINDS[w.kind].label, date });
+  try { if (navigator.share) return void await navigator.share({ text }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Copié el resumen: pegalo en un mensaje.'); } catch { prompt('Copiá el resumen:', text); }
+}
 function endWorkout() { keepAwake(false); band.sport(false); closeSheet(); if (tab !== 'vivo') band.stopLive(); refresh(); sync(); }
 const readProfile = d => ({ ...store.profile, name: d.name.trim(), sex: d.sex, birth: fromIso(d.birth), heightCm: Number(d.heightCm), weightKg: Number(d.weightKg), discipline: d.discipline });
 const FORMS = {
+  series: d => { const plan = { reps: clamp(Math.round(Number(d.reps)) || 1, 1, 60), by: d.by === 's' ? 's' : 'm', work: clamp(Number(d.work) || 200, 5, 10000), rest: clamp(Number(d.rest) || 60, 5, 1800) }; store.set('plan', plan); begin('track', plan); },
   welcome: d => { store.set('profile', readProfile(d)); store.set('onboarded', true); store.set('since', Date.now()); navigator.storage?.persist?.(); refresh(); scrollTo(0, 0); },
   profile: d => { store.set('profile', { ...readProfile(d), measuredMaxHR: d.measuredMaxHR ? Number(d.measuredMaxHR) : null, sleepNeedHours: Number(d.sleepNeedHours) || 8.5, tracksCycle: !!d.tracksCycle }); dirty = true; toast('Perfil guardado'); },
   account: d => { store.set('account', d.account.trim()); band.relogin(); toast('Guardado. Volvé a sincronizar.'); },
@@ -341,6 +384,7 @@ const FORMS = {
   finish: d => { const w = recorder.finish(); if (w) { store.saveWorkout({ ...w, rpe: Number(d.rpe) }); toast('Entrenamiento guardado'); } else toast('Duró menos de un minuto: no se guardó.'); endWorkout(); },
 };
 const CHANGE = {
+  zone: (_, v) => store.set('zone', v), voice: (_, __, el) => { store.set('voice', el.checked); if (el.checked) speak(['Voz activada']); }, alerts: async (_, __, el) => { const on = el.checked && await app.allowNotices().catch(() => false); store.set('alerts', on); if (el.checked && !on) { el.checked = false; toast('Activá las notificaciones de Pista en Ajustes del iPhone.'); } },
   repeat: (_, __, el) => { store.set('repeat', el.checked); keepAwake(el.checked); if (el.checked && band.link === 'connected' && !demo) checkAll(true); },
   kind: (id, v) => { store.saveWorkout({ ...find(id), kind: v }); dirty = true; sheetWorkout(find(id)); }, rpe: (id, v) => { store.saveWorkout({ ...find(id), rpe: v ? Number(v) : null }); dirty = true; sheetWorkout(find(id)); },
   restore: async (_, __, el) => { const f = el.files[0]; if (!f || (store.lastSample && !confirm('Esto reemplaza los datos que hay ahora en la app. ¿Seguir?'))) return; try { await store.restore(await f.text()); closeSheetIfOpen(); refresh(); toast('Copia restaurada'); } catch (e) { toast(e.message); } },
@@ -360,7 +404,7 @@ let hold, dim; const pocket = $('#pocket'), peek = () => { pocket.classList.add(
 pocket.addEventListener('pointerdown', e => { e.preventDefault(); peek(); hold = setTimeout(() => { pocket.hidden = true; document.exitFullscreen?.().catch(() => {}); render(); }, 2000); });
 for (const t of ['pointerup', 'pointercancel']) pocket.addEventListener(t, () => clearTimeout(hold)); pocket.addEventListener('contextmenu', e => e.preventDefault());
 
-setInterval(() => { if (recorder.phase === 'running') paintLive(); }, 1000);
+setInterval(() => { if (recorder.phase !== 'running') return; const c = recorder.coach, was = c.phase; speak(c.tick(recorder.elapsed(), live())); if (c.phase !== was) render(); else paintLive(); }, 1000);
 let hiddenAt = 0, alive = 0;
 /// Con la app abierta, bajar lo nuevo de la pulsera cada 5 minutos (y medir, si está pedido).
 setInterval(() => {
@@ -380,9 +424,21 @@ addEventListener('hashchange', () => { if (location.hash !== '#volver') return; 
 function returned(text) { band.mark(text); if (store && !demo) store.set('lastReturn', `${time(Date.now())} · ${text}${band.link === 'connected' ? ', pulsera conectada' : ''}.`); }
 // Si el navegador abre Pista en otra pestaña, la anterior suelta la pulsera: sólo puede haber una conectada.
 const tabs = !demo && globalThis.BroadcastChannel ? new BroadcastChannel('pista') : null; if (tabs) { tabs.onmessage = () => { if (band.link !== 'off' && recorder.phase === 'idle') { band.mark('Se abrió Pista en otra pestaña'); band.disconnect(); } }; tabs.postMessage('abierta'); }
+// La app avisa cuando la pulsera volvió a estar conectada.
+addEventListener('pulsera-cerca', () => { if (store && !demo) band.wake(store.settings.bandId); });
+/// Lo llama la app cuando iOS le da un rato de fondo.
+globalThis.pistaDeFondo = async () => {
+  await booted; // recién abierta, los datos todavía se están leyendo
+  if (!store || demo || !store.settings.onboarded || recorder.phase !== 'idle') return;
+  await band.wake(store.settings.bandId);
+  for (let i = 0; i < 50 && band.link !== 'connected'; i++) await new Promise(r => setTimeout(r, 200));
+  if (band.link === 'connected' && !band.syncing && Date.now() - (store.settings.lastSync ?? 0) > 3 * EVERY) { band.mark('Sincronización de fondo'); await sync(); store.set('lastBackground', Date.now()); }
+  // iOS duerme la app cuando esto termina: no soltar una descarga a medias, la haya empezado quien la haya empezado.
+  for (let i = 0; i < 120 && band.syncing; i++) await new Promise(r => setTimeout(r, 500));
+};
 async function comeBack() {
-  if (document.hidden) { hiddenAt ||= Date.now(); return; }
-  if (hiddenAt) { returned(`Volviste después de ${Math.round((Date.now() - hiddenAt) / 6e4)} min sin recargar`); band.mark(`Estuvo ${Math.round((Date.now() - hiddenAt) / 1000)} s en segundo plano; siguió funcionando ${Math.max(0, Math.round((alive - hiddenAt) / 1000))} s`); hiddenAt = alive = 0; }
+  if (document.hidden) { hiddenAt ||= Date.now(); keepCopy(); return; }
+  if (hiddenAt) { if (!app) returned(`Volviste después de ${Math.round((Date.now() - hiddenAt) / 6e4)} min sin recargar`); band.mark(`Estuvo ${Math.round((Date.now() - hiddenAt) / 1000)} s en segundo plano; siguió funcionando ${Math.max(0, Math.round((alive - hiddenAt) / 1000))} s`); hiddenAt = alive = 0; }
   if (!store || demo) return;
   if (recorder.phase !== 'idle' || store.settings.repeat) keepAwake(true); if (recorder.phase !== 'idle') { /* sigue grabando */ } else if (store.settings.onboarded && day(report.now) !== day(Date.now())) refresh();
   if (band.link === 'connected' && Band.supported) await band.wake(store.settings.bandId);
@@ -399,6 +455,7 @@ async function boot() {
     const d = store.settings.draft; if (d?.active > 120) { store.saveWorkout({ ...d, pending: true }); toast('Recuperé un entrenamiento que había quedado sin cerrar.'); } if (d) store.set('draft', null);
   }
   if (!TABS[tab]) tab = 'hoy'; enableTips($('#main')); enableTips($('#sheet')); refresh();
-  cleanHash(); if (!demo && store.settings.onboarded && Band.supported) { returned(`La página se cargó de nuevo; Bluefy ${navigator.bluetooth.getDevices ? 'permite' : 'no permite'} reconectar sin elegir`); band.resume(store.settings.bandId).then(paintStatus); if (store.settings.repeat) keepAwake(true); }
+  if (app && !demo && !store.settings.onboarded) try { const c = await app.load(); if (c) { await store.restore(c); refresh(); toast('Recuperé tus datos de la copia automática.'); } } catch { /* sin copia */ }
+  cleanHash(); if (!demo && store.settings.onboarded && Band.supported) { if (!app) returned(`La página se cargó de nuevo; Bluefy ${navigator.bluetooth.getDevices ? 'permite' : 'no permite'} reconectar sin elegir`); band.resume(store.settings.bandId).then(paintStatus); if (store.settings.repeat) keepAwake(true); }
 }
-boot().catch(e => { console.error(e); $('#main').innerHTML = `<section class="card alert"><h2>No pude abrir Pista</h2><p>${esc(e.message)}</p><button class="button" onclick="location.reload()">Reintentar</button></section>`; });
+const booted = boot().catch(e => { console.error(e); $('#main').innerHTML = `<section class="card alert"><h2>No pude abrir Pista</h2><p>${esc(e.message)}</p><button class="button" onclick="location.reload()">Reintentar</button></section>`; });
