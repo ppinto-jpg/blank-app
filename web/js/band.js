@@ -69,7 +69,8 @@ export class Band {
     this.#attempt++; this.link = 'lost'; this.#collecting = null; this.on('change'); this.#again(d); }
   /// Reintenta sin límite mientras la página siga viva, también en segundo plano si el navegador lo permite.
   #again(d) { if (d === this.#device) setTimeout(() => { if (this.link === 'lost' && d === this.#device) this.#open(d).catch(() => {}); }, Math.min(500 + 2000 * this.#retry++, 15000)); }
-  wake(id) { this.#retry = 0; return this.resume(id); }
+  wake(id) { this.#retry = 0; if (this.link === 'connected' && this.#device?.gatt?.connected === false) this.#lost(this.#device); // se cortó con la página dormida
+    return this.resume(id); }
   /// Suelta la pulsera al irse de la página, para que vuelva a aparecer enseguida.
   release() { this.#device?.gatt?.disconnect?.(); }
   disconnect() { this.#attempt++; const d = this.#device; this.#device = null; this.link = 'off'; this.live = false; d?.gatt?.disconnect?.(); this.on('change'); }
