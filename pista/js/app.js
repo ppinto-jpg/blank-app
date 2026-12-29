@@ -1,11 +1,11 @@
-import { day, daysBetween, num, signed, hm, clock, time, date, parseMark, clamp, sum, mean, round, uid, DAY } from './util.js?v=4';
-import { DISCIPLINES, KINDS, STAGES, EVENTS, isTimed, markRatio, inBed, asleep, stageMinutes, timeline, nightEnd, minutes, pace } from './model.js?v=4';
-import { analyze, STATUS, ILLNESS, STRESS, stressBand, timeInZones, workoutLoad, kcal, tcx, detectWorkouts } from './engine.js?v=4';
-import { Store, openDB, SERIES } from './store.js?v=4';
-import { Band } from './band.js?v=4';
-import { Recorder } from './recorder.js?v=4';
-import { demoHistory } from './demo.js?v=4';
-import { chart, hypnogram, route, enableTips, clearCharts } from './charts.js?v=4';
+import { day, daysBetween, num, signed, hm, clock, time, date, parseMark, clamp, sum, mean, round, uid, DAY } from './util.js?v=5';
+import { DISCIPLINES, KINDS, STAGES, EVENTS, isTimed, markRatio, inBed, asleep, stageMinutes, timeline, nightEnd, minutes, pace } from './model.js?v=5';
+import { analyze, STATUS, ILLNESS, STRESS, stressBand, timeInZones, workoutLoad, kcal, tcx, detectWorkouts } from './engine.js?v=5';
+import { Store, openDB, SERIES } from './store.js?v=5';
+import { Band } from './band.js?v=5';
+import { Recorder } from './recorder.js?v=5';
+import { demoHistory } from './demo.js?v=5';
+import { chart, hypnogram, route, enableTips, clearCharts } from './charts.js?v=5';
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const params = new URLSearchParams(location.search), demo = params.get('demo');
@@ -208,7 +208,7 @@ const profileFields = (p, blank) => `<label class="field">Nombre<input name="nam
 <label class="field">Especialidad<select name="discipline">${Object.entries(DISCIPLINES).map(([k, d]) => `<option value="${k}" ${k === p.discipline ? 'selected' : ''}>${d.label}</option>`).join('')}</select></label>`;
 const bluefy = '<p>Safari y Chrome de iPhone no permiten usar Bluetooth desde una página. Instalá <b>Bluefy</b> (gratis) y abrí esta misma dirección ahí.</p><a class="button main" href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055">Instalar Bluefy</a>';
 const guide = `<ol><li>Abrí <b>Atajos</b> → Automatización → <b>+</b>.</li><li>Elegí <b>Alarma</b> → <b>Se detiene</b> y tu alarma de la mañana.</li><li>Marcá <b>Ejecutar inmediatamente</b>.</li><li>Agregá la acción <b>Abrir URL</b> y pegá la dirección.</li></ol><button class="button" data-act="copylink">Copiar dirección</button>`;
-const LINK = `bluefy://open?url=${location.origin}${location.pathname}`;
+const LINK = `bluefy://open?url=${location.origin}${location.pathname}%23volver`;
 const iconGuide = () => `<ol><li>Copiá la dirección de la página del ícono.</li><li>Pegala en <b>Safari</b> (no en Bluefy).</li><li>Tocá <b>Compartir</b> → <b>Agregar a inicio</b>.</li></ol><button class="button main" data-act="copyicon">Copiar dirección</button>${more('Si ese ícono no abre Bluefy', '<ol><li>Abrí <b>Atajos</b> → <b>+</b> → acción <b>Abrir URL</b>.</li><li>Pegá la dirección de abajo.</li><li>Tocá el nombre del atajo → <b>Agregar a pantalla de inicio</b>.</li></ol><button class="button" data-act="copylink">Copiar dirección para Atajos</button>')}`;
 /// Lo que registró la pulsera, sin elaborar: para controlar que mide y comparar con QWatch Pro.
 function sheetRecords(ago = 0) {
@@ -223,10 +223,10 @@ function sheetRecords(ago = 0) {
 
 function sheetSettings() {
   const p = store.profile, s = store.settings;
-  sheet('Ajustes', card('Pulsera', `<div class="actions">${band.link === 'connected' ? '<button class="button main" data-act="sync">Sincronizar</button><button class="button" data-act="disconnect">Desconectar</button><button class="button" data-act="log">Exportar registro</button>' : Band.supported ? '<button class="button main" data-act="connect">Conectar</button><button class="button" data-act="connectany">No aparece</button><button class="button" data-act="log">Exportar registro</button>' : ''}</div>${Band.supported ? `<button class="link small" data-act="strap">${band.strap ? `${esc(band.strap.name)}: ${band.strap.on ? 'conectada' : 'buscando…'}` : 'Conectar una banda de pecho'}</button>` : bluefy}`, { sub: statusText(), info: '<p>La pulsera habla con una sola app a la vez. Cerrá QWatch Pro y, si no aparece, quitale el permiso de Bluetooth en los ajustes del iPhone.</p><p>«No aparece» muestra todos los dispositivos cercanos.</p><p>«Exportar registro» guarda lo que hablaron la app y la pulsera, para encontrar fallas. Incluye tus mediciones.</p>' })
+  sheet('Ajustes', card('Pulsera', `<div class="actions">${band.link === 'connected' ? '<button class="button main" data-act="sync">Sincronizar</button><button class="button" data-act="disconnect">Desconectar</button><button class="button" data-act="log">Exportar registro</button>' : Band.supported ? '<button class="button main" data-act="connect">Conectar</button><button class="button" data-act="connectany">No aparece</button><button class="button" data-act="log">Exportar registro</button>' : ''}</div>${Band.supported ? `<button class="link small" data-act="strap">${band.strap ? `${esc(band.strap.name)}: ${band.strap.on ? 'conectada' : 'buscando…'}` : 'Conectar una banda de pecho'}</button>` : bluefy}${s.lastReturn ? `<p class="soft tiny">${esc(s.lastReturn)}</p>` : ''}`, { sub: statusText(), info: '<p>La pulsera habla con una sola app a la vez. Cerrá QWatch Pro y, si no aparece, quitale el permiso de Bluetooth en los ajustes del iPhone.</p><p>«No aparece» muestra todos los dispositivos cercanos.</p><p>«Exportar registro» guarda lo que hablaron la app y la pulsera, para encontrar fallas. Incluye tus mediciones.</p>' })
     + card('Copia de seguridad', `<div class="actions"><button class="button" data-act="backup">Guardar</button><label class="button">Restaurar<input type="file" accept=".json,application/json" data-change="restore" hidden></label></div>`, { sub: s.lastBackup ? `Última: ${date(s.lastBackup)}` : 'Todavía no guardaste ninguna', info: '<p>Tus datos viven sólo en este teléfono, y iOS puede borrarlos si no abrís la app por varios días. Guardá una copia cada tanto.</p>' })
     + fold('Perfil', `<form data-form="profile">${profileFields(p)}<label class="field">Pulso máximo<input type="number" inputmode="numeric" name="measuredMaxHR" min="140" max="225" value="${p.measuredMaxHR ?? ''}" placeholder="por edad"></label><label class="field">Horas de sueño<input type="number" inputmode="decimal" name="sleepNeedHours" min="6" max="11" step="0.5" value="${p.sleepNeedHours}"></label>${check('tracksCycle', 'Seguir mi ciclo', p.tracksCycle)}<button class="button main">Guardar perfil</button></form>`, { info: '<p>Se usa para las zonas, el VO₂ máx y las calorías.</p><p>Si mediste tu pulso máximo en un test, cargalo: es más preciso que el estimado por edad. En horas de sueño poné las que necesitás para sentirte bien.</p>' })
-    + fold('Ícono en la pantalla de inicio', iconGuide(), { info: '<p>El ícono abre Pista dentro de Bluefy. Usalo cuando Bluefy esté cerrada.</p><p>Si ya la tenés abierta, volvé desde el selector de apps: abrirla de nuevo recarga la página y corta la conexión.</p>' })
+    + fold('Ícono en la pantalla de inicio', iconGuide(), { info: '<p>El ícono abre Pista dentro de Bluefy. Si ya estaba abierta, vuelve sin recargar para no cortar la conexión.</p><p>En Ajustes → Pulsera ves si la última vez volvió sin recargar.</p>' })
     + fold('Abrir sola a la mañana', guide)
     + '<button class="button wide" data-act="records">Ver todas las mediciones</button>'
     + fold('Avanzado', `<form data-form="account"><label class="field">Usuario de QWatch<input name="account" value="${esc(s.account ?? '')}" placeholder="pista" autocapitalize="off" autocorrect="off" maxlength="60"></label><button class="button">Guardar</button></form>`, { info: '<p><b>Usuario de QWatch:</b> si no llegan sueño ni oxígeno, poné la parte de tu mail anterior a la @ de QWatch Pro.</p>' }));
@@ -374,11 +374,18 @@ addEventListener('pageshow', e => { if (e.persisted) band.wake(store?.settings.b
 document.addEventListener('visibilitychange', () => comeBack());
 // Bluefy avisa por su cuenta cuando pasa a segundo plano o vuelve.
 navigator.bluetooth?.addEventListener?.('backgroundstatechanged', e => { band.mark(`Bluefy: cambio de segundo plano ${JSON.stringify(e.detail ?? e.value ?? e.target?.value ?? '')}`); setTimeout(comeBack, 300); });
+/// El ícono abre esta misma dirección con «#volver»: no recarga. Se limpia para que el próximo toque también cuente como cambio.
+const cleanHash = () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+addEventListener('hashchange', () => { if (location.hash !== '#volver') return; cleanHash(); returned('Volviste con el ícono sin recargar'); comeBack(); });
+function returned(text) { band.mark(text); if (store && !demo) store.set('lastReturn', `${time(Date.now())} · ${text}${band.link === 'connected' ? ', pulsera conectada' : ''}.`); }
+// Si el navegador abre Pista en otra pestaña, la anterior suelta la pulsera: sólo puede haber una conectada.
+const tabs = !demo && globalThis.BroadcastChannel ? new BroadcastChannel('pista') : null; if (tabs) { tabs.onmessage = () => { if (band.link !== 'off' && recorder.phase === 'idle') { band.mark('Se abrió Pista en otra pestaña'); band.disconnect(); } }; tabs.postMessage('abierta'); }
 async function comeBack() {
   if (document.hidden) { hiddenAt ||= Date.now(); return; }
-  if (hiddenAt) { band.mark(`Estuvo ${Math.round((Date.now() - hiddenAt) / 1000)} s en segundo plano; siguió funcionando ${Math.max(0, Math.round((alive - hiddenAt) / 1000))} s`); hiddenAt = alive = 0; }
+  if (hiddenAt) { returned(`Volviste después de ${Math.round((Date.now() - hiddenAt) / 6e4)} min sin recargar`); band.mark(`Estuvo ${Math.round((Date.now() - hiddenAt) / 1000)} s en segundo plano; siguió funcionando ${Math.max(0, Math.round((alive - hiddenAt) / 1000))} s`); hiddenAt = alive = 0; }
   if (!store || demo) return;
   if (recorder.phase !== 'idle' || store.settings.repeat) keepAwake(true); if (recorder.phase !== 'idle') { /* sigue grabando */ } else if (store.settings.onboarded && day(report.now) !== day(Date.now())) refresh();
+  if (band.link === 'connected' && Band.supported) await band.wake(store.settings.bandId);
   if (band.link === 'connected') { if (Date.now() - (store.settings.lastSync ?? 0) > EVERY) sync(); } else if (Band.supported) await band.wake(store.settings.bandId);
 }
 
@@ -392,6 +399,6 @@ async function boot() {
     const d = store.settings.draft; if (d?.active > 120) { store.saveWorkout({ ...d, pending: true }); toast('Recuperé un entrenamiento que había quedado sin cerrar.'); } if (d) store.set('draft', null);
   }
   if (!TABS[tab]) tab = 'hoy'; enableTips($('#main')); enableTips($('#sheet')); refresh();
-  if (!demo && store.settings.onboarded && Band.supported) { band.resume(store.settings.bandId).then(paintStatus); if (store.settings.repeat) keepAwake(true); }
+  cleanHash(); if (!demo && store.settings.onboarded && Band.supported) { returned(`La página se cargó de nuevo; Bluefy ${navigator.bluetooth.getDevices ? 'permite' : 'no permite'} reconectar sin elegir`); band.resume(store.settings.bandId).then(paintStatus); if (store.settings.repeat) keepAwake(true); }
 }
 boot().catch(e => { console.error(e); $('#main').innerHTML = `<section class="card alert"><h2>No pude abrir Pista</h2><p>${esc(e.message)}</p><button class="button" onclick="location.reload()">Reintentar</button></section>`; });
