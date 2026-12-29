@@ -1,5 +1,5 @@
-import { DAY, MIN, HOUR, day, daysBetween, clamp, round, sum, mean, sd, median, percentile, least, most, present, slice, num, signed, hm } from './util.js?v=3';
-import { DISCIPLINES, KINDS, DISTANCES, age, bmi, profileMax, markRatio, asleep, inBed, nightEnd, stageMinutes, timeline, minutes, overlaps, newWorkout, heartStats } from './model.js?v=3';
+import { DAY, MIN, HOUR, day, daysBetween, clamp, round, sum, mean, sd, median, percentile, least, most, present, slice, num, signed, hm } from './util.js?v=4';
+import { DISCIPLINES, KINDS, DISTANCES, age, bmi, profileMax, markRatio, asleep, inBed, nightEnd, stageMinutes, timeline, minutes, overlaps, newWorkout, heartStats } from './model.js?v=4';
 
 // ───────────── Corazón y carga ─────────────
 

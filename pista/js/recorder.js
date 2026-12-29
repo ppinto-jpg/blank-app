@@ -1,5 +1,5 @@
-import { heartStats, newWorkout, KINDS } from './model.js?v=3';
-import { uid } from './util.js?v=3';
+import { heartStats, newWorkout, KINDS } from './model.js?v=4';
+import { uid } from './util.js?v=4';
 
 const metersBetween = (a, b) => {
   const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;

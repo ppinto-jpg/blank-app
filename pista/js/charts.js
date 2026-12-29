@@ -1,4 +1,4 @@
-import { clamp, time, date } from './util.js?v=3';
+import { clamp, time, date } from './util.js?v=4';
 /// Gráficos SVG chicos y sin dependencias. Cada uno guarda sus datos para mostrar el valor al tocar.
 const registry = new Map(); let next = 0;
 const W = 330, L = 28, B = 18, T = 8;

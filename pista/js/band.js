@@ -1,7 +1,8 @@
-import { UUID, ask, parse, parseEvent, parseHeartRate, rmssd, isComplete, RichAssembler } from './protocol.js?v=3';
-import { day, daysBetween, clamp, median, MIN } from './util.js?v=3';
+import { UUID, ask, parse, parseEvent, parseHeartRate, rmssd, isComplete, RichAssembler } from './protocol.js?v=4';
+import { day, daysBetween, clamp, median, MIN } from './util.js?v=4';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const limit = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`sin respuesta (${what})`)), ms); })]).finally(() => clearTimeout(t)); };
 const bytes = v => [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)];
 
 /// Conexión con la pulsera (y, si hay, una banda de pecho) por Web Bluetooth.
@@ -10,7 +11,7 @@ export class Band {
   link = 'off'; // off · connecting · connected · lost
   battery = null; charging = false; syncing = null; error = null; measuring = null; stepsToday = null;
   auto = {}; checking = null; live = false; hr = null; silent = false; hrAt = 0; trace = []; badContact = false; strap = null; strapHRV = null;
-  #device; #write; #rich; #richReady = false; #logged = false; #frames = []; #collecting = null; #reply = null; #assembler = new RichAssembler();
+  step = ''; #attempt = 0; #known = new WeakSet(); #device; #write; #rich; #richReady = false; #logged = false; #frames = []; #collecting = null; #reply = null; #assembler = new RichAssembler();
   #spot = null; #askedAt = 0; #frameAt = 0; #tries = 0; #type = 1; #cancel = false; #rr = []; #strapAt = 0; #log = []; #retry = 0; #queue = Promise.resolve();
 
   constructor(on, account = () => 'pista') { this.on = on; this.account = account; setInterval(() => this.#tick(), 1000); }
@@ -19,9 +20,12 @@ export class Band {
 
   /// Pide elegir la pulsera (exige un toque). Con `any`, muestra todos los dispositivos.
   async choose(any = false) {
-    const optionalServices = [UUID.command, UUID.rich];
-    const d = await navigator.bluetooth.requestDevice(any ? { acceptAllDevices: true, optionalServices } : { filters: [{ namePrefix: 'H59' }], optionalServices });
-    await this.#open(d);
+    const optionalServices = [UUID.command, UUID.rich], old = this.#device;
+    // Cortar cualquier intento a medias: mientras existe, la pulsera no aparece en la lista.
+    this.#attempt++; this.#device = null; this.link = 'off'; this.error = null; old?.gatt?.disconnect?.();
+    let d; const asked = navigator.bluetooth.requestDevice(any ? { acceptAllDevices: true, optionalServices } : { filters: [{ namePrefix: 'H59' }], optionalServices }); this.on('change');
+    try { d = await asked; } catch (e) { if (old && !this.#device) { this.#device = old; this.link = 'lost'; this.on('change'); this.#again(old); } throw e; }
+    this.#retry = 0; await this.#open(d);
   }
   /// Reconecta sin preguntar si el navegador recuerda el permiso. Devuelve si pudo intentar.
   /// Al recargar la página, iOS corta el Bluetooth siempre: esto es lo más rápido que se puede volver.
@@ -33,36 +37,46 @@ export class Band {
     return !!d;
   }
   async #open(d) {
-    if (this.#device !== d) { this.#device?.gatt?.disconnect?.(); this.#device = d; d.addEventListener('gattserverdisconnected', () => this.#lost(d)); }
-    this.link = 'connecting'; this.error = null; this.on('change');
+    if (!this.#known.has(d)) { this.#known.add(d); d.addEventListener('gattserverdisconnected', () => this.#lost(d)); }
+    const id = ++this.#attempt; this.#device = d; this.link = 'connecting'; this.error = null;
+    // iOS puede esperar una conexión para siempre: cada paso tiene un límite.
+    const step = async (name, f, ms = 8000) => {
+      if (id !== this.#attempt) throw new Error('reemplazado'); this.step = name; this.#note('·', [], name); this.on('change');
+      const r = await limit(f(), ms, name); if (id !== this.#attempt) throw new Error('reemplazado'); return r;
+    };
     try {
-      const g = await d.gatt.connect().catch(async e => { if (!d.watchAdvertisements) throw e; await this.#seen(d); return d.gatt.connect(); }), s = await g.getPrimaryService(UUID.command);
-      this.#write = await s.getCharacteristic(UUID.commandWrite);
-      await this.#listen(await s.getCharacteristic(UUID.commandNotify), b => this.#handle(b));
-      this.#richReady = false; this.#logged = false; this.#assembler = new RichAssembler();
+      const g = await step('Buscando la pulsera', () => d.gatt.connect(), 12000).catch(async e => { if (id !== this.#attempt || !d.watchAdvertisements) throw e; d.gatt.disconnect?.(); await this.#seen(d); return step('Segundo intento', () => d.gatt.connect(), 12000); });
+      const s = await step('Leyendo servicios', () => g.getPrimaryService(UUID.command)), w = await step('Preparando el envío', () => s.getCharacteristic(UUID.commandWrite)), n = await step('Preparando la recepción', () => s.getCharacteristic(UUID.commandNotify));
+      await step('Activando avisos', () => this.#listen(n, b => this.#handle(b)));
+      this.#write = w; this.#queue = Promise.resolve(); this.#richReady = false; this.#logged = false; this.#assembler = new RichAssembler(); this.auto = {};
       try { // sueño y SpO₂ viajan por otro canal
-        const r = await g.getPrimaryService(UUID.rich);
-        this.#rich = await r.getCharacteristic(UUID.richWrite);
-        await this.#listen(await r.getCharacteristic(UUID.richNotify), b => { this.#note('⇐', b); for (const f of this.#assembler.feed(b)) if (f.type !== this.#reply?.type || f.body.length >= this.#reply.body.length) this.#reply = f; });
+        const r = await step('Canal de sueño', () => g.getPrimaryService(UUID.rich)); this.#rich = await step('Canal de sueño', () => r.getCharacteristic(UUID.richWrite));
+        const c = await step('Canal de sueño', () => r.getCharacteristic(UUID.richNotify));
+        await step('Canal de sueño', () => this.#listen(c, b => { this.#note('⇐', b); for (const f of this.#assembler.feed(b)) if (f.type !== this.#reply?.type || f.body.length >= this.#reply.body.length) this.#reply = f; }));
         this.#richReady = true;
-      } catch (e) { this.#note('!', [], `sin canal de sueño: ${e.message}`); }
+      } catch (e) { if (id !== this.#attempt) throw e; this.#note('!', [], `sin canal de sueño: ${e.message}`); }
       this.link = 'connected'; this.#retry = 0; this.#askedAt = this.#frameAt = 0; this.on('change'); this.on('ready', d.id || d.name);
-    } catch (e) { this.link = 'lost'; this.error = 'No pude conectar. Fijate que QWatch Pro esté cerrada y la pulsera cerca.'; this.#note('!', [], e.message); this.on('change'); this.#again(d); throw e; }
+    } catch (e) {
+      if (id !== this.#attempt) return; // lo reemplazó otro intento
+      this.#attempt++; this.#note('!', [], `${this.step}: ${e.message}`); d.gatt.disconnect?.(); // libera el pedido pendiente
+      this.link = 'lost'; this.error = `No pude conectar (${this.step.toLowerCase()}). Cerrá QWatch Pro, acercá la pulsera y tocá Reconectar. Si sigue igual, apagá y prendé el Bluetooth del iPhone.`; this.on('change'); this.#again(d); throw e;
+    }
   }
   /// Algunos navegadores sólo conectan con un dispositivo recordado después de volver a verlo.
   async #seen(d, ms = 8000) { const stop = new AbortController(); try { await Promise.race([new Promise(r => { d.addEventListener('advertisementreceived', r, { once: true }); d.watchAdvertisements({ signal: stop.signal }).catch(() => {}); }), wait(ms)]); } finally { stop.abort(); } }
   async #listen(c, f) { c.oncharacteristicvaluechanged = null; c.addEventListener('characteristicvaluechanged', e => f(bytes(e.target.value))); await c.startNotifications(); }
-  #lost(d) { if (d !== this.#device) return; this.link = 'lost'; this.#collecting = null; this.on('change'); this.#again(d); }
+  #lost(d) { if (d !== this.#device || this.link !== 'connected') return; // si está conectando, avisa el propio intento
+    this.#attempt++; this.link = 'lost'; this.#collecting = null; this.on('change'); this.#again(d); }
   /// Reintenta sin límite mientras la página siga viva, también en segundo plano si el navegador lo permite.
   #again(d) { if (d === this.#device) setTimeout(() => { if (this.link === 'lost' && d === this.#device) this.#open(d).catch(() => {}); }, Math.min(500 + 2000 * this.#retry++, 15000)); }
   wake(id) { this.#retry = 0; return this.resume(id); }
   /// Suelta la pulsera al irse de la página, para que vuelva a aparecer enseguida.
   release() { this.#device?.gatt?.disconnect?.(); }
-  disconnect() { const d = this.#device; this.#device = null; this.link = 'off'; this.live = false; d?.gatt?.disconnect?.(); this.on('change'); }
+  disconnect() { this.#attempt++; const d = this.#device; this.#device = null; this.link = 'off'; this.live = false; d?.gatt?.disconnect?.(); this.on('change'); }
 
   // ── Pedidos ──
   #send(data, c = this.#write) {
-    const go = async () => { if (this.link !== 'connected' || !c) throw new Error('La pulsera no está conectada'); this.#note('→', data); const v = new Uint8Array(data); await (c.properties?.writeWithoutResponse && c.writeValueWithoutResponse ? c.writeValueWithoutResponse(v) : c.writeValue(v)); };
+    const go = async () => { if (this.link !== 'connected' || !c) throw new Error('La pulsera no está conectada'); this.#note('→', data); const v = new Uint8Array(data); await limit(c.properties?.writeWithoutResponse && c.writeValueWithoutResponse ? c.writeValueWithoutResponse(v) : c.writeValue(v), 4000, 'envío'); };
     const p = this.#queue.then(go); this.#queue = p.catch(() => {}); return p; // Web Bluetooth no admite dos escrituras a la vez
   }
   /// Junta las tramas de respuesta hasta la última, o hasta que se corta el flujo.
@@ -89,6 +103,7 @@ export class Band {
   relogin() { this.#logged = false; }
 
   /// Lee la configuración de medición automática y sólo la corrige si hace falta. Después la vuelve a leer.
+  progress = '';
   async #setUp() {
     for (const k of ['hr', 'stress', 'hrv', 'spo2']) {
       const read = async () => parse.auto(await this.#request(ask.readAuto(k), 1200)); let a = await read();
@@ -106,9 +121,10 @@ export class Band {
       const now = Date.now(), back = t => t ? clamp(daysBetween(t, now), 0, 7) : 7, days = back(since), richDays = back(richSince), past = s => s.filter(x => x.t <= now); let got = 0, rich = this.#richReady; const first = {};
       // Si la pulsera ignora el número de día y repite lo de hoy, no archivarlo en otra fecha.
       const slots = async (k, d, at) => { const s = past(parse.slots(await this.#request(ask[k](d)), at)), key = s.map(x => `${x.t - at}:${x.v}`).join(); if (d && key && key === first[k]) return; if (!d) first[k] = key; save(k, s); };
-      await this.#request(ask.setTime(now), 1500); await this.#request(ask.battery(), 1500);
-      await this.#setUp();
-      for (let d = 0; d <= Math.max(days, rich ? richDays : 0); d++) {
+      const alive = [...await this.#request(ask.setTime(now), 1500), ...await this.#request(ask.battery(), 1500)];
+      if (!alive.length && !(await this.#request(ask.battery(), 3000)).length) throw new Error('La pulsera está conectada pero no contesta. Cerrá QWatch Pro y tocá Desconectar y Conectar en Ajustes.');
+      for (let d = 0, n = Math.max(days, rich ? richDays : 0); d <= n; d++) {
+        this.progress = `${d + 1}/${n + 2}`;
         const at = day(now, -d); step(d ? `Hace ${d} día${d > 1 ? 's' : ''}` : 'Datos de hoy');
         if (d <= days) {
         const hr = past(parse.hr(await this.#request(ask.hr(at)), at)); got += hr.length; save('hr', hr);
@@ -118,12 +134,13 @@ export class Band {
         if (!rich || d > richDays) continue;
         const o = await this.#richRequest(ask.spo2(d)); if (!o) rich = false; else { const x = parse.spo2(o, at); save('spo2', past(x.max)); save('spo2min', past(x.min)); }
       }
-      step('Sueño');
+      this.progress = ''; step('Sueño');
       const s = await this.#richRequest(ask.sleep()); if (s) save('nights', parse.sleep(s, now).filter(n => n.start < now));
+      if (!this.auto.hr) { step('Medición automática'); await this.#setUp(); }
       if (!got && days) this.error = 'La pulsera respondió sin datos de pulso. Usala un rato y volvé a sincronizar.';
       else if (!s) this.error = 'No llegó el sueño. Revisá el usuario de QWatch en Ajustes → Avanzado.';
       return { rich };
-    } catch (e) { this.error = e.message; return null; } finally { this.syncing = null; this.on('change'); }
+    } catch (e) { this.error = e.message; return null; } finally { this.syncing = null; this.progress = ''; this.on('change'); }
   }
 
   // ── En vivo ──

@@ -1,4 +1,4 @@
-import { day, sum, MIN, HOUR } from './util.js?v=3';
+import { day, sum, MIN, HOUR } from './util.js?v=4';
 /// Protocolo BLE de la pulsera H59 (familia QC Wireless / Colmi, app QWatch Pro).
 /// Basado en la ingeniería inversa de OpenH59; las notificaciones 0x73/0x77/0x78 salen de la
 /// documentación comunitaria de la misma familia. Código puro, sin Bluetooth: se prueba en Node.
