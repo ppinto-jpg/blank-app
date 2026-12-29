@@ -1,5 +1,6 @@
 import UIKit
 import UniformTypeIdentifiers
+import UserNotifications
 import WebKit
 
 /// Muestra las pantallas de `web/` y atiende lo que iOS no le deja hacer a una página:
@@ -10,6 +11,7 @@ final class Page: UIViewController {
     private(set) var web: WKWebView!
     private let band = Bluetooth()
     private let gps = Location()
+    private let voice = Voice()
     private var recording = false
     private var lastBackground = Date.distantPast
     private var working = false
@@ -107,17 +109,29 @@ final class Page: UIViewController {
                                 arguments: [:], in: nil, in: .page) { _ in finish() }
     }
 
+    /// Si ya hay una ventana abierta, lo nuevo va encima: iOS ignora el pedido si no.
+    private var top: UIViewController {
+        var at: UIViewController = self
+        while let next = at.presentedViewController, !next.isBeingDismissed { at = next }
+        return at
+    }
+
     // MARK: Archivos
 
     private var backup: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("pista-copia.json") }
 
-    private func share(name: String, text: String, reply: @escaping (Any?, String?) -> Void) {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent((name as NSString).lastPathComponent)
-        do { try text.write(to: file, atomically: true, encoding: .utf8) } catch { return reply(nil, "NotAllowedError|\(error.localizedDescription)") }
-        let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+    /// Con nombre, comparte un archivo; sin nombre, el texto.
+    private func share(name: String?, text: String, reply: @escaping (Any?, String?) -> Void) {
+        var item: Any = text
+        if let name {
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent((name as NSString).lastPathComponent)
+            do { try text.write(to: file, atomically: true, encoding: .utf8) } catch { return reply(nil, "NotAllowedError|\(error.localizedDescription)") }
+            item = file
+        }
+        let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
         sheet.completionWithItemsHandler = { _, completed, _, _ in reply(completed, nil) }
         sheet.popoverPresentationController?.sourceView = view
-        present(sheet, animated: true)
+        top.present(sheet, animated: true)
     }
 
     #if DEBUG
@@ -150,7 +164,16 @@ extension Page: WKScriptMessageHandlerWithReply {
             recording = body["on"] as? Bool ?? false
             UIApplication.shared.isIdleTimerDisabled = recording
             reply(true, nil)
-        case "share": share(name: body["name"] as? String ?? "pista.txt", text: body["text"] as? String ?? "", reply: reply)
+        case "share": share(name: body["name"] as? String, text: body["text"] as? String ?? "", reply: reply)
+        case "say": voice.say(body["text"] as? String ?? ""); reply(true, nil)
+        case "allowNotices": UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { on, _ in DispatchQueue.main.async { reply(on, nil) } }
+        case "notify":
+            let note = UNMutableNotificationContent()
+            note.title = body["title"] as? String ?? "Pista"
+            note.body = body["body"] as? String ?? ""
+            note.sound = .default
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: body["id"] as? String ?? "aviso", content: note, trigger: nil))
+            reply(true, nil)
         case "save":
             do { try (body["text"] as? String ?? "").write(to: backup, atomically: true, encoding: .utf8); reply(true, nil) } catch { reply(nil, "NotAllowedError|\(error.localizedDescription)") }
         case "load": reply((try? String(contentsOf: backup, encoding: .utf8)) ?? NSNull(), nil)
@@ -173,14 +196,14 @@ extension Page: WKNavigationDelegate, WKUIDelegate {
     func webView(_: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame _: WKFrameInfo, completionHandler: @escaping () -> Void) {
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Listo", style: .default) { _ in completionHandler() })
-        present(alert, animated: true)
+        top.present(alert, animated: true)
     }
 
     func webView(_: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame _: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in completionHandler(false) })
         alert.addAction(UIAlertAction(title: "Sí", style: .default) { _ in completionHandler(true) })
-        present(alert, animated: true)
+        top.present(alert, animated: true)
     }
 }
 

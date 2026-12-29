@@ -39,7 +39,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        UIBackgroundModes: [bluetooth-central, location, fetch]
+        UIBackgroundModes: [bluetooth-central, location, fetch, audio]
         BGTaskSchedulerPermittedIdentifiers: [app.pista.refresh]
         NSBluetoothAlwaysUsageDescription: Para leer tu pulsera H59 y sensores de pulso.
         NSLocationWhenInUseUsageDescription: Para medir distancia, ritmo y recorrido durante un entrenamiento.

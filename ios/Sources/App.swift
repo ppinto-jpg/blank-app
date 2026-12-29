@@ -8,8 +8,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ app: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshID, using: .main) { task in
             Self.schedule()
-            task.expirationHandler = { task.setTaskCompleted(success: false) }
-            Page.shared.syncInBackground { task.setTaskCompleted(success: true) }
+            var open = true
+            let finish = { (ok: Bool) in if open { open = false; task.setTaskCompleted(success: ok) } }
+            task.expirationHandler = { finish(false) }
+            Page.shared.syncInBackground { finish(true) }
         }
         // Se crea acá, y no con la ventana: iOS puede abrir la app de fondo cuando aparece la pulsera.
         _ = Page.shared

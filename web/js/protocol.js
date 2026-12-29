@@ -7,7 +7,7 @@ export const UUID = {
   command: '6e40fff0-b5a3-f393-e0a9-e50e24dcca9e', commandWrite: '6e400002-b5a3-f393-e0a9-e50e24dcca9e', commandNotify: '6e400003-b5a3-f393-e0a9-e50e24dcca9e',
   rich: 'de5bf728-d711-4e47-af26-65e3012a5dc7', richWrite: 'de5bf72a-d711-4e47-af26-65e3012a5dc7', richNotify: 'de5bf729-d711-4e47-af26-65e3012a5dc7',
 };
-const C = { time: 1, battery: 3, hrHistory: 21, hrLog: 22, spo2Auto: 0x2c, stressAuto: 0x36, stress: 55, hrvAuto: 0x38, hrv: 57, steps: 67, realtime: 105, realtimeStop: 106, notify: 0x73, sport: 0x77, sportTick: 0x78 };
+const C = { time: 1, battery: 3, hrHistory: 21, hrLog: 22, spo2Auto: 0x2c, stressAuto: 0x36, stress: 55, hrvAuto: 0x38, hrv: 57, steps: 67, realtime: 105, realtimeStop: 106, notify: 0x73, sport: 0x77, sportTick: 0x78, find: 0x50 };
 export const METRICS = { hr: 1, pressure: 2, spo2: 3, stress: 8 };
 const METRIC_OF = { ...Object.fromEntries(Object.entries(METRICS).map(([k, v]) => [v, k])), 6: 'hr' }; // 6: pulso continuo, según la familia Colmi
 const AUTO = { hr: C.hrLog, stress: C.stressAuto, hrv: C.hrvAuto, spo2: C.spo2Auto };
@@ -23,7 +23,7 @@ export const richFrame = (type, body = []) => { const c = crc16(body); return [0
 const bcd = v => (Math.floor(v / 10) << 4) | v % 10, unbcd = b => (b >> 4) * 10 + (b & 15);
 export const ask = {
   setTime: t => { const d = new Date(t); return packet(C.time, [bcd(d.getFullYear() % 100), bcd(d.getMonth() + 1), bcd(d.getDate()), bcd(d.getHours()), bcd(d.getMinutes()), bcd(d.getSeconds()), 1]); },
-  battery: () => packet(C.battery),
+  battery: () => packet(C.battery), find: () => packet(C.find, [0x55, 0xaa]),
   /// El reloj de la pulsera es local "ingenuo": se pide la medianoche local como si fuera UTC.
   hr: d => { const m = new Date(day(d)), t = m.getTime() / 1000 - m.getTimezoneOffset() * 60; return packet(C.hrHistory, [0, 8, 16, 24].map(s => (t >>> s) & 255)); },
   stress: ago => packet(C.stress, [ago]), hrv: ago => packet(C.hrv, [ago]), steps: ago => packet(C.steps, [ago, 0x0f, 0, 0x5f, 1]),

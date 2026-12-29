@@ -117,3 +117,20 @@ test('TCX con vueltas', () => {
   const w = newWorkout({ id: 'x', kind: 'run', start: NOW, end: NOW + 600e3, meters: 2000, laps: [NOW + 300e3], points: Array.from({ length: 61 }, (_, i) => ({ t: NOW + i * 1e4, hr: 150, lat: -34.5, lon: -58.4, m: i * 33 })) }), x = tcx(w, 120), n = k => x.split(k).length - 1;
   assert.equal(n('<Lap '), 2); assert.equal(n('<Trackpoint>'), 61); for (const k of ['Lap', 'Track', 'Trackpoint', 'Activity', 'Activities', 'TrainingCenterDatabase']) assert.equal(n(`</${k}>`), x.match(new RegExp(`<${k}[ >]`, 'g')).length, k);
 });
+
+test('series por distancia: cuenta, repetición, pausa y recuperación', async () => {
+  const { Coach } = await import('../js/coach.js'), c = new Coach({ plan: { reps: 2, by: 'm', work: 400, rest: 70 } }), said = [];
+  const run = (a, b, hr) => { for (let e = a; e <= b; e++) said.push(...c.tick(e, { hr: hr(e), meters: e * 5, gps: true, zone: 3 })); };
+  assert.equal(c.phase, 'ready'); c.tap(100); assert.equal(c.phase, 'count');
+  run(101, 105, () => 120); assert.equal(c.phase, 'work'); assert.deepEqual(said, ['3', '2', '1', 'Ya']);
+  run(106, 176, () => 180); said.push(...c.tap(177, { hr: 181 })); assert.equal(c.phase, 'rest'); assert.equal(said.at(-1), '1 minuto 12. Pausa de 1 minuto 10');
+  run(178, 247, e => 181 - (e - 177) * .5); assert.equal(c.phase, 'work'); assert.equal(c.rep, 2); assert.equal(said.at(-1), 'Última. Ya');
+  run(248, 316, () => 183); said.push(...c.tap(317, {})); assert.equal(c.phase, 'done'); assert.match(said.at(-1), /mejor 1 minuto 10/);
+  assert.equal(c.results[0].secs, 72); assert.equal(c.results[0].hr, 180); assert.ok(c.results[0].drop >= 28 && c.results[0].drop <= 31, String(c.results[0].drop)); assert.equal(c.results[0].meters, 400);
+});
+test('series por tiempo cortan solas; zona y kilómetros avisan sin insistir', async () => {
+  const { Coach } = await import('../js/coach.js'), c = new Coach({ plan: { reps: 3, by: 's', work: 30, rest: 15 } }); c.tap(0);
+  for (let e = 1; e < 200; e++) c.tick(e, { hr: 150 }); assert.equal(c.phase, 'done'); assert.deepEqual(c.results.map(r => r.secs), [30, 30, 30]);
+  const z = new Coach({ zone: 2 }), said = []; for (let e = 0; e <= 700; e++) said.push(...z.tick(e, { hr: 170, zone: 4, meters: e * 3, gps: true }));
+  assert.equal(said.filter(s => /Aflojá/.test(s)).length, 16); assert.deepEqual(said.filter(s => /Kilómetro/.test(s)), ['Kilómetro 1. 5 minutos 34. Pulso 170, zona 4.', 'Kilómetro 2. 5 minutos 33. Pulso 170, zona 4.']);
+});

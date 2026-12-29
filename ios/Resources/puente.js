@@ -62,8 +62,8 @@
 
   const put = (name, value) => Object.defineProperty(navigator, name, { value, configurable: true });
   put('bluetooth', bluetooth); put('geolocation', geolocation);
-  put('canShare', x => !!x?.files?.length);
-  put('share', async ({ files }) => { if (!await native('share', { name: files[0].name, text: await files[0].text() })) throw new DOMException('Cancelado', 'AbortError'); });
+  put('canShare', x => !!(x?.files?.length || x?.text));
+  put('share', async ({ files, text }) => { if (!await native('share', files ? { name: files[0].name, text: await files[0].text() } : { text })) throw new DOMException('Cancelado', 'AbortError'); });
   put('clipboard', { writeText: text => native('copy', { text }) });
-  globalThis.pistaApp = { save: text => native('save', { text }), load: () => native('load') };
+  globalThis.pistaApp = { save: text => native('save', { text }), load: () => native('load'), say: text => native('say', { text }), notify: x => native('notify', x), allowNotices: () => native('allowNotices') };
 })();

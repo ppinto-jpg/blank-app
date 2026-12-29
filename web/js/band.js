@@ -148,6 +148,8 @@ export class Band {
   // ── En vivo ──
   startLive() { if (!this.live) { this.live = true; this.trace = []; this.#askedAt = this.#frameAt = this.#tries = 0; this.silent = false; this.#tick(); } }
   stopLive() { if (!this.live) return; this.live = false; this.hr = null; this.badContact = false; this.#send(ask.stop('hr', this.#type)).catch(() => {}); this.on('change'); }
+  /// Que la pulsera se haga notar (vibra o prende la pantalla, según el modelo).
+  find() { return this.#send(ask.find()); }
   sport(on) { this.#send(ask.sport(on)).catch(() => {}); }
   /// La pulsera corta sola cada tanto: si deja de mandar, se vuelve a pedir. Mientras busca el pulso manda
   /// ceros, y puede tardar medio minuto: pedirlo otra vez en ese momento la haría empezar de nuevo.
