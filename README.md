@@ -17,7 +17,10 @@ iOS suspende las páginas web al bloquear el teléfono, así que **no hay sincro
 - **La pulsera mide sola** (pulso cada 5 min, sueño, estrés, HRV, SpO₂, pasos) y guarda unos 7 días. Al abrir la app se descarga todo y se detectan los entrenamientos.
 - **Modo bolsillo**: durante un entrenamiento deja la pantalla negra y el táctil bloqueado, con pulso en vivo y GPS activos.
 - Si el teléfono se bloquea igual, el tramo de pulso que falta se completa con la memoria de la pulsera (el recorrido GPS no).
-- **Automatización de Atajos**: "cuando se detiene la alarma → abrir Bluefy". Los pasos están en Ajustes.
+- **Ícono de inicio**: `icono.html`, agregada desde Safari, abre la app en Bluefy con `bluefy://open?url=…`. Los pasos están en Ajustes.
+- **Automatización de Atajos**: "cuando se detiene la alarma → Abrir URL" con esa misma dirección.
+- **Recargar la página corta el Bluetooth** (límite de iOS). La app reconecta sola si el navegador recuerda el permiso; si no, con un toque.
+- **Intervalos de la pulsera**: pulso cada 5 min; estrés y HRV cada 30; oxígeno cada hora. Sólo el del pulso se puede elegir. En Hoy → *Ver todas las mediciones* se controla qué registró.
 
 ## Límites
 - No es un dispositivo médico. La presión es una estimación óptica.

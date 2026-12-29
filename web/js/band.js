@@ -9,9 +9,9 @@ const bytes = v => [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)];
 export class Band {
   link = 'off'; // off · connecting · connected · lost
   battery = null; charging = false; syncing = null; error = null; measuring = null; stepsToday = null;
-  live = false; hr = null; hrAt = 0; trace = []; badContact = false; strap = null; strapHRV = null;
+  auto = {}; checking = null; live = false; hr = null; silent = false; hrAt = 0; trace = []; badContact = false; strap = null; strapHRV = null;
   #device; #write; #rich; #richReady = false; #logged = false; #frames = []; #collecting = null; #reply = null; #assembler = new RichAssembler();
-  #spot = null; #askedAt = 0; #rr = []; #strapAt = 0; #log = []; #retry = 0; #queue = Promise.resolve();
+  #spot = null; #askedAt = 0; #frameAt = 0; #tries = 0; #type = 1; #cancel = false; #rr = []; #strapAt = 0; #log = []; #retry = 0; #queue = Promise.resolve();
 
   constructor(on, account = () => 'pista') { this.on = on; this.account = account; setInterval(() => this.#tick(), 1000); }
   static get supported() { return !!globalThis.navigator?.bluetooth; }
@@ -24,10 +24,11 @@ export class Band {
     await this.#open(d);
   }
   /// Reconecta sin preguntar si el navegador recuerda el permiso. Devuelve si pudo intentar.
-  async resume() {
+  /// Al recargar la página, iOS corta el Bluetooth siempre: esto es lo más rápido que se puede volver.
+  async resume(id) {
     if (this.link === 'connected' || this.link === 'connecting') return true;
     if (this.#device) { this.#open(this.#device).catch(() => {}); return true; }
-    const known = await navigator.bluetooth?.getDevices?.().catch(() => []) ?? [], d = known.find(x => x.name?.startsWith('H59'));
+    const known = await navigator.bluetooth?.getDevices?.().catch(() => []) ?? [], d = known.find(x => id && x.id === id) ?? known.find(x => x.name?.startsWith('H59')) ?? (id && known.length === 1 ? known[0] : null);
     if (d) this.#open(d).catch(() => {});
     return !!d;
   }
@@ -35,7 +36,7 @@ export class Band {
     if (this.#device !== d) { this.#device?.gatt?.disconnect?.(); this.#device = d; d.addEventListener('gattserverdisconnected', () => this.#lost(d)); }
     this.link = 'connecting'; this.error = null; this.on('change');
     try {
-      const g = await d.gatt.connect(), s = await g.getPrimaryService(UUID.command);
+      const g = await d.gatt.connect().catch(async e => { if (!d.watchAdvertisements) throw e; await this.#seen(d); return d.gatt.connect(); }), s = await g.getPrimaryService(UUID.command);
       this.#write = await s.getCharacteristic(UUID.commandWrite);
       await this.#listen(await s.getCharacteristic(UUID.commandNotify), b => this.#handle(b));
       this.#richReady = false; this.#logged = false; this.#assembler = new RichAssembler();
@@ -45,13 +46,18 @@ export class Band {
         await this.#listen(await r.getCharacteristic(UUID.richNotify), b => { this.#note('⇐', b); for (const f of this.#assembler.feed(b)) if (f.type !== this.#reply?.type || f.body.length >= this.#reply.body.length) this.#reply = f; });
         this.#richReady = true;
       } catch (e) { this.#note('!', [], `sin canal de sueño: ${e.message}`); }
-      this.link = 'connected'; this.#retry = 0; this.on('change'); this.on('ready');
+      this.link = 'connected'; this.#retry = 0; this.#askedAt = this.#frameAt = 0; this.on('change'); this.on('ready', d.id || d.name);
     } catch (e) { this.link = 'lost'; this.error = 'No pude conectar. Fijate que QWatch Pro esté cerrada y la pulsera cerca.'; this.#note('!', [], e.message); this.on('change'); this.#again(d); throw e; }
   }
+  /// Algunos navegadores sólo conectan con un dispositivo recordado después de volver a verlo.
+  async #seen(d, ms = 8000) { const stop = new AbortController(); try { await Promise.race([new Promise(r => { d.addEventListener('advertisementreceived', r, { once: true }); d.watchAdvertisements({ signal: stop.signal }).catch(() => {}); }), wait(ms)]); } finally { stop.abort(); } }
   async #listen(c, f) { c.oncharacteristicvaluechanged = null; c.addEventListener('characteristicvaluechanged', e => f(bytes(e.target.value))); await c.startNotifications(); }
   #lost(d) { if (d !== this.#device) return; this.link = 'lost'; this.#collecting = null; this.on('change'); this.#again(d); }
-  #again(d) { if (this.#retry++ < 20 && d === this.#device) setTimeout(() => { if (this.link === 'lost' && !document.hidden) this.#open(d).catch(() => {}); }, Math.min(2000 * this.#retry, 15000)); }
-  wake() { this.#retry = 0; return this.resume(); }
+  /// Reintenta sin límite mientras la página siga viva, también en segundo plano si el navegador lo permite.
+  #again(d) { if (d === this.#device) setTimeout(() => { if (this.link === 'lost' && d === this.#device) this.#open(d).catch(() => {}); }, Math.min(500 + 2000 * this.#retry++, 15000)); }
+  wake(id) { this.#retry = 0; return this.resume(id); }
+  /// Suelta la pulsera al irse de la página, para que vuelva a aparecer enseguida.
+  release() { this.#device?.gatt?.disconnect?.(); }
   disconnect() { const d = this.#device; this.#device = null; this.link = 'off'; this.live = false; d?.gatt?.disconnect?.(); this.on('change'); }
 
   // ── Pedidos ──
@@ -82,63 +88,100 @@ export class Band {
   }
   relogin() { this.#logged = false; }
 
-  /// Descarga lo que falta (la pulsera guarda unos 7 días). Entrega cada tramo a `save`.
-  async sync(lastSample, save) {
-    if (this.link !== 'connected' || this.syncing || this.measuring) return false;
+  /// Lee la configuración de medición automática y sólo la corrige si hace falta. Después la vuelve a leer.
+  async #setUp() {
+    for (const k of ['hr', 'stress', 'hrv', 'spo2']) {
+      const read = async () => parse.auto(await this.#request(ask.readAuto(k), 1200)); let a = await read();
+      if (!a?.on || (k === 'hr' && a.every !== 5)) { await this.#send(ask.setAuto(k)); await wait(250); a = await read(); }
+      this.auto[k] = a;
+    }
+  }
+  /// Descarga lo que falta (la pulsera guarda unos 7 días) desde el último día completo, y entrega cada
+  /// tramo a `save`. `richSince`: lo mismo para el oxígeno, que va por otro canal. Devuelve qué se completó.
+  async sync(since, richSince, save) {
+    if (this.link !== 'connected' || this.syncing || this.measuring || this.checking) return null;
     const step = s => { this.syncing = s; this.on('change'); }; this.error = null;
     try {
       step('Poniendo en hora');
-      const now = Date.now(), days = lastSample ? clamp(daysBetween(lastSample, now), 0, 7) : 7, past = s => s.filter(x => x.t <= now + 5 * MIN); let got = 0;
+      const now = Date.now(), back = t => t ? clamp(daysBetween(t, now), 0, 7) : 7, days = back(since), richDays = back(richSince), past = s => s.filter(x => x.t <= now); let got = 0, rich = this.#richReady; const first = {};
+      // Si la pulsera ignora el número de día y repite lo de hoy, no archivarlo en otra fecha.
+      const slots = async (k, d, at) => { const s = past(parse.slots(await this.#request(ask[k](d)), at)), key = s.map(x => `${x.t - at}:${x.v}`).join(); if (d && key && key === first[k]) return; if (!d) first[k] = key; save(k, s); };
       await this.#request(ask.setTime(now), 1500); await this.#request(ask.battery(), 1500);
-      for (const p of ask.autoMeasure()) { await this.#send(p); await wait(120); }
-      for (let d = 0; d <= days; d++) {
+      await this.#setUp();
+      for (let d = 0; d <= Math.max(days, rich ? richDays : 0); d++) {
         const at = day(now, -d); step(d ? `Hace ${d} día${d > 1 ? 's' : ''}` : 'Datos de hoy');
+        if (d <= days) {
         const hr = past(parse.hr(await this.#request(ask.hr(at)), at)); got += hr.length; save('hr', hr);
         save('steps', past(parse.steps(await this.#request(ask.steps(d)))));
-        save('stress', past(parse.slots(await this.#request(ask.stress(d)), at))); save('hrv', past(parse.slots(await this.#request(ask.hrv(d)), at)));
-        const o = await this.#richRequest(ask.spo2(d)); if (o) { const x = parse.spo2(o, at); save('spo2', past(x.max)); save('spo2min', past(x.min)); }
+        await slots('stress', d, at); await slots('hrv', d, at);
+        }
+        if (!rich || d > richDays) continue;
+        const o = await this.#richRequest(ask.spo2(d)); if (!o) rich = false; else { const x = parse.spo2(o, at); save('spo2', past(x.max)); save('spo2min', past(x.min)); }
       }
       step('Sueño');
       const s = await this.#richRequest(ask.sleep()); if (s) save('nights', parse.sleep(s, now).filter(n => n.start < now));
       if (!got && days) this.error = 'La pulsera respondió sin datos de pulso. Usala un rato y volvé a sincronizar.';
       else if (!s) this.error = 'No llegó el sueño. Revisá el usuario de QWatch en Ajustes → Avanzado.';
-      return true;
-    } catch (e) { this.error = e.message; return false; } finally { this.syncing = null; this.on('change'); }
+      return { rich };
+    } catch (e) { this.error = e.message; return null; } finally { this.syncing = null; this.on('change'); }
   }
 
   // ── En vivo ──
-  startLive() { if (!this.live) { this.live = true; this.trace = []; this.#askedAt = 0; this.#tick(); } }
-  stopLive() { if (!this.live) return; this.live = false; this.hr = null; this.badContact = false; this.#send(ask.stop('hr')).catch(() => {}); this.on('change'); }
+  startLive() { if (!this.live) { this.live = true; this.trace = []; this.#askedAt = this.#frameAt = this.#tries = 0; this.silent = false; this.#tick(); } }
+  stopLive() { if (!this.live) return; this.live = false; this.hr = null; this.badContact = false; this.#send(ask.stop('hr', this.#type)).catch(() => {}); this.on('change'); }
   sport(on) { this.#send(ask.sport(on)).catch(() => {}); }
-  /// La pulsera corta sola cada tanto: si deja de mandar, se vuelve a pedir.
+  /// La pulsera corta sola cada tanto: si deja de mandar, se vuelve a pedir. Mientras busca el pulso manda
+  /// ceros, y puede tardar medio minuto: pedirlo otra vez en ese momento la haría empezar de nuevo.
   #tick() {
     if (!this.live) return; const now = Date.now();
-    if (this.link === 'connected' && !this.syncing && !this.measuring && now - this.hrAt > 6000 && now - this.#askedAt > 8000 && now - this.#strapAt > 5000) { this.#askedAt = now; this.#send(ask.start('hr')).catch(() => {}); }
+    const heard = this.#frameAt > this.#askedAt, quiet = now - Math.max(this.#frameAt, this.#askedAt) > (heard ? 5000 : 12000), stuck = now - Math.max(this.hrAt, this.#askedAt) > 45000;
+    if (this.link === 'connected' && !this.syncing && !this.measuring && !this.checking && now - this.#strapAt > 5000 && (quiet || stuck)) {
+      if (this.#tries >= 2 && !heard) { this.silent = true; this.on('change'); }
+      if (stuck && this.#askedAt) this.#send(ask.stop('hr', this.#type)).catch(() => {});
+      // Si no contesta al pedido común, alternar con el de pulso continuo; el que funcione queda.
+      this.#askedAt = now; if (this.#tries >= 2) this.#type = this.#tries % 2 ? 1 : 6; this.#tries++;
+      this.#send(ask.start('hr', this.#type)).catch(() => {});
+    }
     if (this.hr && now - this.hrAt > 15000) { this.hr = null; this.on('change'); }
   }
   #beat(hr, strap) {
     const now = Date.now(); if (strap) this.#strapAt = now; else if (now - this.#strapAt < 5000) return; // la banda de pecho manda
-    this.hr = hr; this.hrAt = now; this.badContact = false; this.trace.push({ t: now, v: hr }); while (now - this.trace[0].t > 5 * MIN) this.trace.shift();
+    this.hr = hr; this.hrAt = now; this.badContact = this.silent = false; this.#tries = 0; this.trace.push({ t: now, v: hr }); while (now - this.trace[0].t > 5 * MIN) this.trace.shift();
     this.on('hr', hr);
   }
-  async measure(metric) {
-    if (this.link !== 'connected' || this.measuring || this.syncing) return null;
-    const wasLive = this.live; if (wasLive) this.stopLive();
-    this.measuring = metric; this.#spot = []; this.on('change');
+  /// Una medición puntual. Devuelve la mediana de varias lecturas, o null.
+  async measure(metric) { return (await this.measureAll([metric], () => {}))[0] ?? null; }
+  /// Varias mediciones con un solo toque. El sensor es uno: van en fila, no al mismo tiempo.
+  async measureAll(list, save) {
+    if (this.link !== 'connected' || this.measuring || this.checking || this.syncing) return [];
+    const wasLive = this.live, out = []; this.checking = { i: 0, n: list.length }; this.#cancel = false; if (wasLive) { this.stopLive(); await wait(500); }
+    try { for (const [i, m] of list.entries()) { if (this.#cancel || this.link !== 'connected') break; this.checking.i = i; const r = await this.#spotOn(m); if (r) { out.push(r); save(r); } await wait(500); } }
+    finally { this.checking = null; if (wasLive) this.startLive(); this.on('change'); }
+    return out;
+  }
+  cancel() { this.#cancel = true; }
+  async #spotOn(metric) {
+    const pressure = metric === 'pressure', want = pressure ? 3 : 6, limit = pressure ? 60000 : 45000;
+    this.measuring = metric; this.#spot = []; this.#spot.ended = false; this.on('change');
     try {
       await this.#send(ask.start(metric));
-      for (const start = Date.now(), pressure = metric === 'pressure'; Date.now() - start < (pressure ? 60000 : 40000) && this.#spot.length < (pressure ? 3 : 5) && this.link === 'connected'; await wait(200));
+      for (const start = Date.now(); Date.now() - start < limit && this.#spot.length < want && !this.#cancel && this.link === 'connected'; await wait(200)) {
+        if (this.#spot.length > 1 && Date.now() - this.#spot.at(-1).at > 5000) break; // dejó de mandar: alcanza con lo que hay
+        if (this.#spot.ended) { if (this.#spot.length) break; this.#spot.ended = false; await wait(1000); await this.#send(ask.start(metric)); } // se movió o perdió contacto: reintentar
+      }
       await this.#send(ask.stop(metric)); const s = this.#spot;
-      return s.length ? { t: Date.now(), metric, v: Math.round(median(s.map(e => e.v))), v2: s[0].v2 ? Math.round(median(s.map(e => e.v2))) : null } : null;
-    } catch { return null; } finally { this.measuring = null; this.#spot = null; if (wasLive) this.startLive(); this.on('change'); }
+      return s.length && !this.#cancel ? { t: Date.now(), metric, v: Math.round(median(s.map(e => e.v))), v2: s[0].v2 ? Math.round(median(s.map(e => e.v2))) : null } : null;
+    } catch { return null; } finally { this.measuring = null; this.#spot = null; this.on('change'); }
   }
   #handle(b) {
     this.#note('←', b); if (b[0] === this.#collecting) this.#frames.push(b);
     const e = parseEvent(b); if (!e) return;
     if (e.type === 'battery' && e.percent <= 100) { this.battery = e.percent; this.charging = e.charging; this.on('change'); }
-    if (e.type === 'value') { if (this.measuring === e.metric) this.#spot?.push(e); if (e.metric === 'hr' && this.live) this.#beat(e.v, false); }
+    if (e.metric === 'hr') this.#frameAt = Date.now();
+    if (e.type === 'value') { if (this.measuring === e.metric) this.#spot?.push({ ...e, at: Date.now() }); if (e.metric === 'hr' && this.live) this.#beat(e.v, false); }
+    if (e.type === 'ended' && this.measuring === e.metric && this.#spot) this.#spot.ended = true;
     if (e.type === 'ended' && e.metric === 'hr' && this.live) { this.badContact = true; this.on('change'); }
-    if (e.type === 'totals') this.stepsToday = e.steps;
+    if (e.type === 'totals') this.stepsToday = { day: day(Date.now()), steps: e.steps };
     if (e.type === 'sportEnded') this.on('sportEnded', Date.now());
   }
 
@@ -155,6 +198,7 @@ export class Band {
   }
 
   // ── Diagnóstico ──
+  mark(text) { this.#note('·', [], text); }
   #note(dir, b, text = '') { this.#log.push(`${new Date().toLocaleTimeString('es-AR')} ${dir} ${text}${b.map(x => x.toString(16).padStart(2, '0')).join(' ')}`); if (this.#log.length > 3000) this.#log.splice(0, 500); }
   /// Tramas crudas, para decodificar funciones nuevas (por ejemplo el registro nativo de deportes).
   get log() { return ['Pista · registro del protocolo H59', '→ teléfono   ← ⇐ pulsera', '', ...this.#log].join('\n'); }

@@ -22,7 +22,7 @@ test('tramas salientes', () => {
 test('eventos en vivo', () => {
   eq(parseEvent(hex('73 12 00 00 19 00 03 84 00 00 14 00 00 00 00 39')), { type: 'totals', steps: 25, meters: 20 });
   eq(parseEvent(packet(0x69, [1, 0, 72])), { type: 'value', metric: 'hr', v: 72 });
-  assert.equal(parseEvent(packet(0x69, [1, 0, 0])), null);
+  eq(parseEvent(packet(0x69, [1, 0, 0])), { type: 'searching', metric: 'hr' }); eq(parseEvent(packet(0x69, [6, 0, 72])), { type: 'value', metric: 'hr', v: 72 });
   eq(parseEvent(packet(0x69, [1, 2, 0])), { type: 'ended', metric: 'hr' });
   eq(parseEvent(packet(0x69, [2, 0, 70, 117, 73])), { type: 'value', metric: 'pressure', v: 117, v2: 73 });
   eq(parseEvent(packet(0x73, [7])), { type: 'sportEnded' });
@@ -33,7 +33,10 @@ test('historiales', () => {
   const f = [packet(21, [0, 24, 5]), packet(21, [1, 0, 0, 0, 0, 60, 61, 0, 0, 0, 0, 0, 0, 68]), packet(21, [2, 70])];
   eq(parse.hr(f, NOW).map(s => [(s.t - mid) / MIN, s.v]), [[0, 60], [5, 61], [40, 68], [45, 70]]);
   const sub = [4, ...Array(13).fill(0)]; sub[5] = 45;
-  eq(parse.slots([packet(55, [0, 5, 30]), packet(55, sub)], NOW), [{ t: mid + 21.5 * HOUR, v: 45 }]);
+  eq(parse.slots([packet(55, [0, 5, 30]), packet(55, sub)], NOW), [{ t: mid + 21 * HOUR, v: 45 }]);
+  // Ayer: el 1 del primer paquete es el número de día, no una medición a las 00:00.
+  eq(parse.slots([packet(57, [0, 5, 30]), packet(57, [1, 1, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 52]), packet(57, [2, 53])], NOW - DAY).map(s => [(s.t - day(NOW, -1)) / MIN, s.v]), [[0, 60], [330, 52], [360, 53]]);
+  eq(parse.auto([packet(22, [1, 1, 5])]), { on: true, every: 5 }); eq(parse.auto([packet(54, [1, 2])]), { on: false, every: null }); assert.equal(parse.auto([packet(22, [2, 1])]), null);
   eq(parse.slots([packet(55, [0xff])], NOW), []);
   eq(parse.steps([packet(67, [0x26, 0x12, 0x28, 34, 0, 1, 20, 0, 0x2c, 1, 0xc8, 0])]), [{ t: mid + 8.5 * HOUR, steps: 300, kcal: 20, meters: 200 }]);
   assert(isComplete([packet(67, [0x26, 0x12, 0x28, 34, 0, 1])])); assert(!isComplete([packet(21, [0, 24, 5])]));
@@ -42,6 +45,8 @@ test('sueño que cruza medianoche y SpO₂', () => {
   const n = parse.sleep([2, 0, 12, 0x78, 5, 20, 0, 2, 30, 3, 20, 5, 10, 1, 8, 41, 0, 101, 0, 2, 40, 4, 20], NOW);
   assert.equal(n.length, 2); assert.equal(n[0].start, mid - 40 * MIN); assert.equal(nightEnd(n[0]), mid + 20 * MIN); assert.equal(asleep(n[1]), 60); assert.equal(n[1].day, day(NOW, -1));
   eq(parse.sleep([5, 0, 1, 0, 0, 200, 0, 2], NOW), []);
+  const neg = parse.sleep([1, 0, 8, 0xd8, 0xff, 20, 0, 2, 60], NOW)[0]; assert.equal(neg.start, mid - 40 * MIN, 'inicio negativo = antes de medianoche'); assert.equal(asleep(neg), 60);
+  const nap = parse.sleep([2, 0, 8, 0x84, 3, 0xa2, 3, 2, 30, 0, 8, 60, 0, 240, 0, 2, 180], NOW); assert.equal(nap.length, 1); assert.equal(asleep(nap[0]), 180, 'la siesta no pisa la noche');
   const o = parse.spo2([0, 95, 99, 0, 0, 93, 97], NOW); eq(o.max.map(s => s.v), [99, 97]); eq(o.min.map(s => s.v), [95, 93]);
 });
 test('rearmado con basura y tramas partidas', () => {
@@ -63,6 +68,18 @@ test('escenarios completos', () => {
 test('sin datos o con pocos, no rompe ni inventa', () => {
   const r = analyze(emptyHistory(defaultProfile(), NOW)); assert.equal(r.readiness, null); assert.equal(r.sleep, null); assert.equal(r.illness.level, 'unknown');
   for (const d of [1, 3, 10]) { const j = JSON.stringify(analyze(demoHistory(NOW, 'peak', d))); assert(!j.includes('NaN')); }
+});
+test('batería corporal: no inventa lo que no se midió', () => {
+  const run = f => { const h = demoHistory(NOW + 8 * HOUR, 'peak', 12); f?.(h); return analyze(h).battery; }, full = run(), at = (b, h) => b.find(s => s.t >= mid + h * HOUR)?.v;
+  assert(at(full, 7) > 80, 'a la mañana, cargada'); assert(at(full, 17) < at(full, 8) - 8, 'baja durante el día'); assert(full.every(s => s.v >= 5 && s.v <= 100));
+  const cut = h => { for (const k of ['hr', 'stress']) h[k] = h[k].filter(s => s.t < mid + 9 * HOUR || s.t > mid + 13 * HOUR); }, gap = run(cut);
+  assert(!gap.some(s => s.t > mid + 10.1 * HOUR && s.t < mid + 13 * HOUR), 'sin mediciones no hay valor'); assert(Math.abs(at(gap, 13.1) - at(gap, 9.9)) < 2, 'ni se gasta sola');
+  const noSleep = run(h => { h.nights = []; }); assert(at(noSleep, 7) > 70, 'si no llega el sueño, usa el pulso nocturno');
+  assert.equal(run(h => { h.nights = []; for (const k of ['hr', 'stress']) h[k] = h[k].filter(s => s.t > mid + 9 * HOUR); }).length, 0, 'sin ninguna noche no muestra nada');
+});
+test('corrige lo guardado media hora tarde, una sola vez', async () => {
+  const db = memory(), D = day(NOW, -1); db.m.set(`hrv:${D}`, [{ t: D, v: 1 }, { t: D + 30 * MIN, v: 60 }, { t: D + 90 * MIN, v: 55 }]); db.m.set(`hr:${D}`, [{ t: D, v: 50 }]);
+  for (let i = 0; i < 2; i++) { const s = await new Store(db).load(); eq(s.series('hrv'), [{ t: D, v: 60 }, { t: D + 60 * MIN, v: 55 }]); eq(s.series('hr'), [{ t: D, v: 50 }]); }
 });
 test('esfuerzo percibido y marcas', () => {
   const w = newWorkout({ id: 'a', kind: 'strength', start: NOW - HOUR, end: NOW }); assert(workoutLoad({ ...w, rpe: 9 }, defaultProfile(), 52) > workoutLoad({ ...w, rpe: 3 }, defaultProfile(), 52));
