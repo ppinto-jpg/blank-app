@@ -1,6 +1,6 @@
-import { day, uid, DAY } from './util.js?v=6';
-import { defaultProfile, overlaps } from './model.js?v=6';
-import { emptyHistory } from './engine.js?v=6';
+import { day, uid, DAY } from './util.js?v=7';
+import { defaultProfile, overlaps } from './model.js?v=7';
+import { emptyHistory } from './engine.js?v=7';
 
 export const SERIES = ['hr', 'stress', 'hrv', 'spo2', 'spo2min', 'steps'];
 const LISTS = ['nights', 'workouts', 'checkIns', 'marks', 'spots', 'ignored'];

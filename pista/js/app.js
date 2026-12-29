@@ -1,12 +1,12 @@
-import { day, daysBetween, num, signed, hm, clock, time, date, parseMark, clamp, sum, mean, round, uid, DAY } from './util.js?v=6';
-import { DISCIPLINES, KINDS, STAGES, EVENTS, isTimed, markRatio, inBed, asleep, stageMinutes, timeline, nightEnd, minutes, pace } from './model.js?v=6';
-import { analyze, STATUS, ILLNESS, STRESS, stressBand, timeInZones, workoutLoad, kcal, tcx, detectWorkouts } from './engine.js?v=6';
-import { Store, openDB, SERIES } from './store.js?v=6';
-import { Band } from './band.js?v=6';
-import { Recorder } from './recorder.js?v=6';
-import { Coach, weekText } from './coach.js?v=6';
-import { demoHistory } from './demo.js?v=6';
-import { chart, hypnogram, route, enableTips, clearCharts } from './charts.js?v=6';
+import { day, daysBetween, num, signed, hm, clock, time, date, parseMark, clamp, sum, mean, round, uid, DAY } from './util.js?v=7';
+import { DISCIPLINES, KINDS, STAGES, EVENTS, isTimed, markRatio, inBed, asleep, stageMinutes, timeline, nightEnd, minutes, pace } from './model.js?v=7';
+import { analyze, STATUS, ILLNESS, STRESS, stressBand, timeInZones, workoutLoad, kcal, tcx, detectWorkouts } from './engine.js?v=7';
+import { Store, openDB, SERIES } from './store.js?v=7';
+import { Band } from './band.js?v=7';
+import { Recorder } from './recorder.js?v=7';
+import { Coach, weekText } from './coach.js?v=7';
+import { demoHistory } from './demo.js?v=7';
+import { chart, hypnogram, route, enableTips, clearCharts } from './charts.js?v=7';
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 /// Presente sólo dentro de la app de iPhone (ios/): ahí el Bluetooth no depende de la página.
@@ -83,7 +83,7 @@ function viewToday() {
   const ill = r.illness;
   if (ill.level === 'alert' || ill.level === 'watch') h += card('', `<div class="row head"><h2 class="lead">${icon(ill.level === 'alert' ? 'alert' : 'warning')}${ILLNESS[ill.level]}</h2></div><p>${ill.level === 'alert' ? 'Hoy no entrenes fuerte. Líquidos, comida y a dormir temprano.' : 'Bajá la intensidad hoy. Si mañana sigue igual, descansá.'}</p>${ill.level === 'alert' ? '<p class="small"><b>Con fiebre, dolor de pecho o falta de aire, consultá.</b></p>' : ''}${more('Qué cambió', `<ul>${ill.signs.map(s => `<li>${esc(s)}</li>`).join('')}</ul>${ill.context.length ? `<p class="soft small">${ill.context.map(esc).join(' ')}</p>` : ''}`)}`, { cls: ill.level === 'alert' ? 'alert' : 'warn' });
   h += card('', oval([['Preparación', ready?.score, 'var(--track)'], ['Sueño', r.sleep?.score, 'var(--sky)'], ['Batería', bat == null ? null : round(bat), 'var(--grass)']], `<span class="big">${ready?.score ?? '–'}</span>`)
-    + (ready ? `<p class="verdict">${ready.title}${info('Preparación', `<p>${ready.advice}</p>${ready.components.map(c => component(c)).join('')}`)}</p>` : '<p class="soft verdict">Dormí con la pulsera y mañana ves tu preparación.</p>'), { cls: 'hero' });
+    + (ready ? `<p class="verdict">${ready.title}${info('Preparación', `<p>${ready.advice}</p>${ready.components.map(c => component(c)).join('')}`)}</p>` : '<p class="soft verdict">Tu preparación aparece cuando te despertás, si dormís con la pulsera.</p>'), { cls: 'hero' });
   if (!store.data.checkIns.some(c => c.day === day(Date.now()))) h += card('', `<div class="row"><h2>¿Cómo amaneciste?${info('Check-in', '<p>Toma 10 segundos. Afina la preparación y el aviso de enfermedad con lo que la pulsera no puede medir.</p>')}</h2><button class="button slim" data-act="checkin">Anotar</button></div>`);
   const list = r.insights.filter(i => i.id !== 'ill'); if (list.length) h += card('', list.map(insight).join('<hr>'), { cls: 'list' });
   if (!demo && Date.now() - k > (app ? 60 : 14) * DAY && store.lastSample) h += card('', `<div class="row"><h2>Guardá una copia${info('Copia de seguridad', app ? '<p>La copia automática se borra junto con la app. Guardá una en iCloud o mandátela, por si cambiás de teléfono.</p>' : '<p>Tus datos viven sólo en este teléfono, y iOS puede borrarlos si no abrís la app por varios días.</p>')}</h2><button class="button slim" data-act="backup">Guardar</button></div>`);

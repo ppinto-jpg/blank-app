@@ -22,11 +22,11 @@
       "versions": [
         {
           "version": "2.0.0",
-          "buildVersion": "8",
+          "buildVersion": "9",
           "date": "2026-12-29",
           "localizedDescription": "App propia para iPhone: Bluetooth y GPS con la pantalla apagada, avisos a la mañana, series guiadas con voz, zona objetivo y resumen semanal para compartir.",
           "downloadURL": "https://ppinto-jpg.github.io/blank-app/pista/app/Pista.ipa",
-          "size": 489250,
+          "size": 489294,
           "minOSVersion": "16.4"
         }
       ],

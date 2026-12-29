@@ -1,4 +1,4 @@
-import { mean, round, num } from './util.js?v=6';
+import { mean, round, num } from './util.js?v=7';
 
 /// "1 minuto 12", como se dice en voz alta.
 export const spoken = s => { const t = round(s), m = Math.floor(t / 60), r = t % 60; return !m ? `${r} segundos` : `${m} minuto${m > 1 ? 's' : ''}${r ? ` ${r}` : ''}`; };

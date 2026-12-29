@@ -1,5 +1,5 @@
-import { DAY, MIN, HOUR, day, daysBetween, clamp, round, sum, mean, sd, median, percentile, least, most, present, slice, num, signed, hm } from './util.js?v=6';
-import { DISCIPLINES, KINDS, DISTANCES, age, bmi, profileMax, markRatio, asleep, inBed, nightEnd, stageMinutes, timeline, minutes, overlaps, newWorkout, heartStats } from './model.js?v=6';
+import { DAY, MIN, HOUR, day, daysBetween, clamp, round, sum, mean, sd, median, percentile, least, most, present, slice, num, signed, hm } from './util.js?v=7';
+import { DISCIPLINES, KINDS, DISTANCES, age, bmi, profileMax, markRatio, asleep, inBed, nightEnd, stageMinutes, timeline, minutes, overlaps, newWorkout, heartStats } from './model.js?v=7';
 
 // ───────────── Corazón y carga ─────────────
 
@@ -297,7 +297,7 @@ export function analyze(h) {
     if (a) c.push({ name: 'HRV', detail: `${num(a.value)} ms · normal ${num(a.baseline)}`, score: z(Math.min(a.z, 1.5)), weight: 30 });
     if (b) c.push({ name: 'Pulso en reposo', detail: `${num(b.value)} · normal ${num(b.baseline)}`, score: z(-b.z), weight: 20 });
     if (sleepScore != null) c.push({ name: 'Sueño', detail: `${sleepScore}/100`, score: sleepScore, weight: 25 });
-    if (!c.length) return null;
+    if (sleepScore == null && !b) return null; // de madrugada hay HRV suelta, pero la noche todavía no terminó
     if (load[i].fitness > 5) { const f = load[i].formPercent; c.push({ name: 'Carga acumulada', detail: `Forma ${signed(f)} %`, score: clamp(75 + f * 1.1, 10, 100), weight: 15 }); }
     if (k) c.push({ name: 'Cómo te sentís', detail: `Energía ${k.energy}/5 · dolor ${k.soreness}/5`, score: clamp((k.energy + k.mood) * 10 + (5 - k.soreness) * 5, 0, 100), weight: 15 });
     const s = Math.min(weighted(c), ill === 'alert' ? 30 : ill === 'watch' ? 60 : 100);

@@ -1,5 +1,5 @@
-import { UUID, ask, parse, parseEvent, parseHeartRate, rmssd, isComplete, RichAssembler } from './protocol.js?v=6';
-import { day, daysBetween, clamp, median, MIN } from './util.js?v=6';
+import { UUID, ask, parse, parseEvent, parseHeartRate, rmssd, isComplete, RichAssembler } from './protocol.js?v=7';
+import { day, daysBetween, clamp, median, MIN } from './util.js?v=7';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const limit = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`sin respuesta (${what})`)), ms); })]).finally(() => clearTimeout(t)); };

@@ -1,6 +1,6 @@
-import { day, MIN, HOUR, clamp } from './util.js?v=6';
-import { defaultProfile, newWorkout, heartStats, nightEnd, KINDS } from './model.js?v=6';
-import { emptyHistory } from './engine.js?v=6';
+import { day, MIN, HOUR, clamp } from './util.js?v=7';
+import { defaultProfile, newWorkout, heartStats, nightEnd, KINDS } from './model.js?v=7';
+import { emptyHistory } from './engine.js?v=7';
 
 /// Datos inventados pero verosímiles, para mirar la app sin pulsera. Escenarios: peak, build, ill.
 export function demoHistory(now = Date.now(), scenario = 'peak', days = 110) {
