@@ -358,7 +358,7 @@ export function analyze(h) {
   const weekZones = [0, 0, 0, 0, 0, 0];
   for (const w of h.workouts) if (w.start >= day(now, -6)) timeInZones(w.points, restOr, maxHR).forEach((m, k) => { weekZones[k] += m; });
   const r = {
-    now, days, today, restingHR: rest, maxHR, zones: zones(restOr, maxHR), load, monotony: I >= 13 ? monotony(days.slice(Math.max(0, I - 7), I).map(d => d.load)) : null, sleep,
+    now, days, today, restingHR: rest, maxHR, zones: zones(restOr, maxHR), load, sleepShown: sleep ?? (I ? sleepAt(I - 1) : null), monotony: I >= 13 ? monotony(days.slice(Math.max(0, I - 7), I).map(d => d.load)) : null, sleep,
     sleepScores: range(Math.max(0, I - 59), I).map(k => ({ t: days[k].day, v: sleepAt(k)?.score })).filter(s => s.v != null),
     battery: bodyBattery(h, day(now, -3), now, d => { const k = days.findIndex(x => x.day === d); return k >= Math.max(0, I - 4) ? hrv(k)?.z : null; }, restOr, maxHR).filter(s => s.t >= today.day),
     lastHRV: h.hrv.at(-1) ?? null, stressToday: slice(h.stress, today.day, now + MIN), readiness: readiness(I, sleep?.score, ill.level), performance: performance(I, ill.level),
@@ -396,7 +396,7 @@ function insights(r, h, target) {
   const s = r.sleep;
   if (s) {
     const slept = asleep(s.night), deep = stageMinutes(s.night, 'deep');
-    if (s.debtMinutes > 240) add('debt', 'warning', `Deuda de sueño de ${hm(s.debtMinutes)}`, `Dormiste ${hm(slept)} y necesitabas ${hm(s.needMinutes)}.`, 'Acostate 45–60 min antes durante esta semana. Una siesta de 20–30 min también suma.');
+    if (s.debtMinutes > 330) add('debt', 'warning', `Deuda de sueño de ${hm(s.debtMinutes)}`, `Dormiste ${hm(slept)} y necesitabas ${hm(s.needMinutes)}.`, 'Acostate 45–60 min antes durante esta semana. Una siesta de 20–30 min también suma.');
     if (s.irregularity > 60) add('reg', 'info', 'Horarios de sueño irregulares', `Tu horario varía ±${Math.floor(s.irregularity)} min.`, 'Fijá la hora de levantarte, también el fin de semana.');
     if (deep < 0.1 * slept) add('deep', 'info', 'Poco sueño profundo', `${deep} min anoche.`, 'Evitá alcohol, comida pesada y entrenar fuerte en las 3 horas previas. Habitación fresca.');
     if (s.dip != null && s.dip < 8) add('dip', 'info', 'El pulso casi no bajó anoche', `Bajó ${num(s.dip)} % respecto del día; lo habitual es 10–20 %.`, 'Suele pasar tras cenar tarde, tomar alcohol o entrenar de noche.');

@@ -134,3 +134,8 @@ test('series por tiempo cortan solas; zona y kilómetros avisan sin insistir', a
   const z = new Coach({ zone: 2 }), said = []; for (let e = 0; e <= 700; e++) said.push(...z.tick(e, { hr: 170, zone: 4, meters: e * 3, gps: true }));
   assert.equal(said.filter(s => /Aflojá/.test(s)).length, 16); assert.deepEqual(said.filter(s => /Kilómetro/.test(s)), ['Kilómetro 1. 5 minutos 34. Pulso 170, zona 4.', 'Kilómetro 2. 5 minutos 33. Pulso 170, zona 4.']);
 });
+
+test('después de medianoche se sigue mostrando la última noche', async () => {
+  const { demoHistory } = await import('../js/demo.js'), { analyze } = await import('../js/engine.js'), now = new Date(2026, 11, 29, 2, 45).getTime(), r = analyze(demoHistory(now, 'peak'));
+  assert.equal(r.sleep, null); assert.equal(r.sleepShown.night.day, new Date(2026, 11, 28).getTime());
+});

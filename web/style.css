@@ -102,3 +102,4 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-nu
 .pair { display: flex; gap: 8px; } .pair input { width: 88px; }
 .sheet .row.small > :first-child { min-width: 16px; }
 label.field > span:has(.i) { display: flex; align-items: center; }
+@media (max-width: 350px) { #tabs button { font-size: 10px; } }

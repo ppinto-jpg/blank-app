@@ -138,6 +138,7 @@ final class Page: UIViewController {
     /// Comprobaciones dentro del simulador: el resultado queda en Documents para que lo lea el CI.
     private func selfTest() {
         let script = """
+        for (let i = 0; i < 200 && !document.querySelector('#main .card'); i++) await new Promise(r => setTimeout(r, 200));
         const out = { secure: isSecureContext, bluetooth: !!navigator.bluetooth?.getDevices, geo: !!navigator.geolocation?.watchPosition, screen: document.querySelector('#main').innerText.slice(0, 80) };
         try { out.known = (await navigator.bluetooth.getDevices()).length; } catch (e) { out.knownError = e.name + ': ' + e.message; }
         await pistaApp.save('{"prueba":"ñandú"}'); out.backup = await pistaApp.load();

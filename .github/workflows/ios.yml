@@ -42,9 +42,10 @@ jobs:
           xcrun simctl boot "$UDID" &
           xcodebuild -project ios/Pista.xcodeproj -scheme Pista -configuration Debug -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
           xcrun simctl bootstatus "$UDID"; xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Pista.app; mkdir capturas
-          shot() { n=$1; shift; xcrun simctl terminate "$UDID" app.pista.h59 2>/dev/null || true; xcrun simctl launch "$UDID" app.pista.h59 "$@"; sleep 9; xcrun simctl io "$UDID" screenshot "capturas/$n.png"; }
+          shot() { n=$1; shift; xcrun simctl terminate "$UDID" app.pista.h59 2>/dev/null || true; xcrun simctl launch "$UDID" app.pista.h59 "$@"; sleep 14; xcrun simctl io "$UDID" screenshot "capturas/$n.png"; }
           shot inicio -selftest 1
-          cat "$(xcrun simctl get_app_container "$UDID" app.pista.h59 data)/Documents/selftest.json" | tee capturas/selftest.json
+          FILE="$(xcrun simctl get_app_container "$UDID" app.pista.h59 data)/Documents/selftest.json"; for i in $(seq 40); do [ -s "$FILE" ] && break; sleep 1; done
+          xcrun simctl io "$UDID" screenshot capturas/inicio.png; cat "$FILE" | tee capturas/selftest.json; grep -q '"secure":true' "$FILE"; grep -q '"db":true' "$FILE"
           shot hoy -demo peak; shot vivo -demo peak -tab vivo
           xcrun simctl ui "$UDID" appearance dark; shot sueno-oscuro -demo peak -tab sueno
       - uses: actions/upload-artifact@v4
