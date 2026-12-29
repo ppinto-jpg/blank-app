@@ -428,10 +428,13 @@ const tabs = !demo && globalThis.BroadcastChannel ? new BroadcastChannel('pista'
 addEventListener('pulsera-cerca', () => { if (store && !demo) band.wake(store.settings.bandId); });
 /// Lo llama la app cuando iOS le da un rato de fondo.
 globalThis.pistaDeFondo = async () => {
+  await booted; // recién abierta, los datos todavía se están leyendo
   if (!store || demo || !store.settings.onboarded || recorder.phase !== 'idle') return;
   await band.wake(store.settings.bandId);
   for (let i = 0; i < 50 && band.link !== 'connected'; i++) await new Promise(r => setTimeout(r, 200));
   if (band.link === 'connected' && !band.syncing && Date.now() - (store.settings.lastSync ?? 0) > 3 * EVERY) { band.mark('Sincronización de fondo'); await sync(); store.set('lastBackground', Date.now()); }
+  // iOS duerme la app cuando esto termina: no soltar una descarga a medias, la haya empezado quien la haya empezado.
+  for (let i = 0; i < 120 && band.syncing; i++) await new Promise(r => setTimeout(r, 500));
 };
 async function comeBack() {
   if (document.hidden) { hiddenAt ||= Date.now(); keepCopy(); return; }
@@ -455,4 +458,4 @@ async function boot() {
   if (app && !demo && !store.settings.onboarded) try { const c = await app.load(); if (c) { await store.restore(c); refresh(); toast('Recuperé tus datos de la copia automática.'); } } catch { /* sin copia */ }
   cleanHash(); if (!demo && store.settings.onboarded && Band.supported) { if (!app) returned(`La página se cargó de nuevo; Bluefy ${navigator.bluetooth.getDevices ? 'permite' : 'no permite'} reconectar sin elegir`); band.resume(store.settings.bandId).then(paintStatus); if (store.settings.repeat) keepAwake(true); }
 }
-boot().catch(e => { console.error(e); $('#main').innerHTML = `<section class="card alert"><h2>No pude abrir Pista</h2><p>${esc(e.message)}</p><button class="button" onclick="location.reload()">Reintentar</button></section>`; });
+const booted = boot().catch(e => { console.error(e); $('#main').innerHTML = `<section class="card alert"><h2>No pude abrir Pista</h2><p>${esc(e.message)}</p><button class="button" onclick="location.reload()">Reintentar</button></section>`; });

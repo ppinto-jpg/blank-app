@@ -15,6 +15,8 @@ final class Page: UIViewController {
     private var recording = false
     private var lastBackground = Date.distantPast
     private var working = false
+    private var loaded = false
+    private var waiting: [() -> Void] = []
 
     private init() {
         super.init(nibName: nil, bundle: nil)
@@ -58,7 +60,7 @@ final class Page: UIViewController {
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(web)
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "selftest") { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { self.selfTest() } }
+        if UserDefaults.standard.bool(forKey: "selftest") { whenLoaded { self.selfTest() } }
         #endif
     }
 
@@ -67,6 +69,16 @@ final class Page: UIViewController {
     private func send(_ event: [String: Any]) {
         guard let data = try? JSONSerialization.data(withJSONObject: event), let json = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("globalThis.__pista?.(\(json))", completionHandler: nil)
+    }
+
+    /// Lo que se le pide a la página antes de que cargue se pierde: corre en un documento vacío que iOS descarta.
+    private func whenLoaded(_ action: @escaping () -> Void) { if loaded { action() } else { waiting.append(action) } }
+
+    func webView(_: WKWebView, didFinish _: WKNavigation!) {
+        loaded = true
+        let actions = waiting
+        waiting = []
+        actions.forEach { $0() }
     }
 
     // MARK: Segundo plano
@@ -104,9 +116,9 @@ final class Page: UIViewController {
         }
         task = UIApplication.shared.beginBackgroundTask(expirationHandler: finish)
         band.reconnect()
-        // Si iOS acaba de abrir la app, la página puede estar cargando todavía.
-        web.callAsyncJavaScript("for (let i = 0; i < 50 && !globalThis.pistaDeFondo; i++) await new Promise(r => setTimeout(r, 200)); await globalThis.pistaDeFondo?.();",
-                                arguments: [:], in: nil, in: .page) { _ in finish() }
+        // Si iOS acaba de abrir la app, la página puede estar cargando, y después tarda en leer los datos.
+        whenLoaded { [weak self] in self?.web.callAsyncJavaScript("for (let i = 0; i < 50 && !globalThis.pistaDeFondo; i++) await new Promise(r => setTimeout(r, 200)); await globalThis.pistaDeFondo?.();",
+                                arguments: [:], in: nil, in: .page) { _ in finish() } }
     }
 
     /// Si ya hay una ventana abierta, lo nuevo va encima: iOS ignora el pedido si no.
@@ -186,7 +198,7 @@ extension Page: WKScriptMessageHandlerWithReply {
 
 extension Page: WKNavigationDelegate, WKUIDelegate {
     /// iOS puede cerrar la página para liberar memoria. La conexión con la pulsera queda de este lado.
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.load(URLRequest(url: home)) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { loaded = false; webView.load(URLRequest(url: home)) }
 
     func webView(_: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url, url.scheme != Files.scheme, url.scheme != "about", url.scheme != "blob" else { return decisionHandler(.allow) }
