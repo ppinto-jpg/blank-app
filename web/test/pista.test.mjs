@@ -137,5 +137,5 @@ test('series por tiempo cortan solas; zona y kilómetros avisan sin insistir', a
 
 test('después de medianoche se sigue mostrando la última noche', async () => {
   const { demoHistory } = await import('../js/demo.js'), { analyze } = await import('../js/engine.js'), now = new Date(2026, 11, 29, 2, 45).getTime(), r = analyze(demoHistory(now, 'peak'));
-  assert.equal(r.sleep, null); assert.equal(r.sleepShown.night.day, new Date(2026, 11, 28).getTime());
+  assert.equal(r.sleep, null); assert.equal(r.readiness, null); assert.equal(r.sleepShown.night.day, new Date(2026, 11, 28).getTime());
 });
