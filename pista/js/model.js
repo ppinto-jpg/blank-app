@@ -1,4 +1,4 @@
-import { mean, most, present, sum, DAY } from './util.js';
+import { mean, most, present, sum, DAY } from './util.js?v=3';
 
 /// `form`: frescura buscada el día de la competencia (forma como % del fitness).
 export const DISCIPLINES = {

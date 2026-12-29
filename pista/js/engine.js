@@ -1,5 +1,5 @@
-import { DAY, MIN, HOUR, day, daysBetween, clamp, round, sum, mean, sd, median, percentile, least, most, present, slice, num, signed, hm } from './util.js';
-import { DISCIPLINES, KINDS, DISTANCES, age, bmi, profileMax, markRatio, asleep, inBed, nightEnd, stageMinutes, timeline, minutes, overlaps, newWorkout, heartStats } from './model.js';
+import { DAY, MIN, HOUR, day, daysBetween, clamp, round, sum, mean, sd, median, percentile, least, most, present, slice, num, signed, hm } from './util.js?v=3';
+import { DISCIPLINES, KINDS, DISTANCES, age, bmi, profileMax, markRatio, asleep, inBed, nightEnd, stageMinutes, timeline, minutes, overlaps, newWorkout, heartStats } from './model.js?v=3';
 
 // ───────────── Corazón y carga ─────────────
 
@@ -24,6 +24,8 @@ export function timeInZones(points, rest, max) {
 const trimpRate = (r, sex) => sex === 'female' ? r * 0.86 * Math.exp(1.67 * r) : r * 0.64 * Math.exp(1.92 * r);
 /// kcal por minuto (Keytel 2005, sin VO₂ medido).
 const kcalRate = (hr, p, at) => Math.max(0, (p.sex === 'female' ? -20.4022 + 0.4472 * hr - 0.1263 * p.weightKg + 0.074 * age(p, at) : -55.0969 + 0.6309 * hr + 0.1988 * p.weightKg + 0.2017 * age(p, at)) / 4.184);
+/// Gasto en reposo por minuto (Mifflin–St Jeor): se resta para contar sólo las calorías activas.
+const restRate = (p, at) => (10 * p.weightKg + 6.25 * p.heightCm - 5 * age(p, at) + (p.sex === 'female' ? -161 : 5)) / 1440;
 export const kcal = (w, p) => w.avgHR == null ? null : kcalRate(w.avgHR, p, w.start) * minutes(w);
 
 export function workoutLoad(w, p, rest) {
@@ -143,7 +145,7 @@ function sleepReport(n, h, previous, need, nightHRV, hrvZ) {
   // Deuda con olvido: la noche pasada pesa más que la de hace dos semanas.
   let debt = 0;
   for (const x of window) debt = Math.max(0, debt * 0.8 + (x.day === n.day ? need : h.profile.sleepNeedHours * 60) - asleep(x));
-  const avgHR = mean(v(hr)), awake = mean(v(slice(h.hr, n.start - 10 * HOUR, n.start)));
+  const avgHR = mean(v(hr)), awake = median(v(slice(h.hr, n.start - 10 * HOUR, n.start))); // mediana: un entrenamiento a la tarde no infla el descenso
   const factors = [], f = (name, value, k, maxPoints) => factors.push({ name, value, points: maxPoints * k, maxPoints });
   f('Duración', hm(slept), clamp((slept / need - 0.5) / 0.5, 0, 1), 35);
   f('Profundo', `${Math.floor(deepPct * 100)} %`, clamp(deepPct / 0.16, 0, 1), 15);
@@ -163,15 +165,20 @@ export const STRESS = ['Relajada', 'Normal', 'Medio', 'Alto'];
 export const stressBand = v => v < 30 ? 0 : v < 60 ? 1 : v < 80 ? 2 : 3;
 
 /// Batería corporal: se carga durmiendo y en calma, se gasta con esfuerzo, estrés y horas despierta.
+/// Sin mediciones no se mueve ni se dibuja, y no aparece hasta haber visto una noche (antes dependería del valor inicial).
 function bodyBattery(h, from, to, hrvZ, rest, maxHR) {
-  let level = 60, iHR = 0, iS = 0; const out = [], nights = h.nights.map(n => ({ n, end: nightEnd(n), line: timeline(n) }));
+  let level = 60, slept = 0, iHR = 0, iS = 0; const out = [], nights = h.nights.map(n => ({ n, end: nightEnd(n), line: timeline(n) }));
   for (let t = from; t <= to; t += 5 * MIN) {
     while (iHR < h.hr.length && h.hr[iHR].t <= t) iHR++;
     while (iS < h.stress.length && h.stress[iS].t <= t) iS++;
     const hr = iHR > 0 && t - h.hr[iHR - 1].t < 15 * MIN ? h.hr[iHR - 1].v : null, stress = iS > 0 && t - h.stress[iS - 1].t < HOUR ? h.stress[iS - 1].v : null;
     const night = nights.findLast(x => x.n.start <= t && t < x.end), stage = night?.line.find(s => t >= s.start && t < s.end)?.stage;
+    // Si el sueño de esa noche no llegó, el pulso de reposo en horario nocturno cuenta como sueño liviano.
+    const hour = new Date(t).getHours(), of = day(t, hour >= 21 ? 1 : 0), guess = !night && (hour >= 21 || hour < 9) && hr != null && hr <= rest + 8 && !nights.some(x => x.n.day === of);
+    if (hr == null && stress == null && !stage) continue;
     let d;
-    if (stage && stage !== 'awake') {
+    if (guess) { slept++; d = 0.75 * (1 - (level / 100) ** 5); }
+    else if (stage && stage !== 'awake') { slept++;
       const quality = clamp(1 + 0.15 * (hrvZ(night.n.day) ?? 0) - 0.008 * Math.max(0, (stress ?? 25) - 25), 0.5, 1.25);
       d = (stage === 'deep' ? 1.35 : stage === 'rem' ? 0.95 : 0.75) * quality * (1 - (level / 100) ** 5); // cuesta más llegar a 100
     } else {
@@ -179,7 +186,7 @@ function bodyBattery(h, from, to, hrvZ, rest, maxHR) {
       if (stress != null) { d -= Math.max(0, stress - 30) / 100 * 0.45; if (stress < 25) d += 0.15; }
       if (hr != null) { const r = reserve(hr, rest, maxHR); if (r > 0.3) d -= r * r * 2.6; }
     }
-    level = clamp(level + d, 5, 100); out.push({ t, v: level });
+    level = clamp(level + d, 5, 100); if (slept >= 36) out.push({ t, v: level });
   }
   return out;
 }
@@ -219,7 +226,7 @@ export function analyze(h) {
       m.spo2 = mean(ox); m.spo2Low = least(low.length ? low : ox); m.asleepMinutes = asleep(n); m.awakeMinutes = stageMinutes(n, 'awake');
     }
     if (m.restingHR == null && hr.length >= 60) m.restingHR = percentile(vals(hr), 0.05);
-    m.hrv ??= mean(vals(slice(h.hrv, d, d + 9 * HOUR)));
+    m.hrv ??= mean(vals(slice(h.hrv, d + HOUR, d + 6 * HOUR)));
     for (const s of slice(h.steps, d, next)) { m.steps += s.steps; m.meters += s.meters; }
     return m;
   };
@@ -229,11 +236,11 @@ export function analyze(h) {
   const rest = median(present(days.slice(-14).map(d => d.restingHR))), restOr = rest ?? 60;
   for (const d of days) {
     const b = day(d.day, 1), ws = h.workouts.filter(w => w.start >= d.day && w.start < b);
-    for (const w of ws) { d.load += workoutLoad(w, profile, restOr); d.activeKcal += kcal(w, profile) ?? 0; d.activeMinutes += minutes(w); }
+    for (const w of ws) { d.load += workoutLoad(w, profile, restOr); d.activeKcal += Math.max(0, (kcal(w, profile) ?? 0) - restRate(profile, w.start) * minutes(w)); d.activeMinutes += minutes(w); }
     // Actividad intensa que no quedó dentro de ningún entrenamiento también cansa.
     for (const s of slice(h.hr, d.day, b)) {
       const r = reserve(s.v, restOr, maxHR);
-      if (r >= 0.45 && !ws.some(w => w.start <= s.t && s.t <= w.end)) { d.load += trimpRate(r, profile.sex) * 5; d.activeKcal += kcalRate(s.v, profile, d.day) * 5; d.activeMinutes += 5; }
+      if (r >= 0.45 && !ws.some(w => w.start <= s.t && s.t <= w.end)) { d.load += trimpRate(r, profile.sex) * 5; d.activeKcal += Math.max(0, kcalRate(s.v, profile, d.day) - restRate(profile, d.day)) * 5; d.activeMinutes += 5; }
     }
   }
   const load = loadSeries(days), I = days.length - 1, today = days[I];
@@ -354,7 +361,7 @@ export function analyze(h) {
     now, days, today, restingHR: rest, maxHR, zones: zones(restOr, maxHR), load, monotony: I >= 13 ? monotony(days.slice(Math.max(0, I - 7), I).map(d => d.load)) : null, sleep,
     sleepScores: range(Math.max(0, I - 59), I).map(k => ({ t: days[k].day, v: sleepAt(k)?.score })).filter(s => s.v != null),
     battery: bodyBattery(h, day(now, -3), now, d => { const k = days.findIndex(x => x.day === d); return k >= Math.max(0, I - 4) ? hrv(k)?.z : null; }, restOr, maxHR).filter(s => s.t >= today.day),
-    stressToday: slice(h.stress, today.day, now + MIN), readiness: readiness(I, sleep?.score, ill.level), performance: performance(I, ill.level),
+    lastHRV: h.hrv.at(-1) ?? null, stressToday: slice(h.stress, today.day, now + MIN), readiness: readiness(I, sleep?.score, ill.level), performance: performance(I, ill.level),
     performanceTrend: range(Math.min(14, I), I).slice(-90).map(k => ({ t: days[k].day, v: performance(k).score })), vo2,
     vo2Trend: range(I % 7, I, 7).filter(k => k >= 7).map(k => ({ t: days[k].day, v: vo2At(k, day(days[k].day, 1)).value })),
     racePredictions: vo2.isPersonal ? ['1500 m', '3000 m', '5000 m', '10000 m', '21,1 km'].map(event => ({ event, seconds: predict(vo2.value, DISTANCES[event]) })) : [],

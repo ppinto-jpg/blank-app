@@ -1,6 +1,6 @@
-import { day, uid, DAY } from './util.js';
-import { defaultProfile, overlaps } from './model.js';
-import { emptyHistory } from './engine.js';
+import { day, uid, DAY } from './util.js?v=3';
+import { defaultProfile, overlaps } from './model.js?v=3';
+import { emptyHistory } from './engine.js?v=3';
 
 export const SERIES = ['hr', 'stress', 'hrv', 'spo2', 'spo2min', 'steps'];
 const LISTS = ['nights', 'workouts', 'checkIns', 'marks', 'spots', 'ignored'];
@@ -25,10 +25,16 @@ export class Store {
   #db; #days = {}; #onError;
   data = Object.fromEntries(LISTS.map(k => [k, []])); settings = {};
   constructor(db, onError = () => {}) { this.#db = db; this.#onError = onError; for (const k of SERIES) this.#days[k] = new Map(); }
-  async load() { for (const [k, v] of await this.#db?.all() ?? []) this.#restore(k, v); return this; }
+  async load() { for (const [k, v] of await this.#db?.all() ?? []) this.#restore(k, v); this.#migrate(); return this; }
   #restore(k, v) {
     const [type, d] = k.split(':');
     if (SERIES.includes(type)) this.#days[type].set(Number(d), v); else if (LISTS.includes(type)) this.data[type] = v; else if (type === 'set') this.settings[d] = v;
+  }
+  /// Hasta la versión 1, el estrés y la HRV se guardaban un bloque (30 min) tarde.
+  #migrate() {
+    if (this.settings.schema === 2) return;
+    for (const k of ['stress', 'hrv']) for (const [d, list] of this.#days[k]) { const v = list.map(s => ({ ...s, t: s.t - 18e5 })).filter(s => s.t >= d); this.#days[k].set(d, v); this.#put(`${k}:${d}`, v); }
+    this.set('schema', 2);
   }
   #put(k, v) { this.#db?.put(k, v).catch(this.#onError); }
 
@@ -81,6 +87,6 @@ export class Store {
     if (b?.app !== 'pista' || b.version !== 1 || !b.series || !b.lists) throw new Error('El archivo no es una copia de Pista.');
     const e = [...SERIES.flatMap(k => (b.series[k] ?? []).map(([d, v]) => [`${k}:${d}`, v])), ...LISTS.map(k => [k, b.lists[k] ?? []]), ...Object.entries(b.settings ?? {}).map(([k, v]) => [`set:${k}`, v])];
     await this.#db?.clear(); await this.#db?.putAll(e);
-    for (const k of SERIES) this.#days[k].clear(); this.settings = {}; for (const [k, v] of e) this.#restore(k, v);
+    for (const k of SERIES) this.#days[k].clear(); this.settings = {}; for (const [k, v] of e) this.#restore(k, v); this.#migrate();
   }
 }
