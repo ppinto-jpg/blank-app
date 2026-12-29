@@ -133,8 +133,8 @@ final class AnalysisTests: XCTestCase {
         XCTAssertEqual(Heart.load(w, profile: Profile(), rest: 50), 8 * 60 / 3.5, accuracy: 0.1)
     }
     func testMarksParsing() {
-        XCTAssertEqual(Text.parseMark("4:41,20")!, 281.2, accuracy: 1e-6); XCTAssertEqual(Text.parseMark("12.34"), 12.34)
-        XCTAssertNil(Text.parseMark("4:xx")); XCTAssertNil(Text.parseMark("")); XCTAssertNil(Text.parseMark("4:"))
+        XCTAssertEqual(Format.parseMark("4:41,20")!, 281.2, accuracy: 1e-6); XCTAssertEqual(Format.parseMark("12.34"), 12.34)
+        XCTAssertNil(Format.parseMark("4:xx")); XCTAssertNil(Format.parseMark("")); XCTAssertNil(Format.parseMark("4:"))
     }
 }
 

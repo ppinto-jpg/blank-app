@@ -36,7 +36,7 @@ struct WorkoutRow: View {
             Image(systemName: w.kind.symbol).font(.title3).frame(width: 32).foregroundStyle(Theme.track)
             VStack(alignment: .leading, spacing: 2) {
                 Text(w.displayTitle).fontWeight(.medium)
-                Text("\(Fmt.day(w.start)) · \(Text2.hm(w.minutes))\(w.meters > 200 ? " · \(Fmt.km(w.meters)) km" : "")").font(.subheadline).foregroundStyle(.secondary)
+                Text("\(Fmt.day(w.start)) · \(Format.hm(w.minutes))\(w.meters > 200 ? " · \(Fmt.km(w.meters)) km" : "")").font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(); badge
         }
@@ -67,13 +67,13 @@ struct WorkoutDetail: View {
             if track.count > 5 { Map(interactionModes: []) { MapPolyline(coordinates: track).stroke(Theme.track, lineWidth: 4) }.frame(height: 220).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)) }
             Card(note: "\(Fmt.day(w.start)), \(Fmt.hour(w.start)) · \([.app: "grabado en la app", .band: "desde la pulsera", .detected: "detectado", .strava: "importado de Strava"][w.source]!)") {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
-                    Stat2(label: "Tiempo", value: Text2.clock(w.activeSeconds))
+                    Stat2(label: "Tiempo", value: Format.clock(w.activeSeconds))
                     if w.meters > 200 { Stat2(label: "Distancia", value: Fmt.km(w.meters), unit: "km") }
-                    if let p = w.pace, w.kind != .ride { Stat2(label: "Ritmo", value: Text2.clock(p), unit: "/km") }
-                    if let h = w.avgHR { Stat2(label: "Pulso medio", value: Text2.num(h)) }
-                    if let h = w.maxHR { Stat2(label: "Pulso máx", value: Text2.num(h)) }
-                    Stat2(label: "Carga", value: Text2.num(Heart.load(w, profile: model.profile, rest: r.restingHR ?? 60)))
-                    if let k = Heart.kcal(w, profile: model.profile) { Stat2(label: "Calorías", value: Text2.num(k)) }
+                    if let p = w.pace, w.kind != .ride { Stat2(label: "Ritmo", value: Format.clock(p), unit: "/km") }
+                    if let h = w.avgHR { Stat2(label: "Pulso medio", value: Format.num(h)) }
+                    if let h = w.maxHR { Stat2(label: "Pulso máx", value: Format.num(h)) }
+                    Stat2(label: "Carga", value: Format.num(Heart.load(w, profile: model.profile, rest: r.restingHR ?? 60)))
+                    if let k = Heart.kcal(w, profile: model.profile) { Stat2(label: "Calorías", value: Format.num(k)) }
                 }
             }
             if hr.count > 3 {
@@ -105,7 +105,7 @@ struct WorkoutDetail: View {
         let cuts = [w.start] + w.laps + [w.end]
         func m(_ d: Date) -> Double { w.points.last { $0.date <= d && $0.meters != nil }?.meters ?? 0 }
         return Card(title: "Vueltas") { ForEach(0..<(cuts.count - 1), id: \.self) { i in
-            HStack { Text("\(i + 1)").foregroundStyle(.secondary).frame(width: 28, alignment: .leading); Text(Text2.clock(cuts[i + 1].timeIntervalSince(cuts[i]))).monospacedDigit(); Spacer(); Text("\(Int(m(cuts[i + 1]) - m(cuts[i]))) m").monospacedDigit().foregroundStyle(.secondary) }
+            HStack { Text("\(i + 1)").foregroundStyle(.secondary).frame(width: 28, alignment: .leading); Text(Format.clock(cuts[i + 1].timeIntervalSince(cuts[i]))).monospacedDigit(); Spacer(); Text("\(Int(m(cuts[i + 1]) - m(cuts[i]))) m").monospacedDigit().foregroundStyle(.secondary) }
         } }
     }
     private func thin(_ p: [TrackPoint], _ n: Int) -> [TrackPoint] { p.count <= n ? p : stride(from: 0, to: p.count, by: p.count / n + 1).map { p[$0] } }

@@ -73,12 +73,12 @@ struct TodayView: View {
         let t = r.today
         Card(title: "Mediciones", note: "Tocá una para ver la evolución.") {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
-                link(.restingHR) { Stat2(label: "Pulso en reposo", value: t.restingHR.map { Text2.num($0) } ?? "–", unit: "lpm", detail: r.rhrDeviation.map { "normal \(Text2.num($0.baseline))" }) }
-                link(.hrv) { Stat2(label: "HRV nocturna", value: t.hrv.map { Text2.num($0) } ?? "–", unit: "ms", detail: r.hrvDeviation.map { "normal \(Text2.num($0.baseline))" }) }
-                link(.spo2) { Stat2(label: "SpO₂ nocturna", value: t.spo2.map { Text2.num($0) } ?? "–", unit: "%", detail: t.spo2Low.map { "mínima \(Text2.num($0)) %" }) }
-                link(.stress) { Stat2(label: "Estrés", value: t.stress.map { Text2.num($0) } ?? "–", detail: t.stress.map { StressBand($0).label }) }
-                link(.steps) { Stat2(label: "Pasos", value: max(t.steps, model.band.stepsToday ?? 0).formatted(), detail: "\(Text2.num(Double(t.meters) / 1000, 1)) km") }
-                link(.kcal) { Stat2(label: "Calorías activas", value: Text2.num(t.activeKcal), unit: "kcal", detail: "\(Text2.num(t.activeMinutes)) min intensos") }
+                link(.restingHR) { Stat2(label: "Pulso en reposo", value: t.restingHR.map { Format.num($0) } ?? "–", unit: "lpm", detail: r.rhrDeviation.map { "normal \(Format.num($0.baseline))" }) }
+                link(.hrv) { Stat2(label: "HRV nocturna", value: t.hrv.map { Format.num($0) } ?? "–", unit: "ms", detail: r.hrvDeviation.map { "normal \(Format.num($0.baseline))" }) }
+                link(.spo2) { Stat2(label: "SpO₂ nocturna", value: t.spo2.map { Format.num($0) } ?? "–", unit: "%", detail: t.spo2Low.map { "mínima \(Format.num($0)) %" }) }
+                link(.stress) { Stat2(label: "Estrés", value: t.stress.map { Format.num($0) } ?? "–", detail: t.stress.map { StressBand($0).label }) }
+                link(.steps) { Stat2(label: "Pasos", value: max(t.steps, model.band.stepsToday ?? 0).formatted(), detail: "\(Format.num(Double(t.meters) / 1000, 1)) km") }
+                link(.kcal) { Stat2(label: "Calorías activas", value: Format.num(t.activeKcal), unit: "kcal", detail: "\(Format.num(t.activeMinutes)) min intensos") }
             }
         }
     }
@@ -191,9 +191,9 @@ struct MetricView: View {
             Card {
                 if data.count < 2 { EmptyNote(icon: "chart.xyaxis.line", title: "Todavía hay pocos datos", text: "Usá la pulsera unos días, también de noche.") } else {
                     HStack {
-                        Stat2(label: sel.map { Fmt.day($0.date) } ?? "Último", value: Text2.num((sel ?? data.last!).value))
-                        Stat2(label: "Promedio", value: Text2.num(mean))
-                        Stat2(label: "Rango", value: "\(Text2.num(data.map(\.value).min()!))–\(Text2.num(data.map(\.value).max()!))")
+                        Stat2(label: sel.map { Fmt.day($0.date) } ?? "Último", value: Format.num((sel ?? data.last!).value))
+                        Stat2(label: "Promedio", value: Format.num(mean))
+                        Stat2(label: "Rango", value: "\(Format.num(data.map(\.value).min()!))–\(Format.num(data.map(\.value).max()!))")
                     }
                     Chart {
                         ForEach(data, id: \.date) { s in

@@ -18,7 +18,7 @@ struct SleepView: View {
                 Text("\(s.score)").font(.system(size: 58, weight: .bold)).monospacedDigit()
                 VStack(alignment: .leading) { Text(s.score >= 85 ? "Muy buena noche" : s.score >= 70 ? "Buena noche" : s.score >= 55 ? "Noche regular" : "Noche floja").font(.title3.weight(.semibold)); Text("\(Fmt.hour(n.start)) a \(Fmt.hour(n.end))").foregroundStyle(.secondary) }
             }
-            HStack { Stat2(label: "Dormiste", value: Text2.hm(Double(n.asleepMinutes)), detail: "necesitabas \(Text2.hm(s.needMinutes))"); Stat2(label: "Deuda de sueño", value: Text2.hm(s.debtMinutes), detail: "últimas 2 semanas") }
+            HStack { Stat2(label: "Dormiste", value: Format.hm(Double(n.asleepMinutes)), detail: "necesitabas \(Format.hm(s.needMinutes))"); Stat2(label: "Deuda de sueño", value: Format.hm(s.debtMinutes), detail: "últimas 2 semanas") }
         }
         Card(title: "Fases") {
             Chart(Array(n.timeline.enumerated()), id: \.offset) { _, x in
@@ -30,7 +30,7 @@ struct SleepView: View {
                 HStack {
                     Circle().fill(Theme.stage(st)).frame(width: 9, height: 9); Text(st.label)
                     Text([.deep: "ideal 13–23 %", .rem: "ideal 20–25 %", .light: "ideal 50–60 %", .awake: "ideal menos de 10 %"][st]!).font(.caption).foregroundStyle(.secondary)
-                    Spacer(); Text(Text2.hm(m)).monospacedDigit(); Text("\(Int((m / max(base, 1) * 100).rounded())) %").monospacedDigit().foregroundStyle(.secondary).frame(width: 46, alignment: .trailing)
+                    Spacer(); Text(Format.hm(m)).monospacedDigit(); Text("\(Int((m / max(base, 1) * 100).rounded())) %").monospacedDigit().foregroundStyle(.secondary).frame(width: 46, alignment: .trailing)
                 }.font(.subheadline)
             }
         }
@@ -40,7 +40,7 @@ struct SleepView: View {
                     ForEach(s.hr, id: \.date) { LineMark(x: .value("Hora", $0.date), y: .value("Pulso", $0.value)).foregroundStyle(Theme.track).lineStyle(.init(lineWidth: 2)) }
                     if let m = s.minHR { PointMark(x: .value("Hora", m.date), y: .value("Pulso", m.value)).foregroundStyle(Theme.track).symbolSize(60).annotation(position: .bottom) { Text("\(Int(m.value))").font(.caption) } }
                 }.chartYScale(domain: .automatic(includesZero: false)).chartXScale(domain: n.start...n.end).frame(height: 150)
-                HStack { Stat2(label: "Promedio", value: s.avgHR.map { Text2.num($0) } ?? "–", unit: "lpm"); Stat2(label: "Bajó", value: s.dip.map { Text2.num($0) } ?? "–", unit: "%", detail: "ideal 10–20 %"); Stat2(label: "HRV", value: s.avgHRV.map { Text2.num($0) } ?? "–", unit: "ms") }
+                HStack { Stat2(label: "Promedio", value: s.avgHR.map { Format.num($0) } ?? "–", unit: "lpm"); Stat2(label: "Bajó", value: s.dip.map { Format.num($0) } ?? "–", unit: "%", detail: "ideal 10–20 %"); Stat2(label: "HRV", value: s.avgHRV.map { Format.num($0) } ?? "–", unit: "ms") }
             }
         }
         if s.hrv.count > 3 {
@@ -57,7 +57,7 @@ struct SleepView: View {
                 Stat2(label: "Hasta el profundo", value: s.minutesToDeep.map(String.init) ?? "–", unit: "min")
                 Stat2(label: "Hasta el REM", value: s.minutesToREM.map(String.init) ?? "–", unit: "min", detail: "lo habitual es 70–120")
                 Stat2(label: "Profundo temprano", value: s.deepFirstHalf.map { "\(Int(($0 * 100).rounded()))" } ?? "–", unit: "%", detail: "en la primera mitad")
-                Stat2(label: "Oxígeno mínimo", value: s.minSpo2.map { Text2.num($0) } ?? "–", unit: "%")
+                Stat2(label: "Oxígeno mínimo", value: s.minSpo2.map { Format.num($0) } ?? "–", unit: "%")
                 Stat2(label: "Regularidad", value: s.irregularity.map { "±\(Int($0))" } ?? "–", unit: "min", detail: "variación de horario")
             }
         }

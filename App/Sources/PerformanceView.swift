@@ -40,11 +40,11 @@ struct PerformanceView: View {
             Card(title: c.name, note: n > 0 ? "Faltan \(n) días" : n == 0 ? "Es hoy" : "Ya pasó") {
                 if let t = r.taper {
                     let target = model.profile.discipline.targetForm
-                    let past = r.load.suffix(21).map { ($0.day, $0.formPercent, false) }, next = t.projection.map { ($0.day, $0.formPercent, true) }
+                    let past = Array(r.load.suffix(21))
                     Chart {
                         RectangleMark(yStart: .value("", target.lowerBound), yEnd: .value("", target.upperBound)).foregroundStyle(Theme.grass.opacity(0.16))
-                        ForEach(past, id: \.0) { LineMark(x: .value("Día", $0.0), y: .value("Forma", $0.1), series: .value("", "real")).foregroundStyle(Theme.sky).lineStyle(.init(lineWidth: 2)) }
-                        ForEach(next, id: \.0) { LineMark(x: .value("Día", $0.0), y: .value("Forma", $0.1), series: .value("", "plan")).foregroundStyle(Theme.sky).lineStyle(.init(lineWidth: 2, dash: [5, 4])) }
+                        ForEach(past) { LineMark(x: .value("Día", $0.day), y: .value("Forma", $0.formPercent), series: .value("", "real")).foregroundStyle(Theme.sky).lineStyle(.init(lineWidth: 2)) }
+                        ForEach(t.projection) { LineMark(x: .value("Día", $0.day), y: .value("Forma", $0.formPercent), series: .value("", "plan")).foregroundStyle(Theme.sky).lineStyle(.init(lineWidth: 2, dash: [5, 4])) }
                         RuleMark(x: .value("Día", c.date)).foregroundStyle(Theme.track).annotation(position: .top, alignment: .trailing) { Text("competencia").font(.caption2) }
                     }.frame(height: 160)
                     Text("Forma en % de tu fitness. Banda verde: rango ideal para \(model.profile.discipline.label.lowercased()). Punteado: con la descarga sugerida.").font(.caption).foregroundStyle(.secondary)
@@ -61,20 +61,20 @@ struct PerformanceView: View {
                 ForEach(d) { LineMark(x: .value("Día", $0.day), y: .value("Carga", $0.fitness), series: .value("Serie", "Fitness")).foregroundStyle(by: .value("Serie", "Fitness")).lineStyle(.init(lineWidth: 2.5)) }
                 ForEach(d) { LineMark(x: .value("Día", $0.day), y: .value("Carga", $0.fatigue), series: .value("Serie", "Fatiga")).foregroundStyle(by: .value("Serie", "Fatiga")).lineStyle(.init(lineWidth: 1.5)) }
             }.chartForegroundStyleScale(["Fitness": Theme.sky, "Fatiga": Theme.track]).frame(height: 180)
-            HStack { Stat2(label: "Fitness", value: Text2.num(l.fitness)); Stat2(label: "Fatiga", value: Text2.num(l.fatigue)); Stat2(label: "Forma", value: Text2.signed(l.formPercent), unit: "%") }
-            HStack { Stat2(label: "Fatiga / fitness", value: l.ratio.map { Text2.num($0, 2) } ?? "–", detail: "cómodo: 0,8 a 1,3"); Stat2(label: "Monotonía", value: r.monotony.map { Text2.num($0, 1) } ?? "–", detail: "ideal: menos de 2") }
+            HStack { Stat2(label: "Fitness", value: Format.num(l.fitness)); Stat2(label: "Fatiga", value: Format.num(l.fatigue)); Stat2(label: "Forma", value: Format.signed(l.formPercent), unit: "%") }
+            HStack { Stat2(label: "Fatiga / fitness", value: l.ratio.map { Format.num($0, 2) } ?? "–", detail: "cómodo: 0,8 a 1,3"); Stat2(label: "Monotonía", value: r.monotony.map { Format.num($0, 1) } ?? "–", detail: "ideal: menos de 2") }
         }
     }
     @ViewBuilder private func vo2(_ r: Report) -> some View {
         if let v = r.vo2 {
             Card(title: "VO₂ máx", note: v.isPersonal ? "Estimado con tus carreras, tu pulso y tu perfil." : "Por ahora sólo con fórmulas generales. Corré 15 min o más con GPS para personalizarlo.") {
-                HStack { Stat2(label: "Estimado", value: Text2.num(v.value, 1), unit: "ml/kg/min", detail: "entre \(Text2.num(v.low)) y \(Text2.num(v.high))"); Stat2(label: "Para tu edad y sexo", value: v.category) }
+                HStack { Stat2(label: "Estimado", value: Format.num(v.value, 1), unit: "ml/kg/min", detail: "entre \(Format.num(v.low)) y \(Format.num(v.high))"); Stat2(label: "Para tu edad y sexo", value: v.category) }
                 if r.vo2Trend.count > 2 { Chart(r.vo2Trend, id: \.date) { LineMark(x: .value("Semana", $0.date), y: .value("VO₂", $0.value)).foregroundStyle(Theme.grass).lineStyle(.init(lineWidth: 2)) }.chartYScale(domain: .automatic(includesZero: false)).frame(height: 110) }
-                DisclosureGroup("Cómo se calcula") { VStack(spacing: 10) { ForEach(v.parts) { p in HStack { VStack(alignment: .leading) { Text(p.method); Text(p.detail).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text(Text2.num(p.value, 1)).monospacedDigit() } } }.padding(.top, 8) }.font(.subheadline)
+                DisclosureGroup("Cómo se calcula") { VStack(spacing: 10) { ForEach(v.parts) { p in HStack { VStack(alignment: .leading) { Text(p.method); Text(p.detail).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text(Format.num(p.value, 1)).monospacedDigit() } } }.padding(.top, 8) }.font(.subheadline)
             }
             if !r.racePredictions.isEmpty {
-                Card(title: "Tiempos que tu motor permite", note: "Equivalencias de Daniels: suponen que entrenaste la distancia.") { ForEach(r.racePredictions, id: \.event) { p in HStack { Text(p.event); Spacer(); Text(Text2.clock(p.seconds)).monospacedDigit().fontWeight(.semibold) } } }
-                Card(title: "Ritmos de entrenamiento") { ForEach(r.paces) { p in HStack { VStack(alignment: .leading) { Text(p.name).fontWeight(.medium); Text(p.use).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text("\(Text2.clock(p.fast))–\(Text2.clock(p.slow)) /km").monospacedDigit() } } }
+                Card(title: "Tiempos que tu motor permite", note: "Equivalencias de Daniels: suponen que entrenaste la distancia.") { ForEach(r.racePredictions, id: \.event) { p in HStack { Text(p.event); Spacer(); Text(Format.clock(p.seconds)).monospacedDigit().fontWeight(.semibold) } } }
+                Card(title: "Ritmos de entrenamiento") { ForEach(r.paces) { p in HStack { VStack(alignment: .leading) { Text(p.name).fontWeight(.medium); Text(p.use).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text("\(Format.clock(p.fast))–\(Format.clock(p.slow)) /km").monospacedDigit() } } }
             }
         }
     }
@@ -86,7 +86,7 @@ struct PerformanceView: View {
                     VStack(alignment: .leading) { Text(m.event).fontWeight(.medium); Text(Fmt.day(m.date)).font(.caption).foregroundStyle(.secondary) }
                     Spacer()
                     if best[m.event]?.id == m.id { Text("PB").font(.caption.weight(.bold)).foregroundStyle(Theme.grass) }
-                    Text(m.isTimed ? (m.value < 60 ? Text2.num(m.value, 2) : Text2.clock(m.value.rounded(.down)) + "," + String(Int((m.value * 10).rounded(.down)) % 10)) : "\(Text2.num(m.value, 2)) m").monospacedDigit()
+                    Text(m.isTimed ? (m.value < 60 ? Format.num(m.value, 2) : Format.clock(m.value.rounded(.down)) + "," + String(Int((m.value * 10).rounded(.down)) % 10)) : "\(Format.num(m.value, 2)) m").monospacedDigit()
                 }.contextMenu { Button("Borrar", role: .destructive) { model.delete(m) } }
             }
             Button("Agregar marca") { addMark = true }
@@ -97,9 +97,11 @@ struct PerformanceView: View {
 struct MarkEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var event = "1500 m", date = Date(), text = ""
+    @State private var event = "1500 m"
+    @State private var date = Date()
+    @State private var text = ""
     var body: some View {
-        let timed = Mark.distances[event] != nil, v = Text2.parseMark(text)
+        let timed = Mark.distances[event] != nil, v = Format.parseMark(text)
         NavigationStack {
             Form {
                 Picker("Prueba", selection: $event) { ForEach(Mark.events, id: \.self) { Text($0) } }
@@ -113,7 +115,8 @@ struct MarkEditor: View {
 struct RaceEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var name = "", date = Date().addingTimeInterval(28 * 86400)
+    @State private var name = ""
+    @State private var date = Date().addingTimeInterval(28 * 86400)
     var body: some View {
         NavigationStack {
             Form {

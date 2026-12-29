@@ -17,7 +17,7 @@ struct SettingsView: View {
                 Section {
                     Toggle("Conozco mi pulso máximo", isOn: Binding(get: { model.profile.measuredMaxHR != nil }, set: { model.profile.measuredMaxHR = $0 ? Int(model.report?.maxHR ?? 190) : nil }))
                     if let m = model.profile.measuredMaxHR { Stepper("\(m) lpm", value: Binding(get: { m }, set: { model.profile.measuredMaxHR = $0 }), in: 150...220) }
-                    Stepper("Necesito \(Text2.num(model.profile.sleepNeedHours, 1)) h de sueño", value: $model.profile.sleepNeedHours, in: 6...11, step: 0.5)
+                    Stepper("Necesito \(Format.num(model.profile.sleepNeedHours, 1)) h de sueño", value: $model.profile.sleepNeedHours, in: 6...11, step: 0.5)
                     if model.profile.sex == .female { Toggle("Seguir mi ciclo menstrual", isOn: $model.profile.tracksCycle) }
                 } header: { Text("Fisiología") } footer: { Text("Un pulso máximo medido en un test mejora mucho las zonas: la fórmula por edad puede errar ±10.") }
                 Section {
@@ -33,7 +33,9 @@ struct SettingsView: View {
 
 struct StravaView: View {
     @Environment(AppModel.self) private var model
-    @State private var id = "", secret = "", busy = false
+    @State private var id = ""
+    @State private var secret = ""
+    @State private var busy = false
     var body: some View {
         @Bindable var model = model
         Form {

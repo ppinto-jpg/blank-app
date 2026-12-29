@@ -272,11 +272,11 @@ private struct Run {
         // Reposo y pulso nocturno miden casi lo mismo: cuenta sólo el más desviado.
         let a = rhr(i), b = deviation(i, { $0.nightHR }, floor: 2)
         let heart = (b?.z ?? -9) > (a?.z ?? -9) ? b : a
-        add(heart, sign: 1, weight: 1.3, from: 1.0 + shift) { "Pulso nocturno \(Text.num($0.value)) (tu normal: \(Text.num($0.baseline)))" }
-        add(hrv(i), sign: -1, weight: 1.0, from: 1.0 + shift) { "HRV \(Text.num($0.value)) ms (tu normal: \(Text.num($0.baseline)))" }
-        add(deviation(i, { $0.nightStress }, floor: 4), sign: 1, weight: 0.7, from: 1.2) { "Estrés durmiendo \(Text.num($0.value)) (normal: \(Text.num($0.baseline)))" }
-        add(deviation(i, { $0.spo2 }, floor: 0.8), sign: -1, weight: 0.9, from: 1.2) { "SpO₂ nocturna \(Text.num($0.value)) % (normal: \(Text.num($0.baseline)) %)" }
-        add(deviation(i, { $0.awakeMinutes }, floor: 12), sign: 1, weight: 0.4, from: 1.2) { "\(Text.num($0.value)) min despierta en la noche" }
+        add(heart, sign: 1, weight: 1.3, from: 1.0 + shift) { "Pulso nocturno \(Format.num($0.value)) (tu normal: \(Format.num($0.baseline)))" }
+        add(hrv(i), sign: -1, weight: 1.0, from: 1.0 + shift) { "HRV \(Format.num($0.value)) ms (tu normal: \(Format.num($0.baseline)))" }
+        add(deviation(i, { $0.nightStress }, floor: 4), sign: 1, weight: 0.7, from: 1.2) { "Estrés durmiendo \(Format.num($0.value)) (normal: \(Format.num($0.baseline)))" }
+        add(deviation(i, { $0.spo2 }, floor: 0.8), sign: -1, weight: 0.9, from: 1.2) { "SpO₂ nocturna \(Format.num($0.value)) % (normal: \(Format.num($0.baseline)) %)" }
+        add(deviation(i, { $0.awakeMinutes }, floor: 12), sign: 1, weight: 0.4, from: 1.2) { "\(Format.num($0.value)) min despierta en la noche" }
         return (s, signs)
     }
 
@@ -305,13 +305,13 @@ private struct Run {
     func readiness(_ i: Int, sleepScore: Int?, ill: Illness) -> Readiness? {
         var c: [Component] = []
         func z(_ v: Double) -> Double { Stat.clamp(72 + 16 * v, 0, 100) }
-        if let d = hrv(i) { c.append(.init(name: "HRV", detail: "\(Text.num(d.value)) ms · normal \(Text.num(d.baseline))", score: z(min(d.z, 1.5)), weight: 30)) }
-        if let d = rhr(i) { c.append(.init(name: "Pulso en reposo", detail: "\(Text.num(d.value)) · normal \(Text.num(d.baseline))", score: z(-d.z), weight: 20)) }
+        if let d = hrv(i) { c.append(.init(name: "HRV", detail: "\(Format.num(d.value)) ms · normal \(Format.num(d.baseline))", score: z(min(d.z, 1.5)), weight: 30)) }
+        if let d = rhr(i) { c.append(.init(name: "Pulso en reposo", detail: "\(Format.num(d.value)) · normal \(Format.num(d.baseline))", score: z(-d.z), weight: 20)) }
         if let sleepScore { c.append(.init(name: "Sueño", detail: "\(sleepScore)/100", score: Double(sleepScore), weight: 25)) }
         guard !c.isEmpty else { return nil }
         if load[i].fitness > 5 {
             let f = load[i].formPercent
-            c.append(.init(name: "Carga acumulada", detail: "Forma \(Text.signed(f)) %", score: Stat.clamp(75 + f * 1.1, 10, 100), weight: 15))
+            c.append(.init(name: "Carga acumulada", detail: "Forma \(Format.signed(f)) %", score: Stat.clamp(75 + f * 1.1, 10, 100), weight: 15))
         }
         if let k = checkByDay[days[i].day] {
             c.append(.init(name: "Cómo te sentís", detail: "Energía \(k.energy)/5 · dolor \(k.soreness)/5",
@@ -338,17 +338,17 @@ private struct Run {
         let day = cal.day(days[i].day, 1)
 
         if window.count >= 14, L.fitness > 5, let m = Stat.mean(window) {
-            add("Fitness", "\(Text.num(L.fitness)) · 90 días \(Text.num(m))", Stat.clamp((L.fitness - m) / max(Stat.sd(window)!, m * 0.08), -2.5, 2.5), 25)
+            add("Fitness", "\(Format.num(L.fitness)) · 90 días \(Format.num(m))", Stat.clamp((L.fitness - m) / max(Stat.sd(window)!, m * 0.08), -2.5, 2.5), 25)
             let f = L.formPercent, off = f < target.lowerBound ? target.lowerBound - f : max(0, f - target.upperBound)
-            add("Frescura", "\(Text.signed(f)) % · ideal \(Int(target.lowerBound)) a \(Int(target.upperBound))", max(-2.5, 1.5 - off / 10), 25)
+            add("Frescura", "\(Format.signed(f)) % · ideal \(Int(target.lowerBound)) a \(Int(target.upperBound))", max(-2.5, 1.5 - off / 10), 25)
         }
         func trend(_ key: (DayMetrics) -> Double?, _ minSD: Double) -> (Double, Double, Double)? {
             let a = days[max(0, i - 6)...i].compactMap(key), b = days[max(0, i - 66)..<max(0, i - 6)].compactMap(key)
             guard a.count >= 3, b.count >= 14, let x = Stat.mean(a), let y = Stat.mean(b) else { return nil }
             return (x, y, Stat.clamp((x - y) / max(Stat.sd(b)! * 0.6, minSD), -2.5, 2.5))
         }
-        if let (x, y, z) = trend({ $0.hrv }, 2) { add("HRV semanal", "\(Text.num(x)) ms · normal \(Text.num(y))", z, 15) }
-        if let (x, y, z) = trend({ $0.restingHR }, 1) { add("Reposo semanal", "\(Text.num(x, 1)) · normal \(Text.num(y, 1))", -z, 10) }
+        if let (x, y, z) = trend({ $0.hrv }, 2) { add("HRV semanal", "\(Format.num(x)) ms · normal \(Format.num(y))", z, 15) }
+        if let (x, y, z) = trend({ $0.restingHR }, 1) { add("Reposo semanal", "\(Format.num(x, 1)) · normal \(Format.num(y, 1))", -z, 10) }
 
         let runs = h.workouts.filter { $0.start < day }
         func eff(_ a: Int, _ b: Int) -> [Double] {
@@ -356,7 +356,7 @@ private struct Run {
         }
         let now = eff(0, 21), before = eff(21, 90)
         if now.count >= 2, before.count >= 3, let x = Stat.median(now), let y = Stat.median(before) {
-            add("Eficiencia al correr", "\(Text.signed((x / y - 1) * 100, 1)) % de velocidad al mismo pulso", Stat.clamp((x / y - 1) / 0.03, -2.5, 2.5), 15)
+            add("Eficiencia al correr", "\(Format.signed((x / y - 1) * 100, 1)) % de velocidad al mismo pulso", Stat.clamp((x / y - 1) / 0.03, -2.5, 2.5), 15)
         }
         // Marcas: la mejor de los últimos 45 días contra la mejor anterior de la misma prueba.
         let marks = h.marks.filter { $0.date < day }
@@ -366,7 +366,7 @@ private struct Run {
             guard let ref = old.max(by: { $0.ratio(to: 1) < $1.ratio(to: 1) }), let r = new.map({ $0.ratio(to: ref.value) }).max() else { return nil }
             return (e, r)
         }
-        if let (e, r) = ratios.max(by: { $0.1 < $1.1 }) { add("Marcas", "\(e): \(Text.signed((r - 1) * 100, 1)) % vs. tu mejor previa", Stat.clamp(1 + (r - 1) / 0.01, -2.5, 2.5), 20) }
+        if let (e, r) = ratios.max(by: { $0.1 < $1.1 }) { add("Marcas", "\(e): \(Format.signed((r - 1) * 100, 1)) % vs. tu mejor previa", Stat.clamp(1 + (r - 1) / 0.01, -2.5, 2.5), 20) }
 
         let score = c.isEmpty ? 50 : c.reduce(0) { $0 + $1.score * $1.weight } / c.reduce(0) { $0 + $1.weight }
         let best = window.max() ?? 0, past = load[max(0, i - 21)].fitness, f = L.formPercent

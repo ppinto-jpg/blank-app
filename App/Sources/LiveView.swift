@@ -6,9 +6,10 @@ struct LiveView: View {
     @Environment(AppModel.self) private var model
     @State private var choosing = false
     var body: some View {
-        Group { if model.recorder.phase == .idle { monitor } else { WorkoutLiveView() } }
+        ZStack { if model.recorder.phase == .idle { monitor } else { WorkoutLiveView() } }
             .onAppear { if model.band.link == .connected { model.band.startLive() } }
             .onDisappear { if model.recorder.phase == .idle, !model.isDemo { model.band.stopLive() } }
+            .onChange(of: model.recorder.phase) { _, p in if p == .idle, model.band.link == .connected { model.band.startLive() } }
             .onChange(of: model.band.link) { _, l in if l == .connected { model.band.startLive() } }
     }
     private var monitor: some View {
@@ -36,7 +37,7 @@ struct LiveView: View {
                 if let l = last { Text(l.date.formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
-            if let l = last { Text("\(Text2.num(l.value))\(l.value2.map { "/" + Text2.num($0) } ?? "") \(unit)").fontWeight(.semibold).monospacedDigit() }
+            if let l = last { Text("\(Format.num(l.value))\(l.value2.map { "/" + Format.num($0) } ?? "") \(unit)").fontWeight(.semibold).monospacedDigit() }
             if model.band.measuring == m { ProgressView().frame(width: 60) }
             else { Button("Medir") { Task { await model.measure(m) } }.buttonStyle(.bordered).disabled(model.band.link != .connected || model.band.measuring != nil || model.band.syncing) }
         }
@@ -57,7 +58,7 @@ struct HeartNow: View {
             if let z { VStack(alignment: .trailing) { Text("Zona \(z.id)").font(.title3.weight(.semibold)); Text(z.name).foregroundStyle(.secondary) } }
             else if hr != nil { Text("Debajo de Z1").foregroundStyle(.secondary) }
         }
-        if let v = b.strapHRV, b.strapConnected { Text("HRV en vivo (banda de pecho): \(Text2.num(v)) ms").font(.subheadline).foregroundStyle(.secondary) }
+        if let v = b.strapHRV, b.strapConnected { Text("HRV en vivo (banda de pecho): \(Format.num(v)) ms").font(.subheadline).foregroundStyle(.secondary) }
         if hr == nil {
             Text(b.link != .connected && !b.strapConnected ? "Acercá la pulsera para conectarla." : b.badContact ? "No hace buen contacto: ajustala un poco más arriba de la muñeca." : "Buscando tu pulso…").font(.subheadline).foregroundStyle(.secondary)
         }
@@ -93,7 +94,7 @@ struct ZonesCard: View {
                     Spacer(minLength: 8)
                     if let m = minutes?[z.id] {
                         GeometryReader { g in Capsule().fill(Theme.zone(z.id)).frame(width: max(2, g.size.width * m / total), height: 8).frame(maxHeight: .infinity) }.frame(width: 90, height: 20)
-                        Text(Text2.hm(m)).font(.subheadline).monospacedDigit().frame(width: 74, alignment: .trailing)
+                        Text(Format.hm(m)).font(.subheadline).monospacedDigit().frame(width: 74, alignment: .trailing)
                     } else { Text("\(z.low)–\(z.high)").monospacedDigit() }
                 }.accessibilityElement(children: .combine)
             }
@@ -110,9 +111,9 @@ struct WorkoutLiveView: View {
         TimelineView(.periodic(from: .now, by: 1)) { t in
             Screen(title: w?.kind.label ?? "") {
                 Card {
-                    Text(Text2.clock(r.elapsed(at: t.date))).font(.system(size: 62, weight: .bold)).monospacedDigit()
+                    Text(Format.clock(r.elapsed(at: t.date))).font(.system(size: 62, weight: .bold)).monospacedDigit()
                     if w?.kind.usesGPS == true {
-                        HStack { Stat2(label: "Distancia", value: Fmt.km(w?.meters ?? 0), unit: "km"); Stat2(label: "Ritmo", value: Fmt.pace(r.currentPace), unit: "/km"); Stat2(label: "Vuelta \((w?.laps.count ?? 0) + 1)", value: Text2.clock(max(0, t.date.timeIntervalSince(r.lapStart))), detail: "\(Int((w?.meters ?? 0) - r.lapMeters)) m") }
+                        HStack { Stat2(label: "Distancia", value: Fmt.km(w?.meters ?? 0), unit: "km"); Stat2(label: "Ritmo", value: Fmt.pace(r.currentPace), unit: "/km"); Stat2(label: "Vuelta \((w?.laps.count ?? 0) + 1)", value: Format.clock(max(0, t.date.timeIntervalSince(r.lapStart))), detail: "\(Int((w?.meters ?? 0) - r.lapMeters)) m") }
                         if r.locationDenied { Text("Sin permiso de ubicación: se graba sólo el pulso.").font(.footnote).foregroundStyle(.secondary) }
                         else if r.gpsAccuracy == nil || r.gpsAccuracy! > 25 { Text("Buscando señal GPS…").font(.footnote).foregroundStyle(.secondary) }
                     }

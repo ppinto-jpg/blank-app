@@ -26,6 +26,7 @@ final class AppModel {
     @ObservationIgnored let store: Store
     @ObservationIgnored private var bandEnds: [Date] = []
     @ObservationIgnored private var ticks: [TrackPoint] = []
+    @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var refreshing: Task<Void, Never>?
     @ObservationIgnored private var lastAttempt = Date.distantPast
     @ObservationIgnored private let login = StravaLogin()
@@ -38,7 +39,9 @@ final class AppModel {
         let path = dir.appending(path: "pista.sqlite").path()
         // Accesible con el teléfono bloqueado: la sincronización corre en segundo plano.
         try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: dir.path())
-        do { store = try Store(path: demo ? ":memory:" : path) } catch { store = try! Store(path: ":memory:"); message = "No se pudo abrir la base de datos: los datos de esta sesión no se van a guardar." }
+        let disk = try? Store(path: demo ? ":memory:" : path)
+        store = disk ?? (try! Store(path: ":memory:"))
+        if disk == nil { message = "No se pudo abrir la base de datos: los datos de esta sesión no se van a guardar." }
         profile = store.setting("profile", Profile.self) ?? Profile()
         onboarded = demo || u.bool(forKey: "onboarded")
         autoUploadDetected = u.bool(forKey: "autoDetected")
@@ -117,12 +120,16 @@ final class AppModel {
         // La pulsera guarda el pulso cada 5 min: el tramo final puede llegar recién en la próxima sincronización.
         let covered = new.filter { $0.source == .band }
         bandEnds.removeAll { e in now.timeIntervalSince(e) > 6 * 3600 || (covered + existing).contains { $0.source == .band && abs($0.end.timeIntervalSince(e)) < 1500 } }
-        if bandEnds.isEmpty { ticks = [] } else { Task { try? await Task.sleep(for: .seconds(360)); if !bandEnds.isEmpty { await sync(force: true) } } }
+        retry?.cancel(); retry = nil
+        if bandEnds.isEmpty { ticks = [] }
+        else if let e = bandEnds.last, now.timeIntervalSince(e) < 1500 {
+            retry = Task { try? await Task.sleep(for: .seconds(360)); if !Task.isCancelled { Task { await sync(force: true) } } }
+        }
         for var w in new {
             if w.source == .detected, autoUploadDetected { w.strava = .queued }
             if strava?.isConnected != true, w.strava == .queued { w.strava = .none }
             try? store.save(w)
-            if w.strava == .needsConfirmation { Notifier.once("w-\(w.id)", title: "¿Entrenaste?", body: "Encontré \(w.kind.label.lowercased()) de \(Text.hm(w.minutes)). Abrí Pista para confirmarlo.") }
+            if w.strava == .needsConfirmation { Notifier.once("w-\(w.id)", title: "¿Entrenaste?", body: "Encontré \(w.kind.label.lowercased()) de \(Format.hm(w.minutes)). Abrí Pista para confirmarlo.") }
         }
     }
 
@@ -148,7 +155,7 @@ final class AppModel {
         guard let r = report else { return }
         let day = Int(r.today.day.timeIntervalSince1970)
         // Recién cuando está la noche completa: a mitad del sueño las señales engañan.
-        guard r.sleep != nil else { return }
+        guard let night = r.sleep?.night, Date().timeIntervalSince(night.end) > 20 * 60, Calendar.current.component(.hour, from: Date()) >= 6 else { return }
         if r.illness.level == .alert { Notifier.once("ill-\(day)", title: r.illness.title, body: r.illness.signs.prefix(2).joined(separator: ". ") + ". Hoy conviene descansar.") }
         else if r.illness.level == .watch { Notifier.once("ill-\(day)", title: r.illness.title, body: (r.illness.signs.first ?? "") + ". Bajá la intensidad y mirá cómo seguís.") }
         else if let x = r.readiness { Notifier.once("ready-\(day)", title: "Preparación \(x.score): \(x.title.lowercased())", body: x.advice) }
@@ -225,7 +232,7 @@ final class AppModel {
         for var w in queue {
             do {
                 w.strava = .uploaded(activityID: try await api.upload(w, kcal: Heart.kcal(w, profile: profile), description: "Registrado con Pista y pulsera H59"))
-                Notifier.once("up-\(w.id)", title: "Publicado en Strava", body: "\(w.displayTitle) · \(Text.hm(w.minutes))")
+                Notifier.once("up-\(w.id)", title: "Publicado en Strava", body: "\(w.displayTitle) · \(Format.hm(w.minutes))")
             } catch let e as StravaError where e.transient { break } // queda en cola
             catch { w.strava = .failed(error.localizedDescription) }
             // Releer: pudo editarse mientras subía.

@@ -72,7 +72,7 @@ enum SleepAnalysis {
         let dip = avg.flatMap { a in Stat.mean(awakeDay).map { (1 - a / $0) * 100 } }
 
         var f: [SleepReport.Factor] = []
-        f.append(.init(name: "Duración", value: Text.hm(asleep), points: 35 * Stat.clamp((asleep / need - 0.5) / 0.5, 0, 1), maxPoints: 35))
+        f.append(.init(name: "Duración", value: Format.hm(asleep), points: 35 * Stat.clamp((asleep / need - 0.5) / 0.5, 0, 1), maxPoints: 35))
         f.append(.init(name: "Profundo", value: "\(Int(deepPct * 100)) %", points: 15 * Stat.clamp(deepPct / 0.16, 0, 1), maxPoints: 15))
         f.append(.init(name: "REM", value: "\(Int(remPct * 100)) %", points: 15 * Stat.clamp(remPct / 0.20, 0, 1), maxPoints: 15))
         f.append(.init(name: "Continuidad", value: "\(wakes.count) despertares", points: 15 * Stat.clamp((eff - 0.7) / 0.23, 0, 1) * (wakes.count > 5 ? 0.8 : 1), maxPoints: 15))
@@ -90,7 +90,7 @@ enum SleepAnalysis {
 }
 
 
-public enum Text {
+public enum Format {
     public static func hm(_ minutes: Double) -> String { let m = Int(minutes.rounded()); return m < 60 ? "\(m) min" : "\(m / 60) h \(String(format: "%02d", m % 60))" }
     public static func clock(_ s: Double) -> String {
         let t = Int(s.rounded())

@@ -160,9 +160,8 @@ struct EmptyNote: View {
 }
 
 enum Fmt {
-    static func pace(_ s: Double?) -> String { s.map { Text2.clock($0) } ?? "–" }
-    static func km(_ m: Double) -> String { Text2.num(m / 1000, 2) }
+    static func pace(_ s: Double?) -> String { s.map { Format.clock($0) } ?? "–" }
+    static func km(_ m: Double) -> String { Format.num(m / 1000, 2) }
     static func hour(_ d: Date) -> String { d.formatted(.dateTime.hour().minute()) }
     static func day(_ d: Date) -> String { d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) }
 }
-typealias Text2 = PistaCore.Text

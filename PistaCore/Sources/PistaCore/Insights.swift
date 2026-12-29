@@ -36,20 +36,20 @@ enum Insights {
 
         // Carga
         if let x = L.ratio, r.load.count >= 28 {
-            if x > 1.5 { add("acwr", .alert, "Subiste la carga demasiado rápido", "Tu semana es \(Text.num(x, 1)) veces tu media de 6 semanas.", "Cortá un 30–40 % los próximos 4–5 días. Los saltos bruscos se asocian a más lesiones.") }
-            else if x > 1.3 { add("acwr", .warning, "Carga en el límite", "Fatiga/fitness en \(Text.num(x, 2)). Conviene quedar por debajo de 1,3.", "Que el próximo entrenamiento sea suave y no agregues volumen esta semana.") }
+            if x > 1.5 { add("acwr", .alert, "Subiste la carga demasiado rápido", "Tu semana es \(Format.num(x, 1)) veces tu media de 6 semanas.", "Cortá un 30–40 % los próximos 4–5 días. Los saltos bruscos se asocian a más lesiones.") }
+            else if x > 1.3 { add("acwr", .warning, "Carga en el límite", "Fatiga/fitness en \(Format.num(x, 2)). Conviene quedar por debajo de 1,3.", "Que el próximo entrenamiento sea suave y no agregues volumen esta semana.") }
         }
-        if let m = r.monotony, m > 2 { add("mono", .warning, "Todos tus días se parecen", "Monotonía \(Text.num(m, 1)) (ideal: menos de 2).", "Hacé los días suaves más suaves y dejá al menos uno de descanso real.") }
+        if let m = r.monotony, m > 2 { add("mono", .warning, "Todos tus días se parecen", "Monotonía \(Format.num(m, 1)) (ideal: menos de 2).", "Hacé los días suaves más suaves y dejá al menos uno de descanso real.") }
         let z = r.weekZones, total = z.dropFirst().reduce(0, +)
         if total > 90, z[3] / total > 0.4 { add("grey", .info, "Mucho tiempo en zona gris", "\(Int(z[3] / total * 100)) % de la semana en Z3.", "Z3 cansa como fuerte y mejora como suave. Probá 80 % en Z1–Z2 y el resto en Z4–Z5.") }
 
         // Sueño
         if let s = r.sleep {
-            if s.debtMinutes > 240 { add("debt", .warning, "Deuda de sueño de \(Text.hm(s.debtMinutes))", "Dormiste \(Text.hm(Double(s.night.asleepMinutes))) y necesitabas \(Text.hm(s.needMinutes)).", "Acostate 45–60 min antes durante esta semana. Una siesta de 20–30 min también suma.") }
+            if s.debtMinutes > 240 { add("debt", .warning, "Deuda de sueño de \(Format.hm(s.debtMinutes))", "Dormiste \(Format.hm(Double(s.night.asleepMinutes))) y necesitabas \(Format.hm(s.needMinutes)).", "Acostate 45–60 min antes durante esta semana. Una siesta de 20–30 min también suma.") }
             if let i = s.irregularity, i > 60 { add("reg", .info, "Horarios de sueño irregulares", "Tu horario varía ±\(Int(i)) min.", "Fijá la hora de levantarte, también el fin de semana.") }
             if Double(s.night.minutes(.deep)) < 0.10 * Double(s.night.asleepMinutes) { add("deep", .info, "Poco sueño profundo", "\(s.night.minutes(.deep)) min anoche.", "Evitá alcohol, comida pesada y entrenar fuerte en las 3 horas previas. Habitación fresca.") }
-            if let d = s.dip, d < 8 { add("dip", .info, "El pulso casi no bajó anoche", "Bajó \(Text.num(d)) % respecto del día; lo habitual es 10–20 %.", "Suele pasar tras cenar tarde, tomar alcohol o entrenar de noche.") }
-            if s.score >= 85 { add("sleepok", .good, "Dormiste muy bien", "Puntaje \(s.score), \(Text.hm(Double(s.night.asleepMinutes))).", "Buen día para la sesión clave de la semana.") }
+            if let d = s.dip, d < 8 { add("dip", .info, "El pulso casi no bajó anoche", "Bajó \(Format.num(d)) % respecto del día; lo habitual es 10–20 %.", "Suele pasar tras cenar tarde, tomar alcohol o entrenar de noche.") }
+            if s.score >= 85 { add("sleepok", .good, "Dormiste muy bien", "Puntaje \(s.score), \(Format.hm(Double(s.night.asleepMinutes))).", "Buen día para la sesión clave de la semana.") }
         }
 
         // Estrés
@@ -58,27 +58,27 @@ enum Insights {
 
         // Rendimiento
         switch r.performance.status {
-        case .peaking: add("peak", .good, "Estás en pico", "Rendimiento \(r.performance.score) (baseline 50) y forma \(Text.signed(L.formPercent)) %.", "Es la ventana para competir o testear. Mantené intensidad corta y poco volumen: dura entre 1 y 2 semanas.")
-        case .overreached: add("over", .alert, "Fatiga muy alta", "Forma \(Text.signed(L.formPercent)) %.", "Tomá 3–5 días de descarga antes de otra sesión de calidad.")
+        case .peaking: add("peak", .good, "Estás en pico", "Rendimiento \(r.performance.score) (baseline 50) y forma \(Format.signed(L.formPercent)) %.", "Es la ventana para competir o testear. Mantené intensidad corta y poco volumen: dura entre 1 y 2 semanas.")
+        case .overreached: add("over", .alert, "Fatiga muy alta", "Forma \(Format.signed(L.formPercent)) %.", "Tomá 3–5 días de descarga antes de otra sesión de calidad.")
         case .detraining: add("detr", .warning, "Estás perdiendo fitness", "Bajó más de 12 % en 3 semanas.", "Volvé con 3–4 estímulos por semana, subiendo cerca de 10 % semanal.")
-        case .building: if let x = L.ratio, x <= 1.3 { add("build", .good, "Construyendo bien", "El fitness sube con una carga controlada (\(Text.num(x, 2))).", "Seguí así y planificá una semana de descarga cada 3 o 4.") }
+        case .building: if let x = L.ratio, x <= 1.3 { add("build", .good, "Construyendo bien", "El fitness sube con una carga controlada (\(Format.num(x, 2))).", "Seguí así y planificá una semana de descarga cada 3 o 4.") }
         default: break
         }
         if let c = h.competition {
             let n = cal.days(from: r.now, to: c.date)
             if let t = r.taper, t.raceForm > h.profile.discipline.targetForm.upperBound, t.startsInDays <= 3 {
-                add("taper", .info, "\(c.name): faltan \(n) días", "Ya soltaste la fatiga: si seguís descargando llegás con forma \(Text.signed(t.raceForm)) %, más de lo ideal.",
+                add("taper", .info, "\(c.name): faltan \(n) días", "Ya soltaste la fatiga: si seguís descargando llegás con forma \(Format.signed(t.raceForm)) %, más de lo ideal.",
                     "No bajes más el volumen. Meté 1 o 2 estímulos cortos a ritmo de competencia y descansá el día previo.")
             } else if r.taper != nil, n <= 14, L.formPercent >= h.profile.discipline.targetForm.lowerBound {
-                add("taper", .good, "\(c.name): faltan \(n) días", "Ya estás en la frescura ideal (\(Text.signed(L.formPercent)) %).",
+                add("taper", .good, "\(c.name): faltan \(n) días", "Ya estás en la frescura ideal (\(Format.signed(L.formPercent)) %).",
                     "Sostené este volumen, con toques cortos a ritmo de competencia. No agregues nada nuevo.")
             } else if let t = r.taper {
                 let when = t.startsInDays == 0 ? "Empezá a descargar ya" : "Empezá a descargar en \(t.startsInDays) días"
-                add("taper", t.startsInDays <= 1 ? .warning : .info, "\(c.name): faltan \(n) días", "\(when) para llegar con forma \(Text.signed(t.raceForm)) % conservando \(Int(t.fitnessKept * 100)) % del fitness.",
+                add("taper", t.startsInDays <= 1 ? .warning : .info, "\(c.name): faltan \(n) días", "\(when) para llegar con forma \(Format.signed(t.raceForm)) % conservando \(Int(t.fitnessKept * 100)) % del fitness.",
                     "Bajá el volumen de a poco durante \(t.taperDays) días hasta el \(Int(t.finalLoad * 100)) % y mantené la intensidad.")
             } else if n == 0 || n == 1 { add("race", .good, "\(c.name) es \(n == 0 ? "hoy" : "mañana")", "El trabajo ya está hecho.", "Nada nuevo: misma comida, mismo calentamiento, dormir temprano.") }
         }
-        if let d = r.hrvDeviation, d.z < -1.2, r.illness.level < .watch { add("hrv", .warning, "HRV por debajo de tu rango", "\(Text.num(d.value)) ms; tu normal es \(Text.num(d.baseline)).", "Cambiá calidad por Z2 hoy.") }
+        if let d = r.hrvDeviation, d.z < -1.2, r.illness.level < .watch { add("hrv", .warning, "HRV por debajo de tu rango", "\(Format.num(d.value)) ms; tu normal es \(Format.num(d.baseline)).", "Cambiá calidad por Z2 hoy.") }
 
         // Datos
         let missing = last7.filter { !$0.hasData }.count

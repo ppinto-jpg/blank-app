@@ -11,7 +11,7 @@ struct PistaApp: App {
         // -demo peak|build|ill y -tab N: para probar sin pulsera y para las capturas del CI.
         let a = ProcessInfo.processInfo.arguments
         let demo = a.firstIndex(of: "-demo").map { a.count > $0 + 1 ? a[$0 + 1] : "peak" }
-        _model = State(initialValue: AppModel(demo: demo != nil, scenario: demo.flatMap(Demo.Scenario.init) ?? .peak))
+        _model = State(initialValue: AppModel(demo: demo != nil, scenario: demo.flatMap { Demo.Scenario(rawValue: $0) } ?? .peak))
     }
     var body: some Scene {
         WindowGroup { RootView().environment(model) }
