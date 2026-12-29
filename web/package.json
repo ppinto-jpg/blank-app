@@ -1,0 +1,1 @@
+{ "type": "module", "private": true, "scripts": { "test": "TZ=America/Argentina/Buenos_Aires node --test" } }
