@@ -8,6 +8,8 @@ import { demoHistory } from './demo.js';
 import { chart, hypnogram, route, enableTips, clearCharts } from './charts.js';
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+/// Presente sólo dentro de la app de iPhone (ios/): ahí el Bluetooth no depende de la página.
+const app = globalThis.pistaApp;
 const params = new URLSearchParams(location.search), demo = params.get('demo');
 let store, report, tab = params.get('tab') ?? 'hoy', range = 30, perf = 'forma', metric = null, pendingEnds = [], dirty = false;
 
@@ -208,6 +210,7 @@ const profileFields = (p, blank) => `<label class="field">Nombre<input name="nam
 <label class="field">Especialidad<select name="discipline">${Object.entries(DISCIPLINES).map(([k, d]) => `<option value="${k}" ${k === p.discipline ? 'selected' : ''}>${d.label}</option>`).join('')}</select></label>`;
 const bluefy = '<p>Safari y Chrome de iPhone no permiten usar Bluetooth desde una página. Instalá <b>Bluefy</b> (gratis) y abrí esta misma dirección ahí.</p><a class="button main" href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055">Instalar Bluefy</a>';
 const guide = `<ol><li>Abrí <b>Atajos</b> → Automatización → <b>+</b>.</li><li>Elegí <b>Alarma</b> → <b>Se detiene</b> y tu alarma de la mañana.</li><li>Marcá <b>Ejecutar inmediatamente</b>.</li><li>Agregá la acción <b>Abrir URL</b> y pegá la dirección.</li></ol><button class="button" data-act="copylink">Copiar dirección</button>`;
+const renewGuide = `<ol><li>En <b>Atajos</b>, creá un atajo con estas acciones: <b>Configurar VPN</b> (conectar LocalDevVPN), <b>Esperar</b> 5 s, <b>SideStore: Refresh All Apps</b>, <b>Esperar</b> 60 s, <b>Configurar VPN</b> (desconectar).</li><li>En <b>Automatización → + → Hora del día</b>, elegí todos los días a una hora con Wi-Fi.</li><li>Marcá <b>Ejecutar inmediatamente</b> y elegí ese atajo.</li><li>Probalo una vez a mano.</li></ol>`;
 const LINK = `bluefy://open?url=${location.origin}${location.pathname}%23volver`;
 const iconGuide = () => `<ol><li>Copiá la dirección de la página del ícono.</li><li>Pegala en <b>Safari</b> (no en Bluefy).</li><li>Tocá <b>Compartir</b> → <b>Agregar a inicio</b>.</li></ol><button class="button main" data-act="copyicon">Copiar dirección</button>${more('Si ese ícono no abre Bluefy', '<ol><li>Abrí <b>Atajos</b> → <b>+</b> → acción <b>Abrir URL</b>.</li><li>Pegá la dirección de abajo.</li><li>Tocá el nombre del atajo → <b>Agregar a pantalla de inicio</b>.</li></ol><button class="button" data-act="copylink">Copiar dirección para Atajos</button>')}`;
 /// Lo que registró la pulsera, sin elaborar: para controlar que mide y comparar con QWatch Pro.
@@ -223,11 +226,11 @@ function sheetRecords(ago = 0) {
 
 function sheetSettings() {
   const p = store.profile, s = store.settings;
-  sheet('Ajustes', card('Pulsera', `<div class="actions">${band.link === 'connected' ? '<button class="button main" data-act="sync">Sincronizar</button><button class="button" data-act="disconnect">Desconectar</button><button class="button" data-act="log">Exportar registro</button>' : Band.supported ? '<button class="button main" data-act="connect">Conectar</button><button class="button" data-act="connectany">No aparece</button><button class="button" data-act="log">Exportar registro</button>' : ''}</div>${Band.supported ? `<button class="link small" data-act="strap">${band.strap ? `${esc(band.strap.name)}: ${band.strap.on ? 'conectada' : 'buscando…'}` : 'Conectar una banda de pecho'}</button>` : bluefy}${s.lastReturn ? `<p class="soft tiny">${esc(s.lastReturn)}</p>` : ''}`, { sub: statusText(), info: '<p>La pulsera habla con una sola app a la vez. Cerrá QWatch Pro y, si no aparece, quitale el permiso de Bluetooth en los ajustes del iPhone.</p><p>«No aparece» muestra todos los dispositivos cercanos.</p><p>«Exportar registro» guarda lo que hablaron la app y la pulsera, para encontrar fallas. Incluye tus mediciones.</p>' })
+  sheet('Ajustes', card('Pulsera', `<div class="actions">${band.link === 'connected' ? '<button class="button main" data-act="sync">Sincronizar</button><button class="button" data-act="disconnect">Desconectar</button><button class="button" data-act="log">Exportar registro</button>' : Band.supported ? '<button class="button main" data-act="connect">Conectar</button><button class="button" data-act="connectany">No aparece</button><button class="button" data-act="log">Exportar registro</button>' : ''}</div>${Band.supported ? `<button class="link small" data-act="strap">${band.strap ? `${esc(band.strap.name)}: ${band.strap.on ? 'conectada' : 'buscando…'}` : 'Conectar una banda de pecho'}</button>` : bluefy}${app ? s.lastBackground ? `<p class="soft tiny">Última sincronización de fondo: ${date(s.lastBackground)}, ${time(s.lastBackground)}</p>` : '' : s.lastReturn ? `<p class="soft tiny">${esc(s.lastReturn)}</p>` : ''}`, { sub: statusText(), info: '<p>La pulsera habla con una sola app a la vez. Cerrá QWatch Pro y, si no aparece, quitale el permiso de Bluetooth en los ajustes del iPhone.</p><p>«No aparece» muestra todos los dispositivos cercanos.</p><p>«Exportar registro» guarda lo que hablaron la app y la pulsera, para encontrar fallas. Incluye tus mediciones.</p>' })
     + card('Copia de seguridad', `<div class="actions"><button class="button" data-act="backup">Guardar</button><label class="button">Restaurar<input type="file" accept=".json,application/json" data-change="restore" hidden></label></div>`, { sub: s.lastBackup ? `Última: ${date(s.lastBackup)}` : 'Todavía no guardaste ninguna', info: '<p>Tus datos viven sólo en este teléfono, y iOS puede borrarlos si no abrís la app por varios días. Guardá una copia cada tanto.</p>' })
     + fold('Perfil', `<form data-form="profile">${profileFields(p)}<label class="field">Pulso máximo<input type="number" inputmode="numeric" name="measuredMaxHR" min="140" max="225" value="${p.measuredMaxHR ?? ''}" placeholder="por edad"></label><label class="field">Horas de sueño<input type="number" inputmode="decimal" name="sleepNeedHours" min="6" max="11" step="0.5" value="${p.sleepNeedHours}"></label>${check('tracksCycle', 'Seguir mi ciclo', p.tracksCycle)}<button class="button main">Guardar perfil</button></form>`, { info: '<p>Se usa para las zonas, el VO₂ máx y las calorías.</p><p>Si mediste tu pulso máximo en un test, cargalo: es más preciso que el estimado por edad. En horas de sueño poné las que necesitás para sentirte bien.</p>' })
-    + fold('Ícono en la pantalla de inicio', iconGuide(), { info: '<p>El ícono abre Pista dentro de Bluefy. Si ya estaba abierta, vuelve sin recargar para no cortar la conexión.</p><p>En Ajustes → Pulsera ves si la última vez volvió sin recargar.</p>' })
-    + fold('Abrir sola a la mañana', guide)
+    + (app ? fold('Que se renueve sola', renewGuide, { info: '<p>Apple hace vencer a los 7 días las apps instaladas por afuera de la App Store. SideStore la renueva desde el teléfono; con esta automatización lo intenta todos los días.</p><p>En SideStore → My Apps ves cuántos días quedan. Si baja de 5, abrí SideStore y tocá el contador.</p>' }) : fold('Ícono en la pantalla de inicio', iconGuide(), { info: '<p>El ícono abre Pista dentro de Bluefy. Si ya estaba abierta, vuelve sin recargar para no cortar la conexión.</p><p>En Ajustes → Pulsera ves si la última vez volvió sin recargar.</p>' })
+    + fold('Abrir sola a la mañana', guide))
     + '<button class="button wide" data-act="records">Ver todas las mediciones</button>'
     + fold('Avanzado', `<form data-form="account"><label class="field">Usuario de QWatch<input name="account" value="${esc(s.account ?? '')}" placeholder="pista" autocapitalize="off" autocorrect="off" maxlength="60"></label><button class="button">Guardar</button></form>`, { info: '<p><b>Usuario de QWatch:</b> si no llegan sueño ni oxígeno, poné la parte de tu mail anterior a la @ de QWatch Pro.</p>' }));
 }
@@ -254,7 +257,7 @@ function viewWelcome() {
   return header('Pista') + `<p class="soft">Tu pulsera H59, pensada para atletismo.</p><form data-form="welcome">${card('Tus datos', profileFields(store.profile, true) + '<button class="button main">Empezar</button>', { info: '<p>Se usan para las zonas cardíacas, el VO₂ máx y las calorías. Todo queda en este teléfono: sin cuentas ni servidores.</p>' })}</form>${Band.supported ? '' : card('Falta un paso', bluefy, { cls: 'warn' })}<a class="button" href="?demo=peak">Ver con datos de ejemplo</a><label class="link">Restaurar una copia<input type="file" accept=".json,application/json" data-change="restore" hidden></label>`;
 }
 const statusText = () => demo ? 'Estás viendo datos de ejemplo.' : band.syncing ? `Sincronizando · ${band.syncing}` : band.link === 'connected' ? `Conectada${band.battery != null ? ` · ${band.battery} % de batería` : ''}${band.charging ? ' · cargando' : ''}` : band.link === 'connecting' ? `Conectando: ${band.step.toLowerCase()}…` : band.link === 'lost' ? 'Desconectada. Reintento sola mientras la app esté abierta.' : 'Sin conectar';
-const AGAIN = '<p>Al recargar la página o cerrar Bluefy, iPhone corta el Bluetooth y puede pedir elegir la pulsera otra vez. Si Bluefy te ofrece <b>permitir conexiones futuras en segundo plano</b> con este dispositivo, dejalo activado.</p><p>No se pierde nada: la pulsera sigue midiendo y al reconectar baja lo que falta.</p><p>Si no aparece en la lista, cerrá QWatch Pro y apagá y prendé el Bluetooth del iPhone.</p>';
+const AGAIN = app ? '<p>La app la reconecta sola apenas la encuentra. Si tarda, acercá la pulsera y cerrá QWatch Pro.</p><p>No se pierde nada: la pulsera sigue midiendo y al reconectar baja lo que falta.</p><p>Si cambiaste de pulsera, tocá Reconectar y elegila.</p>' : '<p>Al recargar la página o cerrar Bluefy, iPhone corta el Bluetooth y puede pedir elegir la pulsera otra vez. Si Bluefy te ofrece <b>permitir conexiones futuras en segundo plano</b> con este dispositivo, dejalo activado.</p><p>No se pierde nada: la pulsera sigue midiendo y al reconectar baja lo que falta.</p><p>Si no aparece en la lista, cerrá QWatch Pro y apagá y prendé el Bluetooth del iPhone.</p>';
 function paintStatus() {
   const again = $('#again'), busy = band.link === 'connecting'; if (again) {
     again.hidden = demo || !Band.supported || !(busy || band.link === 'lost' || (band.link === 'off' && store.settings.bandId));
@@ -276,7 +279,7 @@ async function sync() {
   // Se retoma desde la última sincronización que terminó, no desde el último dato: si una se corta, no quedan huecos.
   const done = await band.sync(store.settings.syncedTo, store.settings.richTo, (k, v) => k === 'nights' ? v.forEach(n => store.saveNight(n)) : store.saveSeries(k, v)); if (!done) return;
   store.set('syncedTo', Date.now()); if (done.rich) store.set('richTo', Date.now());
-  store.set('lastSync', Date.now()); store.fillGaps(); const now = Date.now(), from = day(now, -7);
+  store.set('lastSync', Date.now()); store.fillGaps(); keepCopy(); const now = Date.now(), from = day(now, -7);
   const found = detectWorkouts({ hr: store.series('hr', from), steps: store.series('steps', from), existing: store.data.workouts, ignored: store.data.ignored, profile: store.profile, rest: report.restingHR ?? 60, bandEnded: pendingEnds, now });
   found.forEach(w => store.saveWorkout(w)); pendingEnds = pendingEnds.filter(e => now - e < 36e5 && !store.data.workouts.some(w => w.source === 'band' && Math.abs(w.end - e) < 15e5));
   refresh(); if (found.length) toast(found.some(w => w.pending) ? 'Encontré un entrenamiento: confirmalo en Actividades.' : 'Guardé el entrenamiento de la pulsera.');
@@ -292,6 +295,9 @@ async function share(name, text, type) {
   if (!/iPhone|iPad/.test(navigator.userAgent)) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); return true; }
   try { await navigator.clipboard.writeText(text); toast('No pude abrir Compartir. Copié el contenido: pegalo en una nota.'); return true; } catch { toast('Este navegador no deja guardar archivos.'); return false; }
 }
+/// En la app: una copia automática en el teléfono, visible en Archivos → En mi iPhone → Pista.
+let copied = 0;
+async function keepCopy(force) { if (!app || demo || !store?.settings.onboarded || (!force && Date.now() - copied < 6e5)) return; copied = Date.now(); try { await app.save(store.backup()); } catch { copied = 0; } }
 let lock = null;
 /// Que la pantalla no se apague mientras se graba.
 async function keepAwake(on) {
@@ -380,9 +386,18 @@ addEventListener('hashchange', () => { if (location.hash !== '#volver') return; 
 function returned(text) { band.mark(text); if (store && !demo) store.set('lastReturn', `${time(Date.now())} · ${text}${band.link === 'connected' ? ', pulsera conectada' : ''}.`); }
 // Si el navegador abre Pista en otra pestaña, la anterior suelta la pulsera: sólo puede haber una conectada.
 const tabs = !demo && globalThis.BroadcastChannel ? new BroadcastChannel('pista') : null; if (tabs) { tabs.onmessage = () => { if (band.link !== 'off' && recorder.phase === 'idle') { band.mark('Se abrió Pista en otra pestaña'); band.disconnect(); } }; tabs.postMessage('abierta'); }
+// La app avisa cuando la pulsera volvió a estar conectada.
+addEventListener('pulsera-cerca', () => { if (store && !demo) band.wake(store.settings.bandId); });
+/// Lo llama la app cuando iOS le da un rato de fondo.
+globalThis.pistaDeFondo = async () => {
+  if (!store || demo || !store.settings.onboarded || recorder.phase !== 'idle') return;
+  await band.wake(store.settings.bandId);
+  for (let i = 0; i < 50 && band.link !== 'connected'; i++) await new Promise(r => setTimeout(r, 200));
+  if (band.link === 'connected' && !band.syncing && Date.now() - (store.settings.lastSync ?? 0) > 3 * EVERY) { band.mark('Sincronización de fondo'); await sync(); store.set('lastBackground', Date.now()); }
+};
 async function comeBack() {
-  if (document.hidden) { hiddenAt ||= Date.now(); return; }
-  if (hiddenAt) { returned(`Volviste después de ${Math.round((Date.now() - hiddenAt) / 6e4)} min sin recargar`); band.mark(`Estuvo ${Math.round((Date.now() - hiddenAt) / 1000)} s en segundo plano; siguió funcionando ${Math.max(0, Math.round((alive - hiddenAt) / 1000))} s`); hiddenAt = alive = 0; }
+  if (document.hidden) { hiddenAt ||= Date.now(); keepCopy(); return; }
+  if (hiddenAt) { if (!app) returned(`Volviste después de ${Math.round((Date.now() - hiddenAt) / 6e4)} min sin recargar`); band.mark(`Estuvo ${Math.round((Date.now() - hiddenAt) / 1000)} s en segundo plano; siguió funcionando ${Math.max(0, Math.round((alive - hiddenAt) / 1000))} s`); hiddenAt = alive = 0; }
   if (!store || demo) return;
   if (recorder.phase !== 'idle' || store.settings.repeat) keepAwake(true); if (recorder.phase !== 'idle') { /* sigue grabando */ } else if (store.settings.onboarded && day(report.now) !== day(Date.now())) refresh();
   if (band.link === 'connected' && Band.supported) await band.wake(store.settings.bandId);
@@ -399,6 +414,7 @@ async function boot() {
     const d = store.settings.draft; if (d?.active > 120) { store.saveWorkout({ ...d, pending: true }); toast('Recuperé un entrenamiento que había quedado sin cerrar.'); } if (d) store.set('draft', null);
   }
   if (!TABS[tab]) tab = 'hoy'; enableTips($('#main')); enableTips($('#sheet')); refresh();
-  cleanHash(); if (!demo && store.settings.onboarded && Band.supported) { returned(`La página se cargó de nuevo; Bluefy ${navigator.bluetooth.getDevices ? 'permite' : 'no permite'} reconectar sin elegir`); band.resume(store.settings.bandId).then(paintStatus); if (store.settings.repeat) keepAwake(true); }
+  if (app && !demo && !store.settings.onboarded) try { const c = await app.load(); if (c) { await store.restore(c); refresh(); toast('Recuperé tus datos de la copia automática.'); } } catch { /* sin copia */ }
+  cleanHash(); if (!demo && store.settings.onboarded && Band.supported) { if (!app) returned(`La página se cargó de nuevo; Bluefy ${navigator.bluetooth.getDevices ? 'permite' : 'no permite'} reconectar sin elegir`); band.resume(store.settings.bandId).then(paintStatus); if (store.settings.repeat) keepAwake(true); }
 }
 boot().catch(e => { console.error(e); $('#main').innerHTML = `<section class="card alert"><h2>No pude abrir Pista</h2><p>${esc(e.message)}</p><button class="button" onclick="location.reload()">Reintentar</button></section>`; });

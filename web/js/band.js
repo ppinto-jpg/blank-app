@@ -55,7 +55,8 @@ export class Band {
         await step('Canal de sueño', () => this.#listen(c, b => { this.#note('⇐', b); for (const f of this.#assembler.feed(b)) if (f.type !== this.#reply?.type || f.body.length >= this.#reply.body.length) this.#reply = f; }));
         this.#richReady = true;
       } catch (e) { if (id !== this.#attempt) throw e; this.#note('!', [], `sin canal de sueño: ${e.message}`); }
-      this.link = 'connected'; this.#retry = 0; this.#askedAt = this.#frameAt = 0; this.on('change'); this.on('ready', d.id || d.name);
+      this.link = 'connected'; this.#retry = 0; this.#askedAt = this.#frameAt = 0; d.keep?.().catch(() => {}); // en la app propia: que quede siempre conectada
+      this.on('change'); this.on('ready', d.id || d.name);
     } catch (e) {
       if (id !== this.#attempt) return; // lo reemplazó otro intento
       this.#attempt++; this.#note('!', [], `${this.step}: ${e.message}`); d.gatt.disconnect?.(); // libera el pedido pendiente
@@ -73,7 +74,7 @@ export class Band {
     return this.resume(id); }
   /// Suelta la pulsera al irse de la página, para que vuelva a aparecer enseguida.
   release() { this.#device?.gatt?.disconnect?.(); }
-  disconnect() { this.#attempt++; const d = this.#device; this.#device = null; this.link = 'off'; this.live = false; d?.gatt?.disconnect?.(); this.on('change'); }
+  disconnect() { this.#attempt++; const d = this.#device; this.#device = null; this.link = 'off'; this.live = false; d?.gatt?.disconnect?.(); if (d?.keep) d.forget().catch(() => {}); this.on('change'); }
 
   // ── Pedidos ──
   #send(data, c = this.#write) {

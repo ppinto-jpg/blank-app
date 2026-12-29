@@ -1,0 +1,49 @@
+name: Pista
+options:
+  bundleIdPrefix: app.pista
+  deploymentTarget: { iOS: "16.4" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Pista:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Resources
+      - { path: ../web, type: folder, buildPhase: resources } # las mismas pantallas que la versión web
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.pista.h59
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Pista
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Principal
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        ITSAppUsesNonExemptEncryption: false
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UIBackgroundModes: [bluetooth-central, location, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [app.pista.refresh]
+        NSBluetoothAlwaysUsageDescription: Para leer tu pulsera H59 y sensores de pulso.
+        NSLocationWhenInUseUsageDescription: Para medir distancia, ritmo y recorrido durante un entrenamiento.
+schemes:
+  Pista:
+    build: { targets: { Pista: all } }
+    run: { config: Debug }
